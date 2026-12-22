@@ -24,9 +24,9 @@ SPARSE = {
     "FlClash": [f"/{path}" for path in (*FL_FILES, JNI, "concord")],
     "FlClash/concord": ["/*", *(f"!/{path}" for path in WINTUN)],
 }
-PREFIX = "Kakushi-0.8.0"
+PREFIX = "Kakushi-0.8.1"
 FILES = (
-    ".gitignore", "LICENSE", "NOTICE.md", "README.md", "ARCHITECTURE.md",
+    ".gitignore", "LICENSE", "NOTICE.md", "README.md", "README.ru.md", "README.fa.md", "README.ar.md", "ARCHITECTURE.md",
     "settings.gradle.kts", "gradle.properties", "gradlew", "gradlew.bat",
     "gradle/wrapper/gradle-wrapper.jar", "gradle/wrapper/gradle-wrapper.properties",
     "app/build.gradle.kts", "app/performance.pro", "native/platform_dns_android.c", "native/route_host.c",

@@ -359,11 +359,17 @@ func normalizeProviders(entries *yaml.Node, rules bool) bool {
 }
 
 func sanitized(data []byte, args map[string]any, extra []string) (*yaml.Node, error) {
+	return (command{Args: args, Rules: extra}).sanitize(data)
+}
+
+func (r command) sanitize(data []byte) (*yaml.Node, error) {
 	src, err := profileDocument(data)
 	if err != nil {
 		return nil, err
 	}
-	root, err := applyOverrides(src, args)
+	rootDNS := r.Action == "concord" && r.TransparentPort != 0 && r.ResolverPort != 0 ||
+		r.Action == "preview" && r.PreviewRootDNS
+	root, err := applyOverrides(src, r.Args, rootDNS)
 	if err != nil {
 		return nil, err
 	}
@@ -400,7 +406,7 @@ func sanitized(data []byte, args map[string]any, extra []string) (*yaml.Node, er
 	if !validBaseRules(rules) {
 		return nil, errOverride
 	}
-	if len(extra) > 0 {
+	if extra := r.Rules; len(extra) > 0 {
 		out := sequence()
 		for _, line := range extra {
 			out.Content = append(out.Content, scalar(line))
@@ -441,7 +447,7 @@ func loadProfile(r command, path string) (*yaml.Node, response) {
 	if bytes.HasPrefix(data, []byte("-----BEGIN AGE ")) || bytes.HasPrefix(data, []byte("age-encryption.org/")) {
 		return nil, response{"error": "concord_encrypted"}
 	}
-	root, err := sanitized(data, r.Args, r.Rules)
+	root, err := r.sanitize(data)
 	switch err {
 	case nil:
 	case errLocalAuth:

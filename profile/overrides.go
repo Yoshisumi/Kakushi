@@ -326,7 +326,7 @@ func mergeSettings(dst, src *yaml.Node, kind string, source bool) error {
 	return nil
 }
 
-func applyOverrides(src *yaml.Node, args map[string]any) (*yaml.Node, error) {
+func applyOverrides(src *yaml.Node, args map[string]any, rootDNS bool) (*yaml.Node, error) {
 	layers, err := overrideLayers(args)
 	if err != nil {
 		return nil, err
@@ -335,7 +335,7 @@ func applyOverrides(src *yaml.Node, args map[string]any) (*yaml.Node, error) {
 		"mode": "rule", "ipv6": true, "unified-delay": false, "tcp-concurrent": false, "log-level": "info",
 		"find-process-mode": "strict", "port": 0, "socks-port": 0, "mixed-port": 0, "allow-lan": false,
 		"bind-address": "127.0.0.1", "profile": map[string]any{"store-selected": true},
-		"sniffer": map[string]any{"enable": false},
+		"sniffer": map[string]any{},
 	})
 	force := false
 	for _, layer := range layers {
@@ -411,14 +411,42 @@ func applyOverrides(src *yaml.Node, args map[string]any) (*yaml.Node, error) {
 	}
 	removeField(root, "clash-for-android")
 	sniffer := overrideChild(root, "sniffer")
+	// Android's shared resolver must bypass transparent capture: it also
+	// answers excluded apps and Concord's own system:// queries. A captured
+	// app can therefore dial a stale or bogus IP with no local DNS mapping.
+	// Only fill an absent policy, never replace explicit profile/user choices.
+	automatic := rootDNS && overrideChild(sniffer, "enable") == nil
+	if overrideChild(sniffer, "enable") == nil {
+		setField(sniffer, "enable", &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: strconv.FormatBool(rootDNS)})
+	}
+	if automatic {
+		for _, key := range []string{"parse-pure-ip", "override-destination", "force-dns-mapping"} {
+			if overrideChild(sniffer, key) == nil {
+				setField(sniffer, key, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: strconv.FormatBool(key != "force-dns-mapping")})
+			}
+		}
+		// Concord shares its sniffer across all listeners. Do not rewrite
+		// explicit local SOCKS/HTTP destinations alongside transparent flows.
+		if a != 0 || b != 0 || c != 0 {
+			skip := overrideChild(sniffer, "skip-src-address")
+			if skip == nil {
+				skip = sequence()
+				setField(sniffer, "skip-src-address", skip)
+			}
+			skip.Content = append(skip.Content, scalar("127.0.0.0/8"), scalar("::1/128"))
+		}
+	}
 	if flag(sniffer, "enable") {
 		modern, legacy := overrideChild(sniffer, "sniff"), overrideChild(sniffer, "sniffing")
 		if (modern == nil || len(modern.Content) == 0) && (legacy == nil || len(legacy.Content) == 0) {
-			setField(sniffer, "sniff", defaults(map[string]any{
-				"HTTP": map[string]any{"ports": []string{"80", "8080-8880"}},
+			protocols := map[string]any{
 				"TLS":  map[string]any{"ports": []string{"443", "8443"}},
 				"QUIC": map[string]any{"ports": []string{"443", "8443"}},
-			}))
+			}
+			if !automatic {
+				protocols["HTTP"] = map[string]any{"ports": []string{"80", "8080-8880"}}
+			}
+			setField(sniffer, "sniff", defaults(protocols))
 		}
 	}
 	if _, err := concordFakeIPRoutes(root); err != nil {

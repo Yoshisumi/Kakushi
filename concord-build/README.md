@@ -1,4 +1,4 @@
-# Kakushi 0.8.0（26）原生构建与联调
+# Kakushi 0.8.1（27）原生构建与联调
 
 代理服务只运行 Concord。`:app:compileConcord` 构建 Rust 引擎、FlClash JNI 桥和 Go tsnet 辅助库；`:app:compileProfile` 构建离线配置适配库。`ProfileBridge` 用 `yaml.v3` 转换 mihomo 格式的 YAML。构建和打包均无需 mihomo 源码、可执行文件或动态库。运行边界见[接入说明](../docs/flclash-concord.md)。
 
@@ -52,6 +52,8 @@ bash concord-build/route.sh "$PWD/app/build/route/lib"
 
 ## JVM integration
 
+`python3 tools/test-root-domain.py /path/to/concord --profile /path/to/libprofile.so` 使用 Linux 宿主版 Concord 和配置适配库，验证透明模式下的域名恢复、目标覆写和显式停用。测试使用回环 SOCKS 入口模拟原始 IP 目的地址，两条出站均为本地测试服务。
+
 先完成上面的环境准备。Linux x86-64 联调用子 Shell 隔离 `host-env.sh` 设置的编译器、Go 和库搜索路径。`host-tests` 只补充宿主测试所需的 C++ 头文件。
 
 ```bash
@@ -89,7 +91,7 @@ python3 tools/verify-apk.py --performance app/build/outputs/apk/performance/app-
 python3 tools/dependency-notices.py --variant debug
 python3 tools/dependency-notices.py --variant performance
 python3 tools/sources.py --check-archive-inputs
-python3 tools/sources.py --archive release/0.8.0/Kakushi-0.8.0-source.tar.gz
+python3 tools/sources.py --archive release/0.8.1/Kakushi-0.8.1-source.tar.gz
 ```
 
 `verify-apk.py` 核对签名、清单、资源、DEX、许可、原生库清单、Go 构建信息及 ZIP 对齐。低版本升级追加 `--upgrade-from OLD.apk`；同版本覆盖用 `--replace-from OLD.apk`，核对应用 ID、签名、版本号和版本名。脚本逐 ABI 调用 `concord-build/verify.py`，检查架构、16 KiB LOAD 对齐、依赖、API 24 强导入与导出符号。手动检查已解包的单个 ABI 目录时使用：

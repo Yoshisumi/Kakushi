@@ -31,5 +31,7 @@ class ExtraRulePreviewTest {
         assertFalse(preview.accepts(input + "\nDOMAIN,x,other"))
         assertFalse(ExtraRulePreview(input, version - 1, overrides, summary = JSONObject()).accepts(input))
         assertFalse(ExtraRulePreview(input, version, JSONObject(), summary = JSONObject()).accepts(input))
+        assertFalse(ExtraRulePreview(input, version, overrides, summary = JSONObject(),
+            routingVersion = routingWrites.changes.value - 1).accepts(input))
     }
 }

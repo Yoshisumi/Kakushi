@@ -1,4 +1,4 @@
-Kakushi 0.8.0 (26) · 2026-12-22
+Kakushi 0.8.1 (27) · 2026-12-22
 
 Android client and adaptations by 吉住あお (Yoshisumi Ao).
 Kakushi is free software under the GNU General Public License, version 3.

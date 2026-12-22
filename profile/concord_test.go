@@ -65,6 +65,114 @@ func TestRuntimeTransparentPorts(t *testing.T) {
 	}
 }
 
+func TestRootDomainRecovery(t *testing.T) {
+	for _, tc := range []struct {
+		name, source, override string
+		capture, hijack, want  bool
+	}{
+		{"transparent", "", "", true, true, true},
+		{"empty protocols", "sniffer: {sniff: {}, sniffing: []}", "", true, true, true},
+		{"normal DNS", "dns: {enable: true, enhanced-mode: redir-host}", "", true, true, true},
+		{"no DNS capture", "", "", true, false, false},
+		{"VPN or local", "", "", false, false, false},
+		{"profile off", "sniffer: {enable: false}", "", true, true, false},
+		{"local off", "sniffer: {enable: true}", "sniffer: {enable: false}", true, true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := profileSample + tc.source + "\n"
+			if strings.HasPrefix(tc.source, "dns:") {
+				source = strings.Replace(source, `dns: {enable: false, listen: ":1053"}`, "", 1)
+			}
+			r := concordInput(t, source)
+			if tc.override != "" {
+				r.Args = map[string]any{"yaml": tc.override}
+			}
+			preview := r
+			preview.Action, preview.PreviewRootDNS = "preview", tc.capture && tc.hijack
+			if summary := run(preview); summary["sniff"] != tc.want {
+				t.Fatal("preview mismatch", summary["error"])
+			}
+			if tc.capture {
+				r.TransparentPort = 41000
+			}
+			if tc.hijack {
+				r.ResolverPort = 41001
+			}
+			if summary := run(r); summary["sniff"] != tc.want {
+				t.Fatal("runtime mismatch", summary["error"])
+			}
+			data, err := os.ReadFile(filepath.Join(r.Runtime, "config.yaml"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			root, err := profileDocument(data)
+			if err != nil {
+				t.Fatal(err)
+			}
+			s := overrideChild(root, "sniffer")
+			if flag(s, "enable") != tc.want {
+				t.Fatal("wrong runtime policy")
+			}
+			if tc.want {
+				if !flag(s, "parse-pure-ip") || !flag(s, "override-destination") ||
+					flag(s, "force-dns-mapping") || len(overrideChild(s, "sniff").Content) != 4 {
+					t.Fatal("wrong automatic recovery policy")
+				}
+				for _, proto := range []string{"TLS", "QUIC"} {
+					ports := overrideChild(overrideChild(overrideChild(s, "sniff"), proto), "ports")
+					if ports == nil || len(ports.Content) != 2 || ports.Content[0].Value != "443" || ports.Content[1].Value != "8443" {
+						t.Fatal("wrong ports", proto)
+					}
+				}
+			}
+			if raw, err := os.ReadFile(filepath.Join(r.Directory, "config.yaml")); err != nil || string(raw) != source {
+				t.Fatal("original config changed")
+			}
+		})
+	}
+}
+
+func TestRootDomainRecoveryRespectsPolicy(t *testing.T) {
+	r := concordInput(t, profileSample+`
+sniffer:
+  skip-domain: [skip.test]
+  parse-pure-ip: false
+  sniff: {TLS: {ports: [9443], override-destination: false}}
+`)
+	r.TransparentPort, r.ResolverPort = 41000, 41001
+	root, fail := loadProfile(r, filepath.Join(r.Directory, "config.yaml"))
+	if fail != nil {
+		t.Fatal(fail["error"])
+	}
+	s := overrideChild(root, "sniffer")
+	m := overrideChild(s, "sniff")
+	tls := overrideChild(m, "TLS")
+	if !flag(s, "enable") || flag(s, "parse-pure-ip") || len(m.Content) != 2 ||
+		flag(tls, "override-destination") || overrideChild(tls, "ports").Content[0].Value != "9443" ||
+		overrideChild(s, "skip-domain").Content[0].Value != "skip.test" {
+		t.Fatal("custom sniffer settings were replaced")
+	}
+	r.Args = map[string]any{"sniffer": map[string]any{"enable": false}}
+	if summary := run(r); summary["sniff"] != false {
+		t.Fatal("UI opt-out was ignored")
+	}
+}
+
+func TestRootDomainRecoverySkipsLocalProxy(t *testing.T) {
+	r := concordInput(t, profileSample+"\nsniffer: {skip-src-address: ['10.1.0.0/16']}\n")
+	r.TransparentPort, r.ResolverPort = 41000, 41001
+	r.Args = map[string]any{"mixed-port": float64(7890)}
+	root, fail := loadProfile(r, filepath.Join(r.Directory, "config.yaml"))
+	if fail != nil {
+		t.Fatal(fail["error"])
+	}
+	skip := overrideChild(overrideChild(root, "sniffer"), "skip-src-address")
+	var got []string
+	if skip == nil || skip.Decode(&got) != nil || !slices.Equal(got, []string{"10.1.0.0/16", "127.0.0.0/8", "::1/128"}) {
+		t.Fatal("loopback exclusions must extend the existing list")
+	}
+}
+
 func TestConcordSanitized(t *testing.T) {
 	input := profileSample + `
 listeners: [{name: incoming, type: mixed, listen: "0.0.0.0", port: 9011}]

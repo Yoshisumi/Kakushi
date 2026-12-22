@@ -10,6 +10,7 @@ type command struct {
 	Action, Directory, Operation, Runtime string
 	ResourceDirectory                     string
 	TransparentPort, ResolverPort         int
+	PreviewRootDNS                        bool
 	Subscription                          bool
 	Rules                                 []string
 	Args                                  map[string]any

@@ -60,12 +60,13 @@ internal fun extraRuleErrorLine(text: String, result: JSONObject): Int {
 internal class ExtraRulePreview(
     val input: String, private val version: Long, private val overrides: JSONObject?,
     val summary: JSONObject? = null, val error: Int? = null, val line: Int = 0,
+    private val routingVersion: Long = routingWrites.changes.value,
 ) {
     val canSave get() = line == 0 && (summary != null ||
         (input.isBlank() && error != null && error != R.string.p_changed))
 
     fun current() = version == ProfileStore.changes.value &&
-        overrides === overrideQueue.snapshot.value
+        overrides === overrideQueue.snapshot.value && routingVersion == routingWrites.changes.value
 
     fun accepts(text: String) = canSave && input == text && current()
 }
@@ -156,8 +157,9 @@ class ProfileEffectsActivity : KakushiActivity() {
         // with a newer configuration before recomposition cancels the effect.
         val version = ProfileStore.changes.collectAsState().value
         val overrides = overrideQueue.snapshot.collectAsState().value
+        val routingVersion = routingWrites.changes.collectAsState().value
         val saving = draft.saving
-        var preview by remember(profile, rules, version, overrides, saving) {
+        var preview by remember(profile, rules, version, overrides, routingVersion, saving) {
             mutableStateOf<ExtraRulePreview?>(null)
         }
         LaunchedEffect(id) {
@@ -176,9 +178,10 @@ class ProfileEffectsActivity : KakushiActivity() {
             catch (_: ProfileBusy) { draft.error = R.string.p_disconnect }
             catch (_: Exception) { draft.error = R.string.p_failed }
         }
-        LaunchedEffect(profile, rules, version, overrides, saving) {
+        LaunchedEffect(profile, rules, version, overrides, routingVersion, saving) {
             if (profile == null || saving) return@LaunchedEffect
-            fun failure(message: Int) = ExtraRulePreview(rules, version, overrides, error = message)
+            fun failure(message: Int, line: Int = 0) =
+                ExtraRulePreview(rules, version, overrides, error = message, line = line, routingVersion = routingVersion)
             preview = try {
                 if (draft.dirty) delay(400)
                 val result = withContext(compositeIO) {
@@ -186,16 +189,15 @@ class ProfileEffectsActivity : KakushiActivity() {
                 }
                 val line = extraRuleErrorLine(rules, result)
                 when {
-                    line > 0 -> ExtraRulePreview(rules, version, overrides, line = line,
-                        error = R.string.profile_extra_reference)
+                    line > 0 -> failure(R.string.profile_extra_reference, line)
                     result.has("error") -> failure(when (val code = result.optString("error")) {
                         "overrides" -> R.string.ov_error
                         else -> serviceError(code)
                     })
-                    else -> ExtraRulePreview(rules, version, overrides, summary = result)
+                    else -> ExtraRulePreview(rules, version, overrides, summary = result, routingVersion = routingVersion)
                 }
             } catch (e: CancellationException) { throw e }
-            catch (e: InvalidExtraRule) { ExtraRulePreview(rules, version, overrides, line = e.line) }
+            catch (e: InvalidExtraRule) { ExtraRulePreview(rules, version, overrides, line = e.line, routingVersion = routingVersion) }
             catch (_: ProfileConflict) { failure(R.string.p_changed) }
             catch (_: ProfileBusy) { failure(R.string.p_disconnect) }
             catch (_: InvalidPreviewPlan) { failure(R.string.cp_invalid_plan) }

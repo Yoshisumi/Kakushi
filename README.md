@@ -11,11 +11,11 @@ Kakushi 是一款面向 Android 手机、平板和电视的开源代理客户端
 大多数手机、平板和电视选 `ARM` 版本，部分模拟器或电脑设备选择 `x86` 版本
 
 
-| 适用设备 | 0.8.0 安装包 | 支持的 ABI | 大小 |
+| 适用设备 | 0.8.1 安装包 | 支持的 ABI | 大小 |
 |---|---|---|---:|
-| ARM 手机、平板、电视和电视盒子 | `Kakushi-0.8.0-arm.apk` | `armeabi-v7a`、`arm64-v8a` | 112.88 MiB |
-| x86 设备及 x86 系统镜像 | `Kakushi-0.8.0-x86.apk` | `x86`、`x86_64` | 140.74 MiB |
-| 不确定架构 | `Kakushi-0.8.0.apk` | 以上四种 | 250.76 MiB |
+| ARM 手机、平板、电视和电视盒子 | `Kakushi-0.8.1-arm.apk` | `armeabi-v7a`、`arm64-v8a` | 112.91 MiB |
+| x86 设备及 x86 系统镜像 | `Kakushi-0.8.1-x86.apk` | `x86`、`x86_64` | 140.74 MiB |
+| 不确定架构 | `Kakushi-0.8.1.apk` | 以上四种 | 250.79 MiB |
 
 ## 开始使用
 
@@ -135,7 +135,7 @@ python3 tools/dependency-notices.py --variant performance
 
 ```bash
 python3 tools/sources.py --check-archive-inputs
-python3 tools/sources.py --archive release/0.8.0/Kakushi-0.8.0-source.tar.gz
+python3 tools/sources.py --archive release/0.8.1/Kakushi-0.8.1-source.tar.gz
 ```
 
 归档脚本收录应用源码、测试、Gradle Wrapper、适配脚本、许可和固定提交的构建输入。FlClash 只取 Android JNI、许可及必要元数据；Concord 排除 Windows 专用 Wintun DLL。分发前请在干净目录还原并重建，随 APK 提供匹配的完整对应源码、构建与安装说明及所需声明。

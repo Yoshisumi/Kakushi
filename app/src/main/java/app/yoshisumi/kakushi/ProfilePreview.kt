@@ -57,7 +57,9 @@ internal fun Context.previewProfile(profile: ProfileInfo, rules: List<String>): 
     } catch (_: Exception) {
         return JSONObject().put("error", "overrides")
     }
+    val network = networkSettings()
     val args = JSONObject().put("args", overrides).put("rules", JSONArray(rules))
+        .put("previewRootDns", network.useRoot && network.dnsHijacking)
     return profileStore().previewProfile(profile, this::generateComposite) { directory ->
         ProfileBridge.query("preview", args.put("directory", directory.canonicalPath))
     }

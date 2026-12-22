@@ -74,7 +74,7 @@ if args.upgrade_from or args.replace_from:
         if old_version >= version:
             raise ValueError("Upgrade requires a strictly increasing versionCode")
         print(f"Upgrade signatures and package OK, versionCode {old_version} -> {version}")
-for field in ("package: name='app.yoshisumi.kakushi'", "versionCode='26'", "versionName='0.8.0'",
+for field in ("package: name='app.yoshisumi.kakushi'", "versionCode='27'", "versionName='0.8.1'",
               "minSdkVersion:'24'", "targetSdkVersion:'37'",
               "leanback-launchable-activity: name='app.yoshisumi.kakushi.HomeActivity'",
               "uses-feature-not-required: name='android.hardware.touchscreen'",
