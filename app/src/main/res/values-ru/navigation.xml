@@ -1,0 +1,34 @@
+<resources>
+    <string name="manage_profiles">Управление профилями и подписками</string>
+    <string name="runtime_tools">Состояние</string>
+    <string name="runtime_summary">Соединения, провайдеры, правила и журнал</string>
+    <string name="nav_network">Сеть</string>
+    <string name="nav_overrides">Настройки ядра</string>
+    <string name="nav_resources">Геобазы</string>
+    <string name="nav_automation">Автоматизация и сопряжение</string>
+    <string name="show_speed">Скорость в уведомлении</string>
+    <string name="local_error">Сначала включите порт HTTP, SOCKS или смешанный порт в разделе «Настройки ядра».</string>
+    <string name="ports_error">Не удалось открыть локальные порты. Проверьте, свободны ли они.</string>
+    <string name="geo_choose">Импорт или замена в текущем профиле</string>
+    <string name="geo_error">Не удалось импортировать базу данных. Проверьте файл.</string>
+    <string name="geo_done">База импортирована</string>
+    <string name="geo_global">Глобальные базы данных</string>
+    <string name="geo_download_all">Скачать все</string>
+    <string name="geo_update_all">Обновить все</string>
+    <string name="geo_auto_update">Автообновление</string>
+    <string name="geo_never">Отключено</string>
+    <string name="geo_daily">Ежедневно</string>
+    <string name="geo_weekly">Еженедельно</string>
+    <string name="geo_monthly">Ежемесячно (раз в 30 дней)</string>
+    <string name="geo_source_global">Глобально</string>
+    <string name="geo_source_mirror">Резервный источник</string>
+    <string name="geo_download_done">Глобальные базы данных обновлены</string>
+    <string name="geo_download_partial">Обновлено баз данных: %1$d из 3</string>
+    <string name="geo_download_failed">Не удалось скачать базы данных. Проверьте подключение к сети и повторите попытку.</string>
+    <string name="geo_schedule_failed">Не удалось настроить автообновление</string>
+    <string name="geo_priority">Файлы, импортированные вручную в текущий профиль, имеют приоритет над глобальными базами данных.</string>
+    <string name="geo_manual_section">Текущий профиль · %1$s</string>
+    <string name="local_access">Доступ к локальной сети</string>
+    <string name="local_access_summary">Для сопряжения и управления устройствами, доступа к прокси и DNS-серверам в локальной сети</string>
+    <string name="geo_unmetered">Автообновление выполняется только в безлимитных сетях.</string>
+</resources>

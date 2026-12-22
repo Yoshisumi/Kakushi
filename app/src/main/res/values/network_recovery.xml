@@ -1,0 +1,6 @@
+<resources>
+    <string name="net_damaged">Network settings are damaged. The proxy cannot start.</string>
+    <string name="net_retry">Retry</string>
+    <string name="net_reset">Reset network settings</string>
+    <string name="net_reset_hint">This clears both the allowed and excluded app lists and restores the default network settings. On the next connection, system traffic from all apps will be routed through the tunnel, with local network bypass enabled.</string>
+</resources>

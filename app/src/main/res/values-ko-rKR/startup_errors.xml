@@ -1,0 +1,26 @@
+<resources>
+    <string name="startup_site_download">GeoSite.dat을 사용할 수 없고 자동 다운로드에 실패했습니다. 네트워크를 확인하거나 ‘지리 데이터베이스’에서 파일을 가져오세요.</string>
+    <string name="startup_country_download">Country.mmdb를 사용할 수 없고 자동 다운로드에 실패했습니다. 네트워크를 확인하거나 ‘지리 데이터베이스’에서 파일을 가져오세요.</string>
+    <string name="startup_asn_download">ASN.mmdb를 사용할 수 없고 자동 다운로드에 실패했습니다. 네트워크를 확인하거나 ‘지리 데이터베이스’에서 파일을 가져오세요.</string>
+    <string name="startup_site_missing">GeoSite.dat이 없습니다. ‘지리 데이터베이스’에서 현재 프로필로 파일을 가져오세요.</string>
+    <string name="startup_country_missing">Country.mmdb가 없습니다. ‘지리 데이터베이스’에서 현재 프로필로 파일을 가져오세요.</string>
+    <string name="startup_asn_missing">ASN.mmdb가 없습니다. ‘지리 데이터베이스’에서 현재 프로필로 파일을 가져오세요.</string>
+    <string name="startup_site_invalid">GeoSite.dat을 읽을 수 없습니다. 다운로드 출처를 확인하거나 유효한 GeoSite 파일을 가져오세요.</string>
+    <string name="startup_country_invalid">Country.mmdb를 읽을 수 없습니다. 다운로드 출처를 확인하거나 유효한 GeoIP 데이터베이스를 가져오세요.</string>
+    <string name="startup_asn_invalid">ASN.mmdb를 읽을 수 없습니다. 다운로드 출처를 확인하거나 유효한 ASN 데이터베이스를 가져오세요.</string>
+    <string name="startup_site_category">GeoSite.dat에 필요한 분류가 없습니다. 규칙과 DNS 설정의 분류 이름을 확인하거나 데이터베이스를 교체하세요.</string>
+    <string name="startup_geo_save">지리 데이터베이스를 저장할 수 없습니다. 저장 공간을 확인하고 다시 시도하세요.</string>
+    <string name="startup_dns">DNS 설정을 적용할 수 없습니다. 업스트림 서버, 이름 확인 정책 및 필터를 확인하세요.</string>
+    <string name="startup_dns_listener">로컬 DNS 수신을 시작할 수 없습니다. 주소와 포트 사용 여부를 확인하세요.</string>
+    <string name="startup_rule">라우팅 규칙을 적용할 수 없습니다. 규칙 구문, 대상 및 규칙 집합 이름을 확인하세요.</string>
+    <string name="startup_rule_provider">규칙 제공자가 비어 있거나 로드할 수 없습니다. 출처, 파일 형식 및 규칙 유형을 확인하세요.</string>
+    <string name="startup_proxy_provider">프록시 제공자가 비어 있거나 로드할 수 없습니다. 출처, 노드 형식 및 필터를 확인하세요.</string>
+    <string name="startup_provider_list">제공자 목록을 검증할 수 없습니다. 프록시 및 규칙 제공자 정의를 확인하세요.</string>
+    <string name="startup_provider_timeout">제공자 로드 시간이 초과되었습니다. 네트워크와 제공자 출처를 확인하세요.</string>
+    <string name="startup_node">프록시 노드를 로드할 수 없습니다. 프로토콜, 매개변수 및 다른 노드 참조를 확인하세요.</string>
+    <string name="startup_group">프록시 그룹을 적용할 수 없습니다. 구성원, 기본 선택 및 순환 참조를 확인하세요.</string>
+    <string name="startup_mode">모드가 올바르지 않거나 프로필과 다릅니다. 모드와 재정의 설정을 확인하세요.</string>
+    <string name="startup_state">Concord가 예상한 상태에 도달하지 못했습니다. 다시 연결하고 코어 설정을 확인하세요.</string>
+    <string name="startup_apply_timeout">프로필 적용 시간이 초과되었습니다. 네트워크와 지리 데이터베이스 및 규칙의 다운로드 출처를 확인하세요.</string>
+    <string name="startup_timeout">Concord 응답 대기 시간이 초과되었습니다. 네트워크를 확인하고 다시 시도하세요.</string>
+</resources>

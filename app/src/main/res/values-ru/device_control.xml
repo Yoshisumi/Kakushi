@@ -1,0 +1,17 @@
+<resources>
+    <string name="remote_complete">Полное управление</string>
+    <string name="remote_basic">Базовое управление</string>
+    <string name="remote_unconfirmed">Изменения могли сохраниться. Обновите данные и проверьте их перед повторной попыткой.</string>
+    <string name="remote_reapprove">Для полного управления обновите Kakushi на обоих устройствах и повторите сопряжение.</string>
+    <string name="remote_send_backup">Отправка профилей, управление подписками и резервными копиями</string>
+    <string name="remote_on_device">Проверьте выбранный профиль и разрешения на другом устройстве.</string>
+    <string name="device_control_title">Удалённое управление</string>
+    <string name="device_control_resume">Возобновить маршрутизацию на другом устройстве</string>
+    <string name="device_control_offline">Проверьте адрес, подключение к сети и настройки удалённого управления на другом устройстве.</string>
+    <string name="device_control_failed">Ошибка операции. Проверьте Kakushi на другом устройстве.</string>
+    <string name="device_control_timeout">Подтверждение не получено. Обновите статус.</string>
+    <string name="device_control_changed">Подключение или список изменились. Обновите данные и выберите ещё раз.</string>
+    <string name="device_control_busy">Другое устройство занято. Повторите попытку позже.</string>
+    <string name="device_control_profile">Выберите доступный профиль для другого устройства.</string>
+    <string name="device_control_local">Запустите прокси на другом устройстве. Включать маршрутизацию с root и выдавать системные разрешения нужно на самом устройстве.</string>
+</resources>

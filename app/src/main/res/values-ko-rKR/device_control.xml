@@ -1,0 +1,17 @@
+<resources>
+    <string name="remote_complete">전체 제어</string>
+    <string name="remote_basic">기본 제어</string>
+    <string name="remote_unconfirmed">이미 적용되었을 수 있습니다. 다시 시도하기 전에 새로고침하여 확인하세요.</string>
+    <string name="remote_reapprove">전체 제어를 사용하려면 두 기기에서 Kakushi를 업데이트한 후 다시 페어링하세요.</string>
+    <string name="remote_send_backup">프로필 전송, 구독 및 백업 관리</string>
+    <string name="remote_on_device">상대 기기에서 선택한 프로필과 앱 권한을 확인하세요.</string>
+    <string name="device_control_title">원격 제어</string>
+    <string name="device_control_resume">상대 기기의 라우팅 재개</string>
+    <string name="device_control_offline">기기 주소, 네트워크 연결과 상대 기기의 원격 제어 설정을 확인하세요.</string>
+    <string name="device_control_failed">작업에 실패했습니다. 상대 기기에서 Kakushi를 확인하세요.</string>
+    <string name="device_control_timeout">응답이 없습니다. 새로고침하여 현재 상태를 확인하세요.</string>
+    <string name="device_control_changed">연결 또는 목록이 변경되었습니다. 새로고침한 후 다시 선택하세요.</string>
+    <string name="device_control_busy">상대 기기가 작업 중입니다. 잠시 후 다시 시도하세요.</string>
+    <string name="device_control_profile">상대 기기에서 사용할 수 있는 프로필을 선택하세요.</string>
+    <string name="device_control_local">상대 기기에서 프록시를 시작하세요. 루트 라우팅 시작과 시스템 권한 승인은 해당 기기에서 직접 진행해야 합니다.</string>
+</resources>

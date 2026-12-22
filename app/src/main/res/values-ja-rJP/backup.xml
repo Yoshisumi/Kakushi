@@ -1,0 +1,26 @@
+<resources>
+    <string name="nav_backup">バックアップと復元</string>
+    <string name="backup_local">ローカルファイル</string>
+    <string name="backup_save">バックアップを保存</string>
+    <string name="backup_open">ファイルから復元</string>
+    <string name="backup_put">バックアップをアップロード</string>
+    <string name="backup_get">ダウンロードして復元</string>
+    <string name="backup_contents">バックアップ対象</string>
+    <string name="backup_all">すべてのプロファイル</string>
+    <string name="backup_files">プロファイルのリソースを含める</string>
+    <string name="backup_warning">追加ルールも保存します。結合プロファイルは結合元を含まない静的スナップショットとして保存します。ファイルにパスワード、鍵、URL が含まれる場合があります。購読設定、WebDAV 認証情報、旧バージョンの AGE 秘密鍵は含まれません。上限は 128 プロファイル、512 ファイル、合計 18 MiB です。</string>
+    <string name="backup_count">選択したプロファイル：%1$d 件</string>
+    <string name="backup_merge">信頼できるバックアップのみ復元してください。プロファイルを未選択のローカルコピーとして追加します。結合プロファイルは静的スナップショットです。使用前にファイルと追加ルールをご確認ください。外観は未設定の項目のみ復元します。</string>
+    <string name="backup_dav">HTTPS ファイルの完全な URL を入力し、アップロードには新しいファイル名を使ってください。WebDAV とバックアップには異なるパスワードが必要です。認証情報は保存されません。</string>
+    <string name="backup_user">WebDAV ユーザー名</string>
+    <string name="backup_secret">WebDAV パスワード</string>
+    <string name="backup_hint">12～256 文字。バックアップのパスワードを忘れると復元できません。</string>
+    <string name="backup_key">バックアップのパスワード</string>
+    <string name="backup_repeat">パスワードを再入力</string>
+    <string name="backup_saved">保存しました。プロファイル：%1$d 件</string>
+    <string name="backup_merged">復元しました。追加したプロファイル：%1$d 件</string>
+    <string name="backup_error">パスワード、ファイル、サイズ、空き容量をご確認ください。</string>
+    <string name="backup_dav_error">HTTPS ファイルの URL、権限、パスワード、バックアップをご確認ください。アップロードには新しいファイル名が必要です。</string>
+    <string name="backup_path_error">リソースの相対パスはフォルダ 7 階層、ファイル名を含めて 512 文字までです。コロンと予約名は使えません。</string>
+    <string name="backup_selection_expired">選択が無効になりました。バックアップ内容を選び直してください。</string>
+</resources>

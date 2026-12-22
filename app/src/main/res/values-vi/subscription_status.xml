@@ -1,0 +1,9 @@
+<resources>
+    <plurals name="subscription_days">
+        <item quantity="other">Còn %1$d ngày</item>
+    </plurals>
+    <string name="subscription_under_day">Còn chưa đầy một ngày</string>
+    <string name="subscription_expired">Đã hết hạn</string>
+    <string name="subscription_deadline">%1$s · Hạn dùng: %2$s</string>
+    <string name="subscription_over_quota">Vượt hạn mức</string>
+</resources>

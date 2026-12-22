@@ -1,0 +1,15 @@
+<resources>
+    <string name="rs_phone_only">這些設定僅適用於手機介面。電視介面一律使用深色主題。</string>
+    <string name="rs_geo_source">從本手機目前的設定檔選取</string>
+    <string name="rs_geo_target">目標設定檔：%1$s</string>
+    <string name="rs_mtu">MTU</string>
+    <string name="rs_category">選擇設定類別</string>
+    <string name="rs_restart">請重新啟動已配對裝置上的連線，讓變更生效。</string>
+    <string name="rs_replace">已隱藏現有項目。儲存時會取代整份清單。</string>
+    <string name="rs_clear">留白儲存會清空此清單。</string>
+    <string name="rs_wifi">每行一項，保留 Wi-Fi 名稱中的空格。</string>
+    <string name="rs_add">加入此應用程式及所有與它共用 UID 的應用程式？</string>
+    <string name="rs_remove">移除此應用程式及所有與它共用 UID 的應用程式？</string>
+    <string name="rs_geo">將所選資料庫安裝至目前的設定檔？這會取代現有的同類資料庫。</string>
+    <string name="rs_hidden">目前的 DNS 策略已停用這些選項。</string>
+</resources>

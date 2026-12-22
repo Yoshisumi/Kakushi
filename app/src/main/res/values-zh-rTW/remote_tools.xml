@@ -1,0 +1,8 @@
+<resources>
+    <string name="rt_overview">總覽</string>
+    <string name="rt_clear">永久刪除遠端裝置的所有流量記錄？</string>
+    <string name="rt_enable">在遠端裝置上開啟此功能？</string>
+    <string name="rt_disable">在遠端裝置上關閉此功能？</string>
+    <string name="rt_page_only">搜尋與批次操作僅限本頁。本頁符合 %1$d 項，全部共 %2$d 項</string>
+    <string name="rt_completed">已確認完成 %1$d / %2$d 項</string>
+</resources>

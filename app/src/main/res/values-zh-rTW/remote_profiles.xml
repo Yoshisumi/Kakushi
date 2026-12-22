@@ -1,0 +1,17 @@
+<resources>
+    <string name="remote_profile_send">傳送手機上的設定檔</string>
+    <string name="remote_profile_subscription">HTTPS 訂閱</string>
+    <string name="remote_profile_running">裝置連線中，僅能新增設定檔，目前選取的項目維持不變。</string>
+    <string name="remote_profile_snapshot">僅傳送 YAML（上限 16 MiB），新增後不會自動選用。檔案可能含有憑證。附加規則、資源檔與已儲存的訂閱連結會留在手機上。如需更新，請改用 HTTPS 訂閱。</string>
+    <string name="remote_profile_choose">尚未選用設定檔。連線前請點開設定檔，選擇「%1$s」。</string>
+    <string name="remote_profile_limits">備份或複製資源前請先中斷連線。單一檔案上限 16 MiB，每份備份最多 18 MiB、128 個設定檔。副本不含已儲存的訂閱連結，如需更新請新增 HTTPS 訂閱。</string>
+    <string name="remote_profile_link">裝置將儲存連結並下載訂閱。請僅使用可信任的來源。</string>
+    <string name="remote_profile_merge">請僅還原可信任的備份。設定檔和資源會以未選取的副本新增至目標裝置，外觀維持不變。</string>
+    <string name="remote_profile_added">已新增設定檔，目前選取的項目維持不變</string>
+    <string name="remote_profile_done">已儲存設定檔變更</string>
+    <string name="remote_profile_local">請檢查目標裝置上的設定檔、檔案大小和引用此檔案的組合設定檔。</string>
+    <string name="remote_profile_page">本頁所有設定檔</string>
+    <string name="remote_profile_geo">複製和備份不含地理資料庫。選用設定檔後，請在遠端「%1$s → %2$s」中另行上傳。</string>
+    <string name="remote_backup_picker_failed">無法開啟檔案選擇器，請重新選擇「儲存備份」。</string>
+    <string name="remote_backup_write_failed">無法確認備份是否已儲存，檔案可能不完整。請在可寫入的位置建立新的空白檔案後再試。</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="geo_missing">Не установлено</string>
+    <string name="geo_installed">%1$s · Обновлено: %2$s</string>
+</resources>

@@ -1,0 +1,18 @@
+<resources>
+    <string name="dns_query_failed">DNS 查詢失敗</string>
+    <string name="nav_dns_tools">DNS 工具</string>
+    <string name="dns_name">網域名稱</string>
+    <string name="dns_invalid">請輸入網域名稱，移除通訊協定和路徑。</string>
+    <string name="dns_query">查詢</string>
+    <string name="dns_disabled">未啟用 DNS 查詢</string>
+    <string name="dns_large">DNS 回應過大，無法顯示</string>
+    <string name="dns_answers">回覆記錄</string>
+    <string name="dns_authority">授權記錄</string>
+    <string name="dns_additional">附加記錄</string>
+    <string name="dns_cache">快取</string>
+    <string name="dns_clear">清除 DNS 快取</string>
+    <string name="dns_flush">清空 Fake IP 集區</string>
+    <string name="dns_clear_warning">核心將清除快取的 DNS 記錄，下次解析可能需要較長時間。</string>
+    <string name="dns_flush_warning">核心將清除所有 Fake IP 對應，使用這些位址的應用程式可能需要重新連線。</string>
+    <string name="dns_cleared">核心已接受清除要求</string>
+</resources>

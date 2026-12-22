@@ -1,0 +1,17 @@
+<resources>
+    <string name="remote_profile_send">Send a profile from this phone</string>
+    <string name="remote_profile_subscription">HTTPS subscription</string>
+    <string name="remote_profile_running">While connected, the device can only add profiles. The selection stays the same.</string>
+    <string name="remote_profile_snapshot">Send only the YAML (up to 16 MiB) as an inactive copy. It may contain credentials. Extra rules, resources and the saved subscription link stay on this phone. For updates, add an HTTPS subscription instead.</string>
+    <string name="remote_profile_choose">No profile selected. Open a profile and choose “%1$s” before connecting.</string>
+    <string name="remote_profile_limits">Disconnect before backing up or copying resources. Each file is limited to 16 MiB, the archive to 18 MiB and 128 profiles. Copies omit saved subscription links. Add an HTTPS subscription for updates.</string>
+    <string name="remote_profile_link">The device will save this link and download the subscription. Only use trusted sources.</string>
+    <string name="remote_profile_merge">Restore only trusted backups. Profiles and resources are added to this device as inactive copies. Appearance stays unchanged.</string>
+    <string name="remote_profile_added">Profile added. Selection unchanged.</string>
+    <string name="remote_profile_done">Profile changes saved</string>
+    <string name="remote_profile_local">Check the profile, its size and any combined profiles that use it on the other device.</string>
+    <string name="remote_profile_page">All profiles on this page</string>
+    <string name="remote_profile_geo">Copies and backups exclude geographic databases. Select the profile, then upload the databases separately under %1$s → %2$s on the remote device.</string>
+    <string name="remote_backup_picker_failed">Could not open the file picker. Choose Save backup to try again.</string>
+    <string name="remote_backup_write_failed">Could not confirm that the backup was saved. The file may be incomplete. Choose a new, empty file in writable storage.</string>
+</resources>

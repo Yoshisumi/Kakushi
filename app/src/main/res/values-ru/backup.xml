@@ -1,0 +1,26 @@
+<resources>
+    <string name="nav_backup">Копирование и восстановление</string>
+    <string name="backup_local">Локальный файл</string>
+    <string name="backup_save">Сохранить копию</string>
+    <string name="backup_open">Восстановить из файла</string>
+    <string name="backup_put">Отправить копию</string>
+    <string name="backup_get">Скачать и восстановить</string>
+    <string name="backup_contents">Состав копии</string>
+    <string name="backup_all">Все профили</string>
+    <string name="backup_files">Включить ресурсы профилей</string>
+    <string name="backup_warning">Дополнительные правила сохраняются. Для составных профилей сохраняется только статический снимок без источников. Файлы могут содержать пароли, ключи и URL. Настройки подписок, данные входа WebDAV и закрытые ключи AGE из прежних версий не сохраняются. Максимум 128 профилей, 512 файлов и 18 МиБ в сумме.</string>
+    <string name="backup_count">Выбрано профилей: %1$d</string>
+    <string name="backup_merge">Используйте только проверенные копии. Профили добавляются как неактивные локальные копии, составные профили — как статические снимки. Перед использованием проверьте файлы и дополнительные правила. Будут заполнены только незаданные параметры оформления.</string>
+    <string name="backup_dav">Введите полный HTTPS-адрес файла. Для отправки укажите новое имя. Пароли WebDAV и копии должны различаться. Данные входа не сохраняются.</string>
+    <string name="backup_user">Пользователь WebDAV</string>
+    <string name="backup_secret">Пароль WebDAV</string>
+    <string name="backup_hint">От 12 до 256 символов. Утерянный пароль копии восстановить невозможно.</string>
+    <string name="backup_key">Пароль копии</string>
+    <string name="backup_repeat">Повторите пароль копии</string>
+    <string name="backup_saved">Копия сохранена. Профилей: %1$d</string>
+    <string name="backup_merged">Восстановление завершено. Добавлено профилей: %1$d</string>
+    <string name="backup_error">Проверьте пароль, файл, его размер и свободное место.</string>
+    <string name="backup_dav_error">Проверьте HTTPS-адрес файла, права доступа, пароли и копию. Для отправки нужно новое имя файла.</string>
+    <string name="backup_path_error">Путь к ресурсу: до 7 уровней папок и 512 символов с именем файла. Исключите двоеточия и зарезервированные имена.</string>
+    <string name="backup_selection_expired">Выбор устарел. Выберите содержимое резервной копии заново.</string>
+</resources>

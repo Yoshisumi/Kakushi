@@ -1,0 +1,33 @@
+<resources>
+    <string name="group_selection_missing">所選節點無法使用，請重新選擇</string>
+    <string name="core_failures">Proxy 異常</string>
+    <string name="core_selection_save">無法確認節點選擇是否已儲存。下次連線時請檢查所選節點。</string>
+    <string name="concord_provider">Proxy 提供者或規則提供者為空或無法使用，請檢查後重新連線。</string>
+    <string name="core_selection">所選節點無法使用。請檢查設定檔，或在設定檔選單中重設節點選擇。</string>
+    <string name="p_reset_selection">重設節點選擇</string>
+    <string name="p_reset_hint">將使用此設定檔的預設節點。部分 Proxy 群組可能預設直連。</string>
+    <string name="p_composite_edit">編輯組合設定檔</string>
+    <string name="p_detach">儲存 YAML 後，這份組合設定檔會轉為本機副本，不再隨來源更新。要繼續儲存嗎？</string>
+    <string name="p_referenced">組合設定檔正在使用此來源，請先從組合設定檔中移除。</string>
+    <string name="core_read_error">無法讀取核心設定。</string>
+    <string name="core_reset">重設核心設定</string>
+    <string name="core_reset_hint">還原為 CUBIC 和 MTU 1500，並在切換節點時保留現有連線？設定檔和覆寫設定維持不變。</string>
+    <string name="core_congestion">TUN 壅塞控制</string>
+    <string name="core_close_switch">切換節點時中斷所有連線</string>
+    <string name="core_save_error">無法讀取或儲存核心設定。</string>
+    <string name="core_lost">核心連線中斷，Proxy 已停止。</string>
+    <string name="concord_rejected">Concord 拒絕了這份設定檔，Proxy 未啟動。請檢查設定檔。</string>
+    <string name="concord_incompatible">Concord 無法套用部分節點、Proxy 群組、規則或選項，請檢查設定檔。</string>
+    <string name="concord_resource">Concord 無法載入提供者或地理資料庫，請檢查本機檔案和相對路徑。</string>
+    <string name="concord_provider_file">請檢查本機提供者檔案及其相對路徑。</string>
+    <string name="concord_geo_file">無法讀取手動匯入的地理資料庫，請重新匯入。</string>
+    <string name="concord_snapshot">資源備份或還原失敗。</string>
+    <string name="concord_encrypted">設定檔已加密，請匯入未加密的 YAML 檔案。</string>
+    <string name="profile_effects">設定檔預覽與附加規則</string>
+    <string name="profile_extra">附加規則</string>
+    <string name="profile_extra_hint">每行一條，優先於原規則。更新訂閱時保留。\nDOMAIN-SUFFIX,example.org,REJECT</string>
+    <string name="profile_extra_error">請檢查第 %1$d 行。格式為「類型,值,目標」，最多 256 條、64 KiB。</string>
+    <string name="profile_extra_reference">請檢查第 %1$d 行的規則值、目標策略或規則集名稱。</string>
+    <string name="profile_effective">覆寫後的設定</string>
+    <string name="profile_summary">%1$d 個節點 · %2$d 個 Proxy 群組 · %3$d 個提供者 · %4$d 條規則</string>
+</resources>

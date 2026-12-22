@@ -1,0 +1,12 @@
+<resources>
+    <string name="node_columns">ノードの列数</string>
+    <string name="node_columns_1">1列</string>
+    <string name="node_columns_2">2列</string>
+    <string name="node_columns_3">3列</string>
+    <string name="node_columns_1_label">現在は1列。2列に切り替え</string>
+    <string name="node_columns_2_label">現在は2列。3列に切り替え</string>
+    <string name="node_columns_3_label">現在は3列。1列に切り替え</string>
+    <string name="node_hide_failed">遅延テストに失敗したノードを非表示</string>
+    <string name="node_show_failed">遅延テストに失敗したノードを表示</string>
+    <string name="node_locate">現在のノードに移動</string>
+</resources>

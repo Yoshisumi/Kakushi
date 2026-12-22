@@ -1,0 +1,8 @@
+<resources>
+    <string name="probe_title">Manual latency test</string>
+    <string name="probe_url">Test URL</string>
+    <string name="probe_hint">Use HTTPS with a host and optional path. Omit credentials, queries and fragments.</string>
+    <string name="probe_timeout">Timeout: %1$d s</string>
+    <string name="probe_reset">Restore defaults</string>
+    <string name="probe_error">Could not read or save test settings</string>
+</resources>

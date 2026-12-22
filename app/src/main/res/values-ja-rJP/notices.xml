@@ -1,0 +1,9 @@
+<resources>
+    <string name="notices_title">オープンソースライセンスと謝辞</string>
+    <string name="notices_sources">派生元のプロジェクトと変更履歴</string>
+    <string name="notices_license">GNU 一般公衆利用許諾書 第 3 版</string>
+    <string name="notices_concord">Concord のサードパーティに関する表記と謝辞</string>
+    <string name="notices_dependencies">依存ライブラリのライセンス</string>
+    <string name="notices_close">閉じる</string>
+    <string name="notices_error">この文書を読み込めませんでした。</string>
+</resources>

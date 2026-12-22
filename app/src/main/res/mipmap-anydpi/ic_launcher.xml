@@ -1,0 +1,31 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="72" android:viewportHeight="72">
+    <path android:pathData="M36,0 C66,0 72,6 72,36 C72,66 66,72 36,72 C6,72 0,66 0,36 C0,6 6,0 36,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="8" android:startY="4" android:endX="64" android:endY="68"
+                android:startColor="#1B2152" android:centerColor="#0A1D36" android:endColor="#05484D"/>
+        </aapt:attr>
+    </path>
+    <group android:translateX="-18" android:translateY="-18">
+        <path android:pathData="@string/launcher_stem">
+            <aapt:attr name="android:fillColor">
+                <gradient android:startX="35" android:startY="33" android:endX="44" android:endY="53"
+                    android:startColor="#5CECDF" android:centerColor="#15BBB9" android:endColor="#116797"/>
+            </aapt:attr>
+        </path>
+        <path android:pathData="@string/launcher_rise">
+            <aapt:attr name="android:fillColor">
+                <gradient android:startX="30" android:startY="74" android:endX="71" android:endY="30"
+                    android:startColor="#0BE2B2" android:centerColor="#62FFD2" android:endColor="#C6FFED"/>
+            </aapt:attr>
+        </path>
+        <path android:pathData="@string/launcher_return">
+            <aapt:attr name="android:fillColor">
+                <gradient android:startX="54" android:startY="60" android:endX="72" android:endY="78"
+                    android:startColor="#11BDBA" android:endColor="#66FCDD"/>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

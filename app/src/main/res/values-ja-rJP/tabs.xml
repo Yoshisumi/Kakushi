@@ -1,0 +1,4 @@
+<resources>
+    <string name="tab_home">ホーム</string>
+    <string name="tab_start_from_home">ホームに戻ってプロキシを開始</string>
+</resources>

@@ -1,0 +1,33 @@
+<resources>
+    <string name="group_selection_missing">Selected node unavailable. Choose a node again.</string>
+    <string name="core_failures">Proxy errors</string>
+    <string name="core_selection_save">Could not confirm that your node selection was saved. Check it when you reconnect.</string>
+    <string name="concord_provider">A proxy or rule provider is empty or unavailable. Check the provider before reconnecting.</string>
+    <string name="core_selection">The saved node selection is unavailable. Check the profile or reset its node selections.</string>
+    <string name="p_reset_selection">Reset node selections</string>
+    <string name="p_reset_hint">Concord will use the default nodes in this profile. Some groups may default to DIRECT.</string>
+    <string name="p_composite_edit">Edit combined profile</string>
+    <string name="p_detach">Saving this YAML will turn the combined profile into a local copy. It will stop following its sources. Save anyway?</string>
+    <string name="p_referenced">A combined profile uses this source. Remove it from the combined profile first.</string>
+    <string name="core_read_error">Could not read core settings.</string>
+    <string name="core_reset">Reset core settings</string>
+    <string name="core_reset_hint">Restore CUBIC and MTU 1500, and keep connections open when switching nodes? Profiles and overrides will stay unchanged.</string>
+    <string name="core_congestion">TUN congestion control</string>
+    <string name="core_close_switch">Close all connections when switching nodes</string>
+    <string name="core_save_error">Could not read or save core settings.</string>
+    <string name="core_lost">Lost contact with the core. The proxy has stopped.</string>
+    <string name="concord_rejected">Concord rejected this profile. The proxy was not started. Check the profile.</string>
+    <string name="concord_incompatible">Concord cannot apply some nodes, groups, rules or options. Check the profile.</string>
+    <string name="concord_resource">Concord cannot load a provider or geographic database. Check local files and relative paths.</string>
+    <string name="concord_provider_file">Check the local provider file and its relative path.</string>
+    <string name="concord_geo_file">Cannot read the manually imported geographic database. Import it again.</string>
+    <string name="concord_snapshot">Could not back up or restore resources.</string>
+    <string name="concord_encrypted">This profile is encrypted. Import an unencrypted YAML file.</string>
+    <string name="profile_effects">Profile settings and extra rules</string>
+    <string name="profile_extra">Extra rules</string>
+    <string name="profile_extra_hint">One per line, before the original rules. Kept when the subscription updates.\nDOMAIN-SUFFIX,example.org,REJECT</string>
+    <string name="profile_extra_error">Check line %1$d. Use TYPE,value,target, up to 256 rules and 64 KiB.</string>
+    <string name="profile_extra_reference">Check the rule value, policy or rule set on line %1$d.</string>
+    <string name="profile_effective">Settings after overrides</string>
+    <string name="profile_summary">Nodes: %1$d · Groups: %2$d · Providers: %3$d · Rules: %4$d</string>
+</resources>

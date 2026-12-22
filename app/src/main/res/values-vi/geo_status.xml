@@ -1,0 +1,5 @@
+<resources>
+    <string name="geo_cached">Concord tự động lưu đệm</string>
+    <string name="geo_manual">Đã nhập thủ công</string>
+    <string name="geo_no_manual">Chưa có tệp được nhập thủ công</string>
+</resources>

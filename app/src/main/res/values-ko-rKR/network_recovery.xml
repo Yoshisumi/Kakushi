@@ -1,0 +1,6 @@
+<resources>
+    <string name="net_damaged">네트워크 설정이 손상되어 프록시를 시작할 수 없습니다.</string>
+    <string name="net_retry">다시 시도</string>
+    <string name="net_reset">네트워크 설정 초기화</string>
+    <string name="net_reset_hint">앱 허용 목록과 제외 목록을 모두 비우고 네트워크 설정을 기본값으로 복원합니다. 다음 연결부터 모든 앱의 시스템 트래픽을 터널로 전송하며 로컬 네트워크 트래픽은 우회합니다.</string>
+</resources>

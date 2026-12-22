@@ -1,0 +1,5 @@
+<resources>
+    <string name="home_widgets">ホームのカード</string>
+    <string name="home_widget_rss">サービスのメモリ (RSS)</string>
+    <string name="home_widget_today">今日の記録済み通信量</string>
+</resources>

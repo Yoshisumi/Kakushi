@@ -1,0 +1,9 @@
+<resources>
+    <string name="access_allow">Allowlist</string>
+    <string name="access_deny">Denylist</string>
+    <string name="access_counts">Allowlist: %1$d · Denylist: %2$d</string>
+    <string name="access_active">Selected mode: %1$s</string>
+    <string name="access_offline">Show apps without Internet permission</string>
+    <string name="access_suggest">Suggest apps in results</string>
+    <string name="access_same">List unchanged</string>
+</resources>

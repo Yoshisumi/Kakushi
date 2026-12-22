@@ -1,0 +1,26 @@
+<resources>
+    <string name="startup_site_download">Không dùng được GeoSite.dat và tải tự động thất bại. Hãy kiểm tra mạng hoặc nhập tệp trong mục Cơ sở dữ liệu địa lý.</string>
+    <string name="startup_country_download">Không dùng được Country.mmdb và tải tự động thất bại. Hãy kiểm tra mạng hoặc nhập tệp trong mục Cơ sở dữ liệu địa lý.</string>
+    <string name="startup_asn_download">Không dùng được ASN.mmdb và tải tự động thất bại. Hãy kiểm tra mạng hoặc nhập tệp trong mục Cơ sở dữ liệu địa lý.</string>
+    <string name="startup_site_missing">Thiếu GeoSite.dat. Hãy nhập tệp cho cấu hình hiện tại trong mục Cơ sở dữ liệu địa lý.</string>
+    <string name="startup_country_missing">Thiếu Country.mmdb. Hãy nhập tệp cho cấu hình hiện tại trong mục Cơ sở dữ liệu địa lý.</string>
+    <string name="startup_asn_missing">Thiếu ASN.mmdb. Hãy nhập tệp cho cấu hình hiện tại trong mục Cơ sở dữ liệu địa lý.</string>
+    <string name="startup_site_invalid">Không đọc được GeoSite.dat. Hãy kiểm tra nguồn tải hoặc nhập tệp GeoSite hợp lệ.</string>
+    <string name="startup_country_invalid">Không đọc được Country.mmdb. Hãy kiểm tra nguồn tải hoặc nhập cơ sở dữ liệu GeoIP hợp lệ.</string>
+    <string name="startup_asn_invalid">Không đọc được ASN.mmdb. Hãy kiểm tra nguồn tải hoặc nhập cơ sở dữ liệu ASN hợp lệ.</string>
+    <string name="startup_site_category">GeoSite.dat thiếu danh mục cần dùng. Hãy kiểm tra tên danh mục trong quy tắc và cài đặt DNS hoặc thay cơ sở dữ liệu.</string>
+    <string name="startup_geo_save">Không lưu được cơ sở dữ liệu địa lý. Hãy kiểm tra dung lượng trống rồi thử lại.</string>
+    <string name="startup_dns">Không áp dụng được cài đặt DNS. Hãy kiểm tra máy chủ DNS nguồn, chính sách phân giải và bộ lọc.</string>
+    <string name="startup_dns_listener">Không thể khởi động trình lắng nghe DNS cục bộ. Hãy kiểm tra địa chỉ và xem cổng có đang được dùng không.</string>
+    <string name="startup_rule">Không áp dụng được quy tắc định tuyến. Hãy kiểm tra cú pháp, đích và tên bộ quy tắc.</string>
+    <string name="startup_rule_provider">Nhà cung cấp quy tắc trống hoặc không khả dụng. Hãy kiểm tra nguồn, định dạng tệp và loại quy tắc.</string>
+    <string name="startup_proxy_provider">Nhà cung cấp proxy trống hoặc không khả dụng. Hãy kiểm tra nguồn, định dạng nút và bộ lọc.</string>
+    <string name="startup_provider_list">Không xác minh được danh sách nhà cung cấp. Hãy kiểm tra khai báo nhà cung cấp proxy và quy tắc.</string>
+    <string name="startup_provider_timeout">Hết thời gian chờ tải nhà cung cấp. Hãy kiểm tra mạng và nguồn dữ liệu của nhà cung cấp.</string>
+    <string name="startup_node">Không tải được nút proxy. Hãy kiểm tra giao thức, tham số và tham chiếu đến các nút khác.</string>
+    <string name="startup_group">Không áp dụng được nhóm proxy. Hãy kiểm tra thành viên, lựa chọn mặc định và tham chiếu vòng.</string>
+    <string name="startup_mode">Chế độ không hợp lệ hoặc khác với cấu hình. Hãy kiểm tra chế độ và cài đặt ghi đè.</string>
+    <string name="startup_state">Concord chưa đạt trạng thái dự kiến. Hãy kết nối lại và kiểm tra cài đặt lõi.</string>
+    <string name="startup_apply_timeout">Hết thời gian áp dụng cấu hình. Hãy kiểm tra mạng và nguồn tải cơ sở dữ liệu địa lý và quy tắc.</string>
+    <string name="startup_timeout">Hết thời gian chờ Concord phản hồi. Hãy kiểm tra mạng rồi thử lại.</string>
+</resources>

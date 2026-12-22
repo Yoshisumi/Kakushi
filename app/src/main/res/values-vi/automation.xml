@@ -1,0 +1,20 @@
+<resources>
+    <string name="automation">Tự động hóa</string>
+    <string name="automation_boot">Chạy khi khởi động máy</string>
+    <string name="automation_boot_summary">Bật proxy sau khi mở khóa. Khôi phục kết nối sau khi cập nhật ứng dụng.</string>
+    <string name="automation_restore">Chỉ khi proxy đang chạy trước lúc khởi động lại</string>
+    <string name="automation_blocked">Không thể tự khởi động. Hãy bật proxy trong Kakushi để kiểm tra quyền.</string>
+    <string name="automation_tile">Cài đặt nhanh</string>
+    <string name="automation_add_tile">Thêm ô Kakushi</string>
+    <string name="automation_manual">Chỉnh sửa bảng cài đặt nhanh để thêm Kakushi.</string>
+    <string name="automation_intents">Intent khởi chạy Activity</string>
+    <string name="automation_external">Cho phép điều khiển từ bên ngoài</string>
+    <string name="automation_warning">Mọi ứng dụng đều có thể bật hoặc tắt proxy mà không cần bạn xác nhận lại.</string>
+    <string name="automation_allow">Cho phép</string>
+    <string name="automation_no_profile">Hãy nhập cấu hình vào Kakushi trước.</string>
+    <string name="automation_permission">Bật proxy trong Kakushi để cấp quyền hệ thống.</string>
+    <string name="automation_invalid">Liên kết không hợp lệ. Hãy dùng địa chỉ HTTPS của cấu hình.</string>
+    <string name="automation_confirm">Tải xuống và nhập cấu hình từ https://%1$s?\n\nChỉ nhập cấu hình từ nguồn đáng tin cậy.</string>
+    <string name="automation_disconnect">Ngắt kết nối proxy trước khi nhập.</string>
+    <string name="automation_imported">Đã nhập cấu hình.</string>
+</resources>

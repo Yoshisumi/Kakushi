@@ -1,0 +1,5 @@
+<resources>
+    <string name="wifi_precision">Vị trí chính xác</string>
+    <string name="wifi_identity_hint">Chỉ cần để đọc SSID hoặc BSSID. VPN vẫn bật khi không nhận dạng được mạng. Hãy kết nối lại sau khi cấp quyền.</string>
+    <string name="wifi_location_off">Bật dịch vụ vị trí trên thiết bị để nhận dạng mạng Wi-Fi.</string>
+</resources>

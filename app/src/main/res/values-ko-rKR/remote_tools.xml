@@ -1,0 +1,8 @@
+<resources>
+    <string name="rt_overview">개요</string>
+    <string name="rt_clear">원격 기기의 데이터 사용 기록을 모두 영구 삭제할까요?</string>
+    <string name="rt_enable">원격 기기에서 이 기능을 켤까요?</string>
+    <string name="rt_disable">원격 기기에서 이 기능을 끌까요?</string>
+    <string name="rt_page_only">검색 및 일괄 작업은 이 페이지에만 적용됩니다. 이 페이지에서 일치: %1$d개 · 전체: %2$d개</string>
+    <string name="rt_completed">완료 확인: %1$d / %2$d개</string>
+</resources>

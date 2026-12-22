@@ -1,0 +1,12 @@
+<resources>
+    <string name="connection_details">Chi tiết kết nối</string>
+    <string name="connection_target">Đích</string>
+    <string name="connection_process">Tiến trình</string>
+    <string name="connection_protocol">Giao thức</string>
+    <string name="connection_rule">Quy tắc khớp</string>
+    <string name="connection_chain">Chuỗi proxy</string>
+    <string name="connection_start">Thời gian bắt đầu</string>
+    <string name="connection_rate">Tốc độ truyền</string>
+    <string name="connection_total">Tổng lưu lượng</string>
+    <string name="connection_search">Tìm kết nối theo giá trị của trường %1$s</string>
+</resources>

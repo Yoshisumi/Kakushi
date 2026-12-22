@@ -1,0 +1,30 @@
+<resources>
+    <string name="discard_changes">Discard unsaved changes?</string>
+    <string name="compose_profile">Composite profile</string>
+    <string name="cp_sources">Node sources</string>
+    <string name="cp_hint">Select up to 16 profiles. Each connection reads their latest inline proxies. The saved YAML includes node credentials.</string>
+    <string name="cp_empty">Import a subscription or local YAML first.</string>
+    <string name="cp_refresh">Reload nodes</string>
+    <string name="cp_all">All nodes (%1$d), including new ones</string>
+    <string name="cp_pinned">Selected nodes: %1$d</string>
+    <string name="cp_add_group">Add selection group</string>
+    <string name="cp_search">Find nodes</string>
+    <string name="cp_select_matches">Select all results (%1$d/%2$d)</string>
+    <string name="cp_deselect_matches">Deselect results (%1$d/%2$d)</string>
+    <string name="cp_clear">Clear all selections (%1$d)</string>
+    <string name="cp_rules">Routing rules</string>
+    <string name="cp_add_rule">Add rule</string>
+    <string name="cp_match">Unmatched traffic</string>
+    <string name="cp_up">Move up</string>
+    <string name="cp_down">Move down</string>
+    <string name="cp_save">Save and select</string>
+    <string name="cp_error">Check sources, node names and rules. Use plain YAML with inline proxies (up to 4,096 nodes and 32 MiB total).</string>
+    <string name="cp_invalid_plan">Cannot open this composite profile. Its saved settings are invalid.</string>
+    <string name="cp_missing_source">Source unavailable. Deselect it or reload.</string>
+    <string name="cp_missing_pin">Deselect missing nodes in red or restore their source.</string>
+    <string name="cp_invalid_name">Enter a name without links, question marks or control characters.</string>
+    <string name="cp_invalid_group">Use a unique, non-reserved group name of up to 256 bytes. Avoid an initial [ and the characters , ? @.</string>
+    <string name="cp_invalid_rule">Use up to 256 bytes. Avoid spaces, paths, links and the characters , ? @ ( ).</string>
+    <string name="cp_invalid_cidr">Match the address family and prefix length, e.g. 192.0.2.0/24 or 2001:db8::/32.</string>
+    <string name="cp_size">The plan exceeds 256 KiB. Reduce pinned nodes or rules.</string>
+</resources>

@@ -1,0 +1,15 @@
+<resources>
+    <string name="rs_phone_only">Эти настройки действуют только в интерфейсе телефона. На телевизоре всегда используется тёмная тема.</string>
+    <string name="rs_geo_source">Из активного профиля на этом телефоне</string>
+    <string name="rs_geo_target">Целевой профиль: %1$s</string>
+    <string name="rs_mtu">MTU</string>
+    <string name="rs_category">Выбрать раздел настроек</string>
+    <string name="rs_restart">Чтобы применить изменения, перезапустите подключение на сопряжённом устройстве.</string>
+    <string name="rs_replace">Текущие записи скрыты. При сохранении весь список будет заменён.</string>
+    <string name="rs_clear">Если сохранить пустое поле, список очистится.</string>
+    <string name="rs_wifi">Одна запись в строке. Пробелы в именах Wi-Fi сохраняются.</string>
+    <string name="rs_add">Добавить это приложение и все приложения с тем же UID?</string>
+    <string name="rs_remove">Исключить из списка это приложение и все приложения с тем же UID?</string>
+    <string name="rs_geo">Установить выбранную базу в активный профиль? Она заменит текущую базу такого же типа.</string>
+    <string name="rs_hidden">Эти параметры недоступны при текущей политике DNS.</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="log_manual">Paused manually</string>
+    <string name="log_auto">Auto-paused</string>
+    <string name="log_latest">Back to latest</string>
+    <string name="log_copy">Copy redacted log entry</string>
+    <string name="log_copied">Redacted log entry copied</string>
+    <string name="log_copy_failed">Couldn’t copy log entry</string>
+</resources>

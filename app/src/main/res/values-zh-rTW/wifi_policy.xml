@@ -1,0 +1,19 @@
+<resources>
+    <string name="wifi_title">Wi-Fi 比對</string>
+    <string name="wifi_resume">在目前的網路恢復接管</string>
+    <string name="wifi_enabled">啟用網路控制</string>
+    <string name="wifi_disconnected">Wi-Fi 中斷連線時啟用</string>
+    <string name="wifi_connected">Wi-Fi 連線時啟用</string>
+    <string name="wifi_match">啟用 Wi-Fi 比對（SSID/BSSID）</string>
+    <string name="wifi_logging">啟用網路控制記錄</string>
+    <string name="wifi_ssids">SSID 清單</string>
+    <string name="wifi_bssids">BSSID 清單</string>
+    <string name="wifi_add">新增一項</string>
+    <string name="wifi_empty_allow">白名單為空時，所有 Wi-Fi 網路都會停用 Proxy。</string>
+    <string name="wifi_invalid_ssid">請輸入有效的 Wi-Fi 名稱（1–32 個 UTF-8 位元組）。</string>
+    <string name="wifi_invalid_bssid">請輸入有效的 BSSID，格式為 AA:BB:CC:DD:EE:FF。</string>
+    <string name="wifi_changed">網路設定已變更，請重新開啟「Wi-Fi 比對」。</string>
+    <string name="wifi_damaged">Wi-Fi 比對設定已損毀。</string>
+    <string name="wifi_reset">重設 Wi-Fi 比對</string>
+    <string name="wifi_reset_hint">要關閉網路控制並清空 SSID 和 BSSID 清單嗎？</string>
+</resources>

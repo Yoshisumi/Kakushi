@@ -1,0 +1,34 @@
+<resources>
+    <string name="manage_profiles">프로필 및 구독 관리</string>
+    <string name="runtime_tools">실행 정보</string>
+    <string name="runtime_summary">연결, 제공자, 규칙 및 로그</string>
+    <string name="nav_network">네트워크</string>
+    <string name="nav_overrides">코어 설정</string>
+    <string name="nav_resources">지리 데이터베이스</string>
+    <string name="nav_automation">자동화 및 페어링</string>
+    <string name="show_speed">알림에 실시간 속도 표시</string>
+    <string name="local_error">먼저 코어 설정에서 HTTP, SOCKS 또는 혼합 포트를 활성화하세요.</string>
+    <string name="ports_error">로컬 포트를 열 수 없습니다. 사용 중인지 확인하세요.</string>
+    <string name="geo_choose">현재 프로필로 가져오거나 교체</string>
+    <string name="geo_error">데이터베이스 가져오기에 실패했습니다. 파일을 확인하세요.</string>
+    <string name="geo_done">데이터베이스를 가져왔습니다</string>
+    <string name="geo_global">전역 데이터베이스</string>
+    <string name="geo_download_all">모두 다운로드</string>
+    <string name="geo_update_all">모두 업데이트</string>
+    <string name="geo_auto_update">자동 업데이트</string>
+    <string name="geo_never">꺼짐</string>
+    <string name="geo_daily">매일</string>
+    <string name="geo_weekly">매주</string>
+    <string name="geo_monthly">매월(30일마다)</string>
+    <string name="geo_source_global">전역</string>
+    <string name="geo_source_mirror">미러 서버</string>
+    <string name="geo_download_done">전역 데이터베이스를 업데이트했습니다</string>
+    <string name="geo_download_partial">데이터베이스 3개 중 %1$d개를 업데이트했습니다</string>
+    <string name="geo_download_failed">데이터베이스를 다운로드하지 못했습니다. 네트워크 연결을 확인하고 다시 시도하세요.</string>
+    <string name="geo_schedule_failed">자동 업데이트를 설정할 수 없습니다</string>
+    <string name="geo_priority">현재 프로필에 수동으로 가져온 파일이 전역 데이터베이스보다 우선합니다.</string>
+    <string name="geo_manual_section">현재 프로필 · %1$s</string>
+    <string name="local_access">로컬 네트워크 권한</string>
+    <string name="local_access_summary">로컬 네트워크에서 기기를 페어링하고 제어하거나 프록시 및 DNS 서버에 연결할 때 사용</string>
+    <string name="geo_unmetered">데이터 요금이 부과되지 않는 네트워크에서만 자동으로 업데이트합니다.</string>
+</resources>

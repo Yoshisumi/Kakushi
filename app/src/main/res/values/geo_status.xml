@@ -1,0 +1,5 @@
+<resources>
+    <string name="geo_cached">Cached by Concord</string>
+    <string name="geo_manual">Manually imported</string>
+    <string name="geo_no_manual">No manually imported file</string>
+</resources>

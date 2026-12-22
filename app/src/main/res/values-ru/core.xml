@@ -1,0 +1,33 @@
+<resources>
+    <string name="group_selection_missing">Выбранный узел недоступен. Выберите узел заново.</string>
+    <string name="core_failures">Ошибки прокси</string>
+    <string name="core_selection_save">Не удалось подтвердить сохранение выбора узла. Проверьте его при следующем подключении.</string>
+    <string name="concord_provider">Провайдер прокси или правил пуст либо недоступен. Проверьте его и подключитесь снова.</string>
+    <string name="core_selection">Сохранённый узел недоступен. Проверьте профиль или сбросьте выбор узлов в его меню.</string>
+    <string name="p_reset_selection">Сбросить выбор узлов</string>
+    <string name="p_reset_hint">Будут использоваться узлы профиля по умолчанию. В некоторых группах это прямое подключение.</string>
+    <string name="p_composite_edit">Изменить составной профиль</string>
+    <string name="p_detach">После сохранения YAML профиль станет локальной копией и перестанет получать обновления из источников. Сохранить?</string>
+    <string name="p_referenced">Этот источник используется в составном профиле. Сначала удалите его из списка источников профиля.</string>
+    <string name="core_read_error">Не удалось прочитать настройки ядра.</string>
+    <string name="core_reset">Сбросить настройки ядра</string>
+    <string name="core_reset_hint">Вернуть CUBIC и MTU 1500 и сохранять соединения при смене узла? Профили и переопределения останутся без изменений.</string>
+    <string name="core_congestion">Управление перегрузкой TUN</string>
+    <string name="core_close_switch">Закрывать все соединения при смене узла</string>
+    <string name="core_save_error">Не удалось прочитать или сохранить настройки ядра.</string>
+    <string name="core_lost">Связь с ядром потеряна. Прокси остановлен.</string>
+    <string name="concord_rejected">Concord отклонил профиль. Прокси не запущен. Проверьте профиль.</string>
+    <string name="concord_incompatible">Concord не может применить некоторые узлы, группы, правила или параметры. Проверьте профиль.</string>
+    <string name="concord_resource">Concord не смог загрузить провайдера или геобазу. Проверьте локальные файлы и относительные пути.</string>
+    <string name="concord_provider_file">Проверьте локальный файл провайдера и относительный путь к нему.</string>
+    <string name="concord_geo_file">Не удалось прочитать геобазу, импортированную вручную. Импортируйте её заново.</string>
+    <string name="concord_snapshot">Не удалось создать резервную копию ресурсов или восстановить их.</string>
+    <string name="concord_encrypted">Профиль зашифрован. Импортируйте незашифрованный файл YAML.</string>
+    <string name="profile_effects">Просмотр профиля и дополнительные правила</string>
+    <string name="profile_extra">Дополнительные правила</string>
+    <string name="profile_extra_hint">По одному в строке. Применяются до основных правил и сохраняются при обновлении подписки.\nDOMAIN-SUFFIX,example.org,REJECT</string>
+    <string name="profile_extra_error">Проверьте строку %1$d. Формат: тип,значение,цель. До 256 правил и 64 КиБ.</string>
+    <string name="profile_extra_reference">Проверьте значение правила, политику или имя набора правил в строке %1$d.</string>
+    <string name="profile_effective">Настройки с учётом переопределений</string>
+    <string name="profile_summary">Узлы: %1$d · Группы: %2$d · Провайдеры: %3$d · Правила: %4$d</string>
+</resources>

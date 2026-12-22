@@ -1,0 +1,20 @@
+<resources>
+    <string name="automation">Автоматизация</string>
+    <string name="automation_boot">Запуск при включении</string>
+    <string name="automation_boot_summary">Запускать прокси после разблокировки. Восстанавливать подключение после обновления приложения.</string>
+    <string name="automation_restore">Только если прокси работал до перезагрузки</string>
+    <string name="automation_blocked">Автозапуск не удался. Запустите прокси в Kakushi для проверки разрешений.</string>
+    <string name="automation_tile">Быстрые настройки</string>
+    <string name="automation_add_tile">Добавить плитку Kakushi</string>
+    <string name="automation_manual">Добавьте Kakushi в режиме редактирования быстрых настроек.</string>
+    <string name="automation_intents">Интенты Activity</string>
+    <string name="automation_external">Разрешить внешнее управление</string>
+    <string name="automation_warning">Любое приложение сможет запускать и останавливать прокси без подтверждения.</string>
+    <string name="automation_allow">Разрешить</string>
+    <string name="automation_no_profile">Сначала импортируйте профиль в Kakushi.</string>
+    <string name="automation_permission">Запустите прокси в Kakushi и предоставьте системное разрешение.</string>
+    <string name="automation_invalid">Неверная ссылка. Укажите HTTPS-адрес профиля.</string>
+    <string name="automation_confirm">Скачать и импортировать профиль с https://%1$s?\n\nИмпортируйте профили только из надёжных источников.</string>
+    <string name="automation_disconnect">Перед импортом отключите прокси.</string>
+    <string name="automation_imported">Профиль импортирован.</string>
+</resources>

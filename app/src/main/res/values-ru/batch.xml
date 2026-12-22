@@ -1,0 +1,18 @@
+<resources>
+    <string name="batch_import">Импорт</string>
+    <string name="batch_link">Ссылка HTTPS или ссылка на узел</string>
+    <string name="batch_paste">Вставить список</string>
+    <string name="batch_clear">Очистить список</string>
+    <string name="batch_tip">Вставьте подписки HTTPS или ссылки на узлы по одной в строке. Узлы будут объединены в локальный профиль.</string>
+    <string name="batch_limit">До 131072 символов, 32 подписок или 2048 узлов.</string>
+    <string name="batch_invalid">Проверьте строку %1$d. Импортируйте подписки и узлы отдельно.</string>
+    <string name="batch_qr_mixed">Импортируйте подписки, ссылки на узлы и текст в формате Base64 по отдельности.</string>
+    <string name="import_busy">Дождитесь завершения текущей операции и повторите импорт.</string>
+    <string name="batch_local">Локальные узлы</string>
+    <string name="batch_merge">Ссылок для объединения в один профиль: %1$d</string>
+    <string name="batch_base64">Создать локальный профиль из узлов Base64</string>
+    <string name="batch_result">Импортировано: %1$d · Уже сохранено: %2$d</string>
+    <string name="batch_failed">Ошибки в строках: %1$s</string>
+    <string name="batch_agent">Для загрузки и обновления всех подписок. Оставьте пустым для сброса.</string>
+    <string name="batch_agent_invalid">До 256 печатных символов ASCII без ссылок.</string>
+</resources>

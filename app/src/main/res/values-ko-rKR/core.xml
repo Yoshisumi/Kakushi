@@ -1,0 +1,33 @@
+<resources>
+    <string name="group_selection_missing">선택한 노드를 사용할 수 없습니다. 다시 선택해 주세요.</string>
+    <string name="core_failures">프록시 오류</string>
+    <string name="core_selection_save">노드 선택이 저장되었는지 확인할 수 없습니다. 다음에 연결할 때 선택한 노드를 확인하세요.</string>
+    <string name="concord_provider">프록시 또는 규칙 제공자가 비어 있거나 사용할 수 없습니다. 확인 후 다시 연결하세요.</string>
+    <string name="core_selection">저장한 노드를 사용할 수 없습니다. 프로필을 확인하거나 프로필 메뉴에서 노드 선택을 초기화하세요.</string>
+    <string name="p_reset_selection">노드 선택 초기화</string>
+    <string name="p_reset_hint">이 프로필의 기본 노드를 사용합니다. 일부 그룹은 기본적으로 직접 연결될 수 있습니다.</string>
+    <string name="p_composite_edit">결합 프로필 편집</string>
+    <string name="p_detach">YAML을 저장하면 결합 프로필이 로컬 사본으로 바뀌며 원본의 변경 사항이 반영되지 않습니다. 저장할까요?</string>
+    <string name="p_referenced">결합 프로필이 이 원본을 사용 중입니다. 먼저 결합 프로필에서 제거하세요.</string>
+    <string name="core_read_error">코어 설정을 읽을 수 없습니다.</string>
+    <string name="core_reset">코어 설정 초기화</string>
+    <string name="core_reset_hint">CUBIC, MTU 1500으로 복원하고 노드 전환 시 기존 연결을 유지할까요? 프로필과 재정의 설정은 그대로 유지됩니다.</string>
+    <string name="core_congestion">TUN 혼잡 제어</string>
+    <string name="core_close_switch">노드 전환 시 모든 연결 종료</string>
+    <string name="core_save_error">코어 설정을 읽거나 저장할 수 없습니다.</string>
+    <string name="core_lost">코어와 통신이 끊겨 프록시를 중지했습니다.</string>
+    <string name="concord_rejected">Concord가 프로필을 거부하여 프록시를 시작하지 않았습니다. 프로필을 확인하세요.</string>
+    <string name="concord_incompatible">Concord가 일부 노드, 그룹, 규칙 또는 옵션을 적용할 수 없습니다. 프로필을 확인하세요.</string>
+    <string name="concord_resource">제공자 또는 지리 데이터베이스를 불러올 수 없습니다. 로컬 파일과 상대 경로를 확인하세요.</string>
+    <string name="concord_provider_file">로컬 제공자 파일과 상대 경로를 확인하세요.</string>
+    <string name="concord_geo_file">수동으로 가져온 지리 데이터베이스를 읽을 수 없습니다. 다시 가져오세요.</string>
+    <string name="concord_snapshot">리소스 백업 또는 복원에 실패했습니다.</string>
+    <string name="concord_encrypted">암호화되지 않은 YAML 파일을 가져오세요.</string>
+    <string name="profile_effects">프로필 미리보기 및 추가 규칙</string>
+    <string name="profile_extra">추가 규칙</string>
+    <string name="profile_extra_hint">한 줄에 하나씩 입력하세요. 기존 규칙보다 우선하며 구독을 업데이트해도 유지됩니다.\nDOMAIN-SUFFIX,example.org,REJECT</string>
+    <string name="profile_extra_error">%1$d번째 줄을 확인하세요. 형식: 유형,값,대상. 최대 256개, 64 KiB.</string>
+    <string name="profile_extra_reference">%1$d번째 줄의 규칙 값, 대상 정책 또는 규칙 세트 이름을 확인하세요.</string>
+    <string name="profile_effective">덮어쓴 설정</string>
+    <string name="profile_summary">노드 %1$d개 · 그룹 %2$d개 · 제공자 %3$d개 · 규칙 %4$d개</string>
+</resources>

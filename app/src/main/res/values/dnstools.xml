@@ -1,0 +1,18 @@
+<resources>
+    <string name="dns_query_failed">DNS query failed</string>
+    <string name="nav_dns_tools">DNS tools</string>
+    <string name="dns_name">Domain name</string>
+    <string name="dns_invalid">Enter a domain without a protocol or path.</string>
+    <string name="dns_query">Query</string>
+    <string name="dns_disabled">DNS queries are disabled</string>
+    <string name="dns_large">DNS response too large to display</string>
+    <string name="dns_answers">Answers</string>
+    <string name="dns_authority">Authority</string>
+    <string name="dns_additional">Additional records</string>
+    <string name="dns_cache">Cache</string>
+    <string name="dns_clear">Clear DNS cache</string>
+    <string name="dns_flush">Flush Fake IP pool</string>
+    <string name="dns_clear_warning">The core will discard cached DNS records. The next lookup may take longer.</string>
+    <string name="dns_flush_warning">The core will discard all Fake IP mappings. Apps using those addresses may need to reconnect.</string>
+    <string name="dns_cleared">Clear request accepted</string>
+</resources>

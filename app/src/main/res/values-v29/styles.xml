@@ -1,0 +1,7 @@
+<resources>
+    <!-- Keep system window transitions and the opaque preview, like uTashiori's PlayerWindow. -->
+    <style name="Kakushi" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+    </style>
+</resources>

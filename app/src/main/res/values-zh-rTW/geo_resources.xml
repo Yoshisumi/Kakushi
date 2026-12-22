@@ -1,0 +1,4 @@
+<resources>
+    <string name="geo_missing">未安裝</string>
+    <string name="geo_installed">%1$s · 更新於 %2$s</string>
+</resources>

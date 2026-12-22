@@ -1,0 +1,9 @@
+<resources>
+    <plurals name="subscription_days">
+        <item quantity="other">%1$d일 남음</item>
+    </plurals>
+    <string name="subscription_under_day">24시간 미만 남음</string>
+    <string name="subscription_expired">만료됨</string>
+    <string name="subscription_deadline">%1$s · 만료일: %2$s</string>
+    <string name="subscription_over_quota">한도 초과</string>
+</resources>

@@ -1,0 +1,26 @@
+<resources>
+    <string name="startup_site_download">GeoSite.dat is unavailable and the download failed. Check the network or import the file under Geo databases.</string>
+    <string name="startup_country_download">Country.mmdb is unavailable and the download failed. Check the network or import the file under Geo databases.</string>
+    <string name="startup_asn_download">ASN.mmdb is unavailable and the download failed. Check the network or import the file under Geo databases.</string>
+    <string name="startup_site_missing">GeoSite.dat is missing. Import it for this profile under Geo databases.</string>
+    <string name="startup_country_missing">Country.mmdb is missing. Import it for this profile under Geo databases.</string>
+    <string name="startup_asn_missing">ASN.mmdb is missing. Import it for this profile under Geo databases.</string>
+    <string name="startup_site_invalid">Cannot read GeoSite.dat. Check the download source or import a valid GeoSite file.</string>
+    <string name="startup_country_invalid">Cannot read Country.mmdb. Check the download source or import a valid GeoIP database.</string>
+    <string name="startup_asn_invalid">Cannot read ASN.mmdb. Check the download source or import a valid ASN database.</string>
+    <string name="startup_site_category">A required category is missing from GeoSite.dat. Check the category names in rules and DNS settings or replace the database.</string>
+    <string name="startup_geo_save">Cannot save the geo database. Check available storage and try again.</string>
+    <string name="startup_dns">Cannot apply DNS settings. Check upstream servers, resolution policies and filters.</string>
+    <string name="startup_dns_listener">Cannot start the local DNS listener. Check its address and whether the port is in use.</string>
+    <string name="startup_rule">Cannot apply routing rules. Check rule syntax, targets and rule set names.</string>
+    <string name="startup_rule_provider">A rule provider is empty or unavailable. Check the source, format and rule type.</string>
+    <string name="startup_proxy_provider">A proxy provider is empty or unavailable. Check the source, proxy formats and filters.</string>
+    <string name="startup_provider_list">Cannot verify the provider list. Check proxy and rule provider definitions.</string>
+    <string name="startup_provider_timeout">Timed out waiting for providers. Check the network and provider sources.</string>
+    <string name="startup_node">Cannot load a proxy. Check its protocol, parameters and references to other proxies.</string>
+    <string name="startup_group">Cannot apply a proxy group. Check members, default selections and circular references.</string>
+    <string name="startup_mode">The routing mode is invalid or differs from the profile. Check the mode and overrides.</string>
+    <string name="startup_state">Cannot confirm the expected Concord state. Reconnect and check the core settings.</string>
+    <string name="startup_apply_timeout">Applying the profile timed out. Check the network and downloads for geo databases and rules.</string>
+    <string name="startup_timeout">Concord did not respond in time. Check the network and try again.</string>
+</resources>

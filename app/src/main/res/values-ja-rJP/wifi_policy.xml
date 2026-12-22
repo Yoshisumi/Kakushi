@@ -1,0 +1,19 @@
+<resources>
+    <string name="wifi_title">Wi-Fi の照合</string>
+    <string name="wifi_resume">現在のネットワークでルーティングを再開</string>
+    <string name="wifi_enabled">ネットワーク制御を有効にする</string>
+    <string name="wifi_disconnected">Wi-Fi 未接続時に有効にする</string>
+    <string name="wifi_connected">Wi-Fi 接続時に有効にする</string>
+    <string name="wifi_match">Wi-Fi の照合を有効にする（SSID/BSSID）</string>
+    <string name="wifi_logging">ネットワーク制御のログを記録する</string>
+    <string name="wifi_ssids">SSID リスト</string>
+    <string name="wifi_bssids">BSSID リスト</string>
+    <string name="wifi_add">項目を追加</string>
+    <string name="wifi_empty_allow">許可リストが空の場合、すべての Wi-Fi ネットワークでプロキシが無効になります。</string>
+    <string name="wifi_invalid_ssid">有効な Wi-Fi 名を UTF-8 で 1～32 バイト以内で入力してください。</string>
+    <string name="wifi_invalid_bssid">有効な BSSID を AA:BB:CC:DD:EE:FF の形式で入力してください。</string>
+    <string name="wifi_changed">ネットワーク設定が変更されました。「Wi-Fi の照合」を開き直してください。</string>
+    <string name="wifi_damaged">Wi-Fi の照合設定が破損しています。</string>
+    <string name="wifi_reset">Wi-Fi の照合設定をリセット</string>
+    <string name="wifi_reset_hint">ネットワーク制御をオフにして、SSID と BSSID のリストを消去しますか？</string>
+</resources>

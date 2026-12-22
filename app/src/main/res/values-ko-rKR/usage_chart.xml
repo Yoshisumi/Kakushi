@@ -1,0 +1,4 @@
+<resources>
+    <string name="usage_chart_total">합계</string>
+    <string name="usage_chart_reset">기간 합계 표시</string>
+</resources>

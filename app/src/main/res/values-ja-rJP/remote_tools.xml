@@ -1,0 +1,8 @@
+<resources>
+    <string name="rt_overview">概要</string>
+    <string name="rt_clear">リモート端末の通信量の履歴をすべて完全に削除しますか？</string>
+    <string name="rt_enable">リモート端末でこの機能をオンにしますか？</string>
+    <string name="rt_disable">リモート端末でこの機能をオフにしますか？</string>
+    <string name="rt_page_only">検索と一括操作はこのページのみが対象です。このページの一致件数：%1$d 件・全体：%2$d 件</string>
+    <string name="rt_completed">完了を確認：%1$d / %2$d 件</string>
+</resources>

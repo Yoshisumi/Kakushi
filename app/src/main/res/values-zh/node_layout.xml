@@ -1,0 +1,12 @@
+<resources>
+    <string name="node_columns">节点列数</string>
+    <string name="node_columns_1">1 列</string>
+    <string name="node_columns_2">2 列</string>
+    <string name="node_columns_3">3 列</string>
+    <string name="node_columns_1_label">当前 1 列，切换到 2 列</string>
+    <string name="node_columns_2_label">当前 2 列，切换到 3 列</string>
+    <string name="node_columns_3_label">当前 3 列，切换到 1 列</string>
+    <string name="node_hide_failed">隐藏测速失败的节点</string>
+    <string name="node_show_failed">显示测速失败的节点</string>
+    <string name="node_locate">定位当前节点</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="qr_permission">Allow camera access in app settings to scan QR codes.</string>
+    <string name="qr_torch">Flashlight</string>
+</resources>

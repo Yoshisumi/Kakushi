@@ -1,0 +1,26 @@
+<resources>
+    <string name="nav_backup">Sao lưu và khôi phục</string>
+    <string name="backup_local">Tệp cục bộ</string>
+    <string name="backup_save">Lưu bản sao</string>
+    <string name="backup_open">Khôi phục từ tệp</string>
+    <string name="backup_put">Tải bản sao lên</string>
+    <string name="backup_get">Tải xuống và khôi phục</string>
+    <string name="backup_contents">Nội dung sao lưu</string>
+    <string name="backup_all">Tất cả cấu hình</string>
+    <string name="backup_files">Kèm tài nguyên cấu hình</string>
+    <string name="backup_warning">Bản sao gồm cả quy tắc bổ sung. Cấu hình kết hợp được lưu dưới dạng bản chụp tĩnh, không kèm nguồn. Tệp có thể chứa mật khẩu, khóa và URL. Bản sao không bao gồm thiết lập đăng ký, thông tin đăng nhập WebDAV và khóa định danh AGE của phiên bản cũ. Tối đa 128 cấu hình, 512 tệp, tổng cộng 18 MiB.</string>
+    <string name="backup_count">Cấu hình đã chọn: %1$d</string>
+    <string name="backup_merge">Chỉ khôi phục bản sao đáng tin cậy. Cấu hình được thêm dưới dạng bản sao cục bộ chưa kích hoạt. Cấu hình kết hợp là bản chụp tĩnh. Hãy kiểm tra tệp và quy tắc bổ sung trước khi dùng. Chỉ bổ sung các tùy chọn giao diện chưa đặt.</string>
+    <string name="backup_dav">Nhập URL HTTPS đầy đủ của tệp. Dùng tên tệp mới khi tải lên. Mật khẩu WebDAV và bản sao phải khác nhau. Thông tin đăng nhập sẽ không được lưu.</string>
+    <string name="backup_user">Tên người dùng WebDAV</string>
+    <string name="backup_secret">Mật khẩu WebDAV</string>
+    <string name="backup_hint">Dùng 12–256 ký tự. Không thể lấy lại mật khẩu bản sao nếu bị mất.</string>
+    <string name="backup_key">Mật khẩu bản sao</string>
+    <string name="backup_repeat">Nhập lại mật khẩu bản sao</string>
+    <string name="backup_saved">Đã lưu bản sao. Số cấu hình: %1$d</string>
+    <string name="backup_merged">Đã khôi phục. Số cấu hình đã thêm: %1$d</string>
+    <string name="backup_error">Kiểm tra mật khẩu, tệp, kích thước và dung lượng trống.</string>
+    <string name="backup_dav_error">Kiểm tra URL HTTPS của tệp, quyền truy cập, mật khẩu và bản sao. Cần tên tệp mới để tải lên.</string>
+    <string name="backup_path_error">Đường dẫn tương đối của tài nguyên tối đa 7 cấp thư mục và 512 ký tự kể cả tên tệp. Tránh dấu hai chấm và tên dành riêng.</string>
+    <string name="backup_selection_expired">Lựa chọn đã hết hiệu lực. Hãy chọn lại nội dung sao lưu.</string>
+</resources>

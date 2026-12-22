@@ -1,0 +1,11 @@
+<resources>
+    <string name="session_usage">本次连接流量排行</string>
+    <string name="session_usage_record">统计本次连接流量</string>
+    <string name="session_usage_notice">应用、主域名和出站节点可能透露浏览活动。手动开启后，统计仅保存在内存中，停止统计或断开连接时自动清空。</string>
+    <string name="session_usage_app">应用</string>
+    <string name="session_usage_domain">域名</string>
+    <string name="session_usage_node">出站节点</string>
+    <string name="session_usage_unknown">未知</string>
+    <string name="session_usage_confirm">停止统计并清空本次连接的全部流量排行？</string>
+    <string name="session_usage_stop">停止并清空</string>
+</resources>

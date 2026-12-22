@@ -1,0 +1,5 @@
+<resources>
+    <string name="wifi_precision">Точное местоположение</string>
+    <string name="wifi_identity_hint">Требуется только для чтения SSID или BSSID. Если сеть не распознана, VPN остаётся включённым. После выдачи разрешения подключитесь заново.</string>
+    <string name="wifi_location_off">Чтобы распознавать сети Wi-Fi, включите геолокацию на устройстве.</string>
+</resources>

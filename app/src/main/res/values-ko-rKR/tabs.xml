@@ -1,0 +1,4 @@
+<resources>
+    <string name="tab_home">홈</string>
+    <string name="tab_start_from_home">홈으로 돌아가서 프록시 시작</string>
+</resources>

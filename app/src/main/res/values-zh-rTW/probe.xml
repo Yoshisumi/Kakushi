@@ -1,0 +1,8 @@
+<resources>
+    <string name="probe_title">手動節點測速</string>
+    <string name="probe_url">測速網址</string>
+    <string name="probe_hint">使用 HTTPS 網址，可含路徑。請移除帳號、密碼、查詢參數及片段。</string>
+    <string name="probe_timeout">逾時時間：%1$d 秒</string>
+    <string name="probe_reset">還原預設值</string>
+    <string name="probe_error">無法讀取或儲存測速設定</string>
+</resources>

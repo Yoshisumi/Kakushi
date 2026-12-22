@@ -1,0 +1,12 @@
+<resources>
+    <string name="connection_details">连接详情</string>
+    <string name="connection_target">目标</string>
+    <string name="connection_process">进程</string>
+    <string name="connection_protocol">协议</string>
+    <string name="connection_rule">匹配规则</string>
+    <string name="connection_chain">代理链</string>
+    <string name="connection_start">开始时间</string>
+    <string name="connection_rate">传输速率</string>
+    <string name="connection_total">累计流量</string>
+    <string name="connection_search">用此%1$s搜索连接</string>
+</resources>

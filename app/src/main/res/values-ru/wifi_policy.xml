@@ -1,0 +1,19 @@
+<resources>
+    <string name="wifi_title">Фильтр Wi-Fi</string>
+    <string name="wifi_resume">Возобновить маршрутизацию в этой сети</string>
+    <string name="wifi_enabled">Включить управление сетью</string>
+    <string name="wifi_disconnected">Включать без подключения к Wi-Fi</string>
+    <string name="wifi_connected">Включать при подключении к Wi-Fi</string>
+    <string name="wifi_match">Включить фильтр Wi-Fi (SSID/BSSID)</string>
+    <string name="wifi_logging">Вести журнал управления сетью</string>
+    <string name="wifi_ssids">Список SSID</string>
+    <string name="wifi_bssids">Список BSSID</string>
+    <string name="wifi_add">Добавить запись</string>
+    <string name="wifi_empty_allow">Если белый список пуст, прокси отключается во всех сетях Wi-Fi.</string>
+    <string name="wifi_invalid_ssid">Введите допустимое имя сети Wi-Fi (1–32 байта в UTF-8).</string>
+    <string name="wifi_invalid_bssid">Введите допустимый BSSID в формате AA:BB:CC:DD:EE:FF.</string>
+    <string name="wifi_changed">Настройки сети изменились. Снова откройте «Фильтр Wi-Fi».</string>
+    <string name="wifi_damaged">Настройки фильтра Wi-Fi повреждены.</string>
+    <string name="wifi_reset">Сбросить фильтр Wi-Fi</string>
+    <string name="wifi_reset_hint">Отключить управление сетью и очистить списки SSID и BSSID?</string>
+</resources>

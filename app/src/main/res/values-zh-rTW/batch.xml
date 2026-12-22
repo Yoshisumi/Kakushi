@@ -1,0 +1,18 @@
+<resources>
+    <string name="batch_import">匯入</string>
+    <string name="batch_link">HTTPS 訂閱或節點連結</string>
+    <string name="batch_paste">批次貼上</string>
+    <string name="batch_clear">清空批次</string>
+    <string name="batch_tip">批次貼上 HTTPS 訂閱或節點連結，每行一筆。節點會合併為一份本機設定檔。</string>
+    <string name="batch_limit">上限為 131072 個字元、32 筆訂閱或 2048 個節點。</string>
+    <string name="batch_invalid">請檢查第 %1$d 行。訂閱與節點請分批匯入。</string>
+    <string name="batch_qr_mixed">訂閱、節點連結與 Base64 文字請分別匯入。</string>
+    <string name="import_busy">請等目前的操作完成後重新匯入。</string>
+    <string name="batch_local">本機節點</string>
+    <string name="batch_merge">將 %1$d 筆節點連結合併為一份設定檔</string>
+    <string name="batch_base64">將 Base64 節點解碼為一份本機設定檔</string>
+    <string name="batch_result">已匯入 %1$d 筆，略過已有訂閱 %2$d 筆</string>
+    <string name="batch_failed">匯入失敗的行：%1$s</string>
+    <string name="batch_agent">用於所有訂閱下載和更新，留空恢復預設值。</string>
+    <string name="batch_agent_invalid">最多 256 個可列印 ASCII 字元，請勿填入連結。</string>
+</resources>

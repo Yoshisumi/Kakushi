@@ -1,0 +1,8 @@
+<resources>
+    <string name="share_subscription">サブスクリプションを共有</string>
+    <string name="share_profile_warning">この QR コードを読み取った人や撮影した人は、あなたのサブスクリプションを利用できます。信頼できる人にだけ見せてください。</string>
+    <string name="share_profile_show">QR コードを表示</string>
+    <string name="share_profile_qr">サブスクリプションの QR コード</string>
+    <string name="share_profile_unavailable">保存済みのサブスクリプションを開けません。プロファイルを確認して再試行してください。</string>
+    <string name="share_profile_too_long">サブスクリプションのリンクが長すぎるため、QR コードを生成できません。</string>
+</resources>

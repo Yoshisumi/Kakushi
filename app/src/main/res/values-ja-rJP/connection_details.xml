@@ -1,0 +1,12 @@
+<resources>
+    <string name="connection_details">接続の詳細</string>
+    <string name="connection_target">接続先</string>
+    <string name="connection_process">プロセス</string>
+    <string name="connection_protocol">プロトコル</string>
+    <string name="connection_rule">一致したルール</string>
+    <string name="connection_chain">プロキシチェーン</string>
+    <string name="connection_start">開始日時</string>
+    <string name="connection_rate">転送速度</string>
+    <string name="connection_total">累計通信量</string>
+    <string name="connection_search">この%1$sで接続を検索</string>
+</resources>

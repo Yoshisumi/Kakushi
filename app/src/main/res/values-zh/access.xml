@@ -1,0 +1,9 @@
+<resources>
+    <string name="access_allow">白名单</string>
+    <string name="access_deny">黑名单</string>
+    <string name="access_counts">白名单 %1$d · 黑名单 %2$d</string>
+    <string name="access_active">所选模式：%1$s</string>
+    <string name="access_offline">显示无联网权限的应用</string>
+    <string name="access_suggest">从结果中推荐应用</string>
+    <string name="access_same">列表没有变化</string>
+</resources>

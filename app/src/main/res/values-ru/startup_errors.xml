@@ -1,0 +1,26 @@
+<resources>
+    <string name="startup_site_download">Файл GeoSite.dat недоступен, скачать его не удалось. Проверьте сеть или импортируйте файл в разделе «Геобазы».</string>
+    <string name="startup_country_download">Файл Country.mmdb недоступен, скачать его не удалось. Проверьте сеть или импортируйте файл в разделе «Геобазы».</string>
+    <string name="startup_asn_download">Файл ASN.mmdb недоступен, скачать его не удалось. Проверьте сеть или импортируйте файл в разделе «Геобазы».</string>
+    <string name="startup_site_missing">Нет файла GeoSite.dat. Импортируйте его для текущего профиля в разделе «Геобазы».</string>
+    <string name="startup_country_missing">Нет файла Country.mmdb. Импортируйте его для текущего профиля в разделе «Геобазы».</string>
+    <string name="startup_asn_missing">Нет файла ASN.mmdb. Импортируйте его для текущего профиля в разделе «Геобазы».</string>
+    <string name="startup_site_invalid">Не удалось прочитать GeoSite.dat. Проверьте источник загрузки или импортируйте корректный файл GeoSite.</string>
+    <string name="startup_country_invalid">Не удалось прочитать Country.mmdb. Проверьте источник загрузки или импортируйте корректную базу GeoIP.</string>
+    <string name="startup_asn_invalid">Не удалось прочитать ASN.mmdb. Проверьте источник загрузки или импортируйте корректную базу ASN.</string>
+    <string name="startup_site_category">В GeoSite.dat нет нужной категории. Проверьте названия категорий в правилах и настройках DNS или замените базу.</string>
+    <string name="startup_geo_save">Не удалось сохранить геобазу. Проверьте свободное место и повторите попытку.</string>
+    <string name="startup_dns">Не удалось применить настройки DNS. Проверьте вышестоящие серверы, политики разрешения имён и фильтры.</string>
+    <string name="startup_dns_listener">Не удалось запустить локальный DNS-сервер. Проверьте адрес и убедитесь, что порт свободен.</string>
+    <string name="startup_rule">Не удалось применить правила маршрутизации. Проверьте синтаксис, цели и названия наборов правил.</string>
+    <string name="startup_rule_provider">Провайдер правил пуст или недоступен. Проверьте источник, формат файла и тип правил.</string>
+    <string name="startup_proxy_provider">Провайдер прокси пуст или недоступен. Проверьте источник, формат узлов и фильтры.</string>
+    <string name="startup_provider_list">Не удалось проверить список провайдеров. Проверьте определения провайдеров прокси и правил.</string>
+    <string name="startup_provider_timeout">Время ожидания загрузки провайдеров истекло. Проверьте сеть и источники данных провайдеров.</string>
+    <string name="startup_node">Не удалось загрузить узел прокси. Проверьте протокол, параметры и ссылки на другие узлы.</string>
+    <string name="startup_group">Не удалось применить группу прокси. Проверьте состав, выбор по умолчанию и циклические ссылки.</string>
+    <string name="startup_mode">Режим маршрутизации неверен или отличается от профиля. Проверьте режим и переопределения.</string>
+    <string name="startup_state">Concord не перешёл в ожидаемое состояние. Подключитесь снова и проверьте настройки ядра.</string>
+    <string name="startup_apply_timeout">Время применения профиля истекло. Проверьте сеть и источники загрузки геобаз и правил.</string>
+    <string name="startup_timeout">Время ожидания ответа Concord истекло. Проверьте сеть и повторите попытку.</string>
+</resources>

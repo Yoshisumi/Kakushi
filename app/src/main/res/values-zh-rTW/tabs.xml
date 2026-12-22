@@ -1,0 +1,4 @@
+<resources>
+    <string name="tab_home">首頁</string>
+    <string name="tab_start_from_home">返回首頁啟動 Proxy</string>
+</resources>

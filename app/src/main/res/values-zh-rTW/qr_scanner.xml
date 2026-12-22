@@ -1,0 +1,4 @@
+<resources>
+    <string name="qr_permission">請在應用程式設定中允許使用相機，再掃描 QR Code。</string>
+    <string name="qr_torch">閃光燈</string>
+</resources>

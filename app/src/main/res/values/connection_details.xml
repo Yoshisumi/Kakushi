@@ -1,0 +1,12 @@
+<resources>
+    <string name="connection_details">Connection details</string>
+    <string name="connection_target">Destination</string>
+    <string name="connection_process">Process</string>
+    <string name="connection_protocol">Protocol</string>
+    <string name="connection_rule">Matched rule</string>
+    <string name="connection_chain">Proxy chain</string>
+    <string name="connection_start">Started</string>
+    <string name="connection_rate">Transfer rate</string>
+    <string name="connection_total">Total traffic</string>
+    <string name="connection_search">Search connections by field: %1$s</string>
+</resources>

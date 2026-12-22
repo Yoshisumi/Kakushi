@@ -1,0 +1,4 @@
+<resources>
+    <string name="tab_home">Главная</string>
+    <string name="tab_start_from_home">Перейдите на главную, чтобы запустить прокси</string>
+</resources>

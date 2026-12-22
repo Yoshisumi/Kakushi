@@ -1,0 +1,4 @@
+<resources>
+    <string name="geo_missing">설치되지 않음</string>
+    <string name="geo_installed">%1$s · 업데이트: %2$s</string>
+</resources>

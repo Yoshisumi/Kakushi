@@ -1,0 +1,8 @@
+<resources>
+    <string name="rt_overview">Overview</string>
+    <string name="rt_clear">Permanently delete all data usage history on the remote device?</string>
+    <string name="rt_enable">Turn this on for the remote device?</string>
+    <string name="rt_disable">Turn this off for the remote device?</string>
+    <string name="rt_page_only">Search and batch actions apply to this page only. Matches here: %1$d · Total entries: %2$d</string>
+    <string name="rt_completed">Confirmed completed: %1$d / %2$d</string>
+</resources>

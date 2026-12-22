@@ -1,0 +1,11 @@
+<resources>
+    <string name="p_batch_count">Updated: %1$d · Failed: %2$d</string>
+    <string name="p_batch_retry">Retry failed items</string>
+    <string name="p_batch_changed">Profile changed</string>
+    <string name="p_batch_timeout">Request timed out</string>
+    <string name="p_batch_io">Network or file error</string>
+    <string name="p_batch_invalid">Invalid subscription data</string>
+    <string name="p_batch_other">Update failed</string>
+    <string name="p_batch_quota">Used %1$s / %2$s</string>
+    <string name="p_batch_used">Used %1$s</string>
+</resources>

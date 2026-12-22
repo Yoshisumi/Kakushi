@@ -1,0 +1,30 @@
+<resources>
+    <string name="discard_changes">저장하지 않은 변경사항을 버리시겠습니까?</string>
+    <string name="compose_profile">조합 프로필</string>
+    <string name="cp_sources">노드 출처</string>
+    <string name="cp_hint">프로필을 최대 16개 선택하세요. 연결할 때마다 각 프로필에 직접 정의된 최신 노드를 읽습니다. 저장한 YAML에 노드 인증 정보가 포함됩니다.</string>
+    <string name="cp_empty">먼저 구독 또는 로컬 YAML을 가져오세요.</string>
+    <string name="cp_refresh">노드 다시 읽기</string>
+    <string name="cp_all">새 노드를 포함한 전체 노드(%1$d개)</string>
+    <string name="cp_pinned">선택한 노드: %1$d개</string>
+    <string name="cp_add_group">수동 선택 그룹 추가</string>
+    <string name="cp_search">노드 검색</string>
+    <string name="cp_select_matches">검색 결과 모두 선택(%1$d/%2$d)</string>
+    <string name="cp_deselect_matches">검색 결과 선택 해제(%1$d/%2$d)</string>
+    <string name="cp_clear">전체 선택 해제(%1$d개)</string>
+    <string name="cp_rules">라우팅 규칙</string>
+    <string name="cp_add_rule">규칙 추가</string>
+    <string name="cp_match">일치하는 규칙이 없는 트래픽</string>
+    <string name="cp_up">위로 이동</string>
+    <string name="cp_down">아래로 이동</string>
+    <string name="cp_save">저장 및 선택</string>
+    <string name="cp_error">출처, 노드 이름 및 규칙을 확인하세요. 노드를 직접 정의한 평문 YAML이 필요합니다(총 4096개 노드, 32 MiB 이하).</string>
+    <string name="cp_invalid_plan">저장된 조합 설정이 잘못되어 프로필을 열 수 없습니다.</string>
+    <string name="cp_missing_source">출처를 사용할 수 없습니다. 선택을 해제하거나 다시 불러오세요.</string>
+    <string name="cp_missing_pin">빨간색으로 표시된 누락 노드의 선택을 해제하거나 출처를 복원하세요.</string>
+    <string name="cp_invalid_name">링크, 물음표, 제어 문자가 없는 이름을 입력하세요.</string>
+    <string name="cp_invalid_group">그룹 이름은 중복 없이 256바이트 이내로 입력하세요. 예약어, 맨 앞의 [ 및 , ? @ 문자는 사용할 수 없습니다.</string>
+    <string name="cp_invalid_rule">공백, 경로, 링크 및 , ? @ ( ) 문자를 제외하고 256바이트 이내로 입력하세요.</string>
+    <string name="cp_invalid_cidr">주소 유형과 접두사 길이를 확인하세요. 예: 192.0.2.0/24 또는 2001:db8::/32</string>
+    <string name="cp_size">설정이 256 KiB를 초과합니다. 고정 노드 또는 규칙을 줄이세요.</string>
+</resources>

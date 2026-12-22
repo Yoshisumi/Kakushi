@@ -1,0 +1,8 @@
+<resources>
+    <string name="probe_title">Đo độ trễ thủ công</string>
+    <string name="probe_url">URL kiểm tra</string>
+    <string name="probe_hint">Dùng địa chỉ HTTPS có hoặc không có đường dẫn. Bỏ thông tin đăng nhập, tham số truy vấn và đoạn sau dấu #.</string>
+    <string name="probe_timeout">Thời gian chờ: %1$d giây</string>
+    <string name="probe_reset">Khôi phục mặc định</string>
+    <string name="probe_error">Không thể đọc hoặc lưu cài đặt đo độ trễ</string>
+</resources>

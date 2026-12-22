@@ -1,0 +1,5 @@
+<resources>
+    <string name="connection_sort_recent">Mới nhất trước</string>
+    <string name="connection_sort_traffic">Tổng lưu lượng giảm dần</string>
+    <string name="connection_limit_hint">Có quá nhiều kết nối phù hợp nên chỉ hiển thị trang đầu. Hãy thu hẹp phạm vi tìm kiếm.</string>
+</resources>

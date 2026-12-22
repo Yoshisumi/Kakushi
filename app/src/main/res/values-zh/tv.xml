@@ -1,0 +1,16 @@
+<resources>
+    <string name="tv_debug_on">遥控调试已开启 · 音量加：首页 · 音量减：返回</string>
+    <string name="tv_debug_off">遥控调试已关闭</string>
+    <string name="tv_interface">界面模式</string>
+    <string name="tv_auto">自动</string>
+    <string name="tv_phone">手机</string>
+    <string name="tv_television">电视</string>
+    <string name="tv_general">通用</string>
+    <string name="tv_permissions">应用权限</string>
+    <string name="tv_empty">暂无可用项目</string>
+    <string name="tv_setup">配对手机后，可用手机为电视添加配置。</string>
+    <string name="tv_scope">新配对的设备可全面管理电视上的 Kakushi，包括配置、设置和连接。系统权限需在电视上批准。</string>
+    <string name="tv_phone_warning">手机界面的部分操作需要触控。请确认有触摸屏或鼠标可用。切换到手机界面吗？</string>
+    <string name="tv_scan">请在 5 分钟内用手机上的 Kakushi 扫码。批准前请核对设备指纹。</string>
+    <string name="tv_more">按向下键继续阅读</string>
+</resources>

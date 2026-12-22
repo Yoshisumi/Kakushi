@@ -1,0 +1,18 @@
+<resources>
+    <string name="dns_query_failed">DNS 조회 실패</string>
+    <string name="nav_dns_tools">DNS 도구</string>
+    <string name="dns_name">도메인 이름</string>
+    <string name="dns_invalid">프로토콜과 경로를 제외한 도메인 이름을 입력하세요.</string>
+    <string name="dns_query">조회</string>
+    <string name="dns_disabled">DNS 조회가 비활성화되어 있습니다</string>
+    <string name="dns_large">DNS 응답이 너무 커서 표시할 수 없습니다</string>
+    <string name="dns_answers">응답 레코드</string>
+    <string name="dns_authority">권한 레코드</string>
+    <string name="dns_additional">추가 레코드</string>
+    <string name="dns_cache">캐시</string>
+    <string name="dns_clear">DNS 캐시 비우기</string>
+    <string name="dns_flush">Fake IP 풀 비우기</string>
+    <string name="dns_clear_warning">코어에 캐시된 DNS 레코드를 지웁니다. 다음 조회에 시간이 더 걸릴 수 있습니다.</string>
+    <string name="dns_flush_warning">모든 Fake IP 매핑을 지웁니다. 해당 주소를 사용하는 앱은 다시 연결해야 할 수 있습니다.</string>
+    <string name="dns_cleared">코어에서 삭제 요청을 수락했습니다</string>
+</resources>

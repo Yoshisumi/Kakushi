@@ -1,0 +1,11 @@
+<resources>
+    <string name="session_usage">Xếp hạng lưu lượng phiên này</string>
+    <string name="session_usage_record">Thống kê lưu lượng phiên này</string>
+    <string name="session_usage_notice">Ứng dụng, tên miền và nút đầu ra có thể tiết lộ hoạt động duyệt web. Thống kê bắt đầu khi bạn bật tính năng này. Dữ liệu chỉ lưu trong bộ nhớ và tự xóa khi bạn dừng thống kê hoặc ngắt kết nối.</string>
+    <string name="session_usage_app">Ứng dụng</string>
+    <string name="session_usage_domain">Tên miền</string>
+    <string name="session_usage_node">Nút đầu ra</string>
+    <string name="session_usage_unknown">Không rõ</string>
+    <string name="session_usage_confirm">Dừng thống kê và xóa mọi bảng xếp hạng lưu lượng của phiên này?</string>
+    <string name="session_usage_stop">Dừng và xóa</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="p_batch_count">成功 %1$d 項 · 失敗 %2$d 項</string>
+    <string name="p_batch_retry">僅重試失敗項目</string>
+    <string name="p_batch_changed">設定檔已變更</string>
+    <string name="p_batch_timeout">請求逾時</string>
+    <string name="p_batch_io">網路或檔案錯誤</string>
+    <string name="p_batch_invalid">訂閱資料無效</string>
+    <string name="p_batch_other">更新失敗</string>
+    <string name="p_batch_quota">已用 %1$s / %2$s</string>
+    <string name="p_batch_used">已用 %1$s</string>
+</resources>

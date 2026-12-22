@@ -1,0 +1,4 @@
+<resources>
+    <string name="usage_chart_total">合計</string>
+    <string name="usage_chart_reset">期間の合計を表示</string>
+</resources>

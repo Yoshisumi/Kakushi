@@ -1,0 +1,8 @@
+<resources>
+    <string name="share_subscription">分享訂閱</string>
+    <string name="share_profile_warning">任何人掃描或拍下此 QR Code 後都能使用你的訂閱。請只向信任的人展示。</string>
+    <string name="share_profile_show">顯示 QR Code</string>
+    <string name="share_profile_qr">訂閱 QR Code</string>
+    <string name="share_profile_unavailable">無法開啟已儲存的訂閱，請檢查設定檔後再試一次。</string>
+    <string name="share_profile_too_long">訂閱連結過長，無法產生 QR Code。</string>
+</resources>

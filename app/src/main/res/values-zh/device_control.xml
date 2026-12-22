@@ -1,0 +1,17 @@
+<resources>
+    <string name="remote_complete">完全控制</string>
+    <string name="remote_basic">基本控制</string>
+    <string name="remote_unconfirmed">操作可能已完成。请先刷新核对，避免重复操作。</string>
+    <string name="remote_reapprove">如需完全控制，请将两台设备上的 Kakushi 更新后重新配对。</string>
+    <string name="remote_send_backup">推送配置、管理订阅和备份</string>
+    <string name="remote_on_device">请检查对方设备选用的配置和应用权限。</string>
+    <string name="device_control_title">远程控制</string>
+    <string name="device_control_resume">恢复对方设备的流量接管</string>
+    <string name="device_control_offline">请检查设备地址、网络连接和对方的远程控制开关。</string>
+    <string name="device_control_failed">操作失败，请在对方设备上检查 Kakushi。</string>
+    <string name="device_control_timeout">未收到确认，请刷新查看当前状态。</string>
+    <string name="device_control_changed">连接或列表已变化，请刷新后重新选择。</string>
+    <string name="device_control_busy">对方设备正忙，请稍后重试。</string>
+    <string name="device_control_profile">请为对方设备选择可用的配置。</string>
+    <string name="device_control_local">请在对方设备上启动代理。Root 接管和系统授权需要在本机操作。</string>
+</resources>

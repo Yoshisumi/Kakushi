@@ -1,0 +1,5 @@
+<resources>
+    <!-- Keep a valid resource on pre-Monet devices, including package scanners
+         that inspect the icon of a disabled component. -->
+    <item type="mipmap" name="ic_launcher_dynamic">@mipmap/ic_launcher</item>
+</resources>

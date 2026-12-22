@@ -1,0 +1,16 @@
+<resources>
+    <string name="tv_debug_on">已開啟遙控器偵錯 · 音量加：首頁 · 音量減：返回</string>
+    <string name="tv_debug_off">已關閉遙控器偵錯</string>
+    <string name="tv_interface">介面模式</string>
+    <string name="tv_auto">自動</string>
+    <string name="tv_phone">手機</string>
+    <string name="tv_television">電視</string>
+    <string name="tv_general">一般</string>
+    <string name="tv_permissions">應用程式權限</string>
+    <string name="tv_empty">沒有可用的項目</string>
+    <string name="tv_setup">連結手機後，即可用手機為電視新增設定檔。</string>
+    <string name="tv_scope">新連結的裝置可完整管理電視上的 Kakushi，包括設定檔、設定和連線。系統權限須在電視上核准。</string>
+    <string name="tv_phone_warning">手機介面的部分操作需要觸控。請確認可使用觸控螢幕或滑鼠。要切換到手機介面嗎？</string>
+    <string name="tv_scan">請在 5 分鐘內用手機上的 Kakushi 掃描 QR Code。核准前請核對裝置指紋。</string>
+    <string name="tv_more">按向下鍵繼續閱讀</string>
+</resources>

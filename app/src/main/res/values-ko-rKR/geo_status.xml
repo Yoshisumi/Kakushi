@@ -1,0 +1,5 @@
+<resources>
+    <string name="geo_cached">Concord 자동 캐시</string>
+    <string name="geo_manual">수동으로 가져옴</string>
+    <string name="geo_no_manual">수동으로 가져온 파일 없음</string>
+</resources>

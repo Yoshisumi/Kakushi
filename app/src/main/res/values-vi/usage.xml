@@ -1,0 +1,16 @@
+<resources>
+    <string name="usage_title">Mức sử dụng dữ liệu</string>
+    <string name="usage_peak">Đỉnh %1$s</string>
+    <string name="usage_day">Ngày</string>
+    <string name="usage_week">Tuần</string>
+    <string name="usage_month">Tháng</string>
+    <string name="usage_previous">Kỳ trước</string>
+    <string name="usage_next">Kỳ sau</string>
+    <string name="usage_empty">Không có dữ liệu trong kỳ này</string>
+    <string name="usage_chart">Hiện biểu đồ tốc độ trên trang chủ</string>
+    <string name="usage_record">Ghi lại mức sử dụng dữ liệu</string>
+    <string name="usage_local">Tổng dung lượng tải lên và tải xuống mỗi giờ chỉ được lưu trên thiết bị này. Cập nhật mỗi phút và khi ngắt kết nối.</string>
+    <string name="usage_clear">Xóa lịch sử</string>
+    <string name="usage_confirm">Xóa vĩnh viễn toàn bộ lịch sử sử dụng dữ liệu trên thiết bị này?</string>
+    <string name="usage_error">Không thể đọc hoặc lưu mức sử dụng dữ liệu</string>
+</resources>

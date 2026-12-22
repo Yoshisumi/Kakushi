@@ -1,0 +1,11 @@
+<resources>
+    <string name="p_batch_count">Обновлено: %1$d · Ошибок: %2$d</string>
+    <string name="p_batch_retry">Повторить только неудачные</string>
+    <string name="p_batch_changed">Профиль изменён</string>
+    <string name="p_batch_timeout">Время ожидания истекло</string>
+    <string name="p_batch_io">Ошибка сети или файла</string>
+    <string name="p_batch_invalid">Некорректные данные подписки</string>
+    <string name="p_batch_other">Ошибка обновления</string>
+    <string name="p_batch_quota">Использовано %1$s из %2$s</string>
+    <string name="p_batch_used">Использовано %1$s</string>
+</resources>

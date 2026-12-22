@@ -1,0 +1,3 @@
+<resources>
+    <string name="import_live">连接期间仅添加新配置，当前配置保持不变。</string>
+</resources>

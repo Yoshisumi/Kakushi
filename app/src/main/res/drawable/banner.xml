@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="160dp" android:height="90dp" android:viewportWidth="320" android:viewportHeight="180">
+    <path android:pathData="M0,0H320V180H0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="10" android:startY="0" android:endX="310" android:endY="180"
+                android:startColor="#1B2152" android:centerColor="#0A1D36" android:endColor="#05484D"/>
+        </aapt:attr>
+    </path>
+    <group android:translateX="1" android:translateY="36">
+        <path android:fillColor="#14B4BA" android:pathData="@string/launcher_stem"/>
+        <path android:fillColor="#78FFDA" android:pathData="@string/launcher_rise"/>
+        <path android:fillColor="#44EAD0" android:pathData="@string/launcher_return"/>
+    </group>
+    <path android:strokeColor="#C6FFED" android:strokeWidth="7" android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M119,84V113M119,98A13,15 0,1 1,93 98A13,15 0,1 1,119 98 M134,67V113M156,84L135,99L156,113 M170,84V102Q170,113 181,113Q194,113 194,100V84M194,100V113 M231,86C209,75 200,96 220,98C240,100 234,120 210,111 M249,67V113M249,98Q249,83 261,83Q273,83 273,96V113 M289,84V113M289,68V69"/>
+</vector>

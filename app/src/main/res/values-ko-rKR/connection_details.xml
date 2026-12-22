@@ -1,0 +1,12 @@
+<resources>
+    <string name="connection_details">연결 세부정보</string>
+    <string name="connection_target">목적지</string>
+    <string name="connection_process">프로세스</string>
+    <string name="connection_protocol">프로토콜</string>
+    <string name="connection_rule">일치하는 규칙</string>
+    <string name="connection_chain">프록시 체인</string>
+    <string name="connection_start">시작 시간</string>
+    <string name="connection_rate">전송 속도</string>
+    <string name="connection_total">누적 트래픽</string>
+    <string name="connection_search">이 %1$s로 연결 검색</string>
+</resources>

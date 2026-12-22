@@ -1,0 +1,18 @@
+<resources>
+    <string name="dns_query_failed">Truy vấn DNS thất bại</string>
+    <string name="nav_dns_tools">Công cụ DNS</string>
+    <string name="dns_name">Tên miền</string>
+    <string name="dns_invalid">Nhập tên miền không kèm giao thức hoặc đường dẫn.</string>
+    <string name="dns_query">Tra cứu</string>
+    <string name="dns_disabled">Truy vấn DNS đã bị tắt</string>
+    <string name="dns_large">Phản hồi DNS quá lớn để hiển thị</string>
+    <string name="dns_answers">Bản ghi trả lời</string>
+    <string name="dns_authority">Bản ghi có thẩm quyền</string>
+    <string name="dns_additional">Bản ghi bổ sung</string>
+    <string name="dns_cache">Bộ nhớ đệm</string>
+    <string name="dns_clear">Xóa bộ nhớ đệm DNS</string>
+    <string name="dns_flush">Xóa nhóm Fake IP</string>
+    <string name="dns_clear_warning">Lõi sẽ xóa các bản ghi DNS đã lưu trong bộ nhớ đệm. Lần tra cứu tiếp theo có thể mất nhiều thời gian hơn.</string>
+    <string name="dns_flush_warning">Lõi sẽ xóa mọi ánh xạ Fake IP. Các ứng dụng dùng những địa chỉ này có thể cần kết nối lại.</string>
+    <string name="dns_cleared">Lõi đã tiếp nhận yêu cầu xóa</string>
+</resources>

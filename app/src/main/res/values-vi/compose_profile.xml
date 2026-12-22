@@ -1,0 +1,30 @@
+<resources>
+    <string name="discard_changes">Hủy các thay đổi chưa lưu?</string>
+    <string name="compose_profile">Hồ sơ kết hợp</string>
+    <string name="cp_sources">Nguồn nút</string>
+    <string name="cp_hint">Chọn tối đa 16 hồ sơ. Mỗi lần kết nối sẽ đọc các nút mới nhất được khai báo trực tiếp trong từng hồ sơ. YAML đã lưu chứa thông tin xác thực của nút.</string>
+    <string name="cp_empty">Hãy nhập gói đăng ký hoặc YAML cục bộ trước.</string>
+    <string name="cp_refresh">Đọc lại các nút</string>
+    <string name="cp_all">Tất cả nút (%1$d), kể cả nút mới</string>
+    <string name="cp_pinned">Số nút đã chọn: %1$d</string>
+    <string name="cp_add_group">Thêm nhóm chọn thủ công</string>
+    <string name="cp_search">Tìm nút</string>
+    <string name="cp_select_matches">Chọn tất cả kết quả (%1$d/%2$d)</string>
+    <string name="cp_deselect_matches">Bỏ chọn các kết quả (%1$d/%2$d)</string>
+    <string name="cp_clear">Bỏ chọn tất cả (%1$d)</string>
+    <string name="cp_rules">Quy tắc định tuyến</string>
+    <string name="cp_add_rule">Thêm quy tắc</string>
+    <string name="cp_match">Lưu lượng không khớp</string>
+    <string name="cp_up">Di chuyển lên</string>
+    <string name="cp_down">Di chuyển xuống</string>
+    <string name="cp_save">Lưu và chọn</string>
+    <string name="cp_error">Kiểm tra nguồn, tên nút và quy tắc. Dùng YAML không mã hóa có khai báo nút trực tiếp (tổng cộng tối đa 4096 nút và 32 MiB).</string>
+    <string name="cp_invalid_plan">Không thể mở hồ sơ kết hợp vì cài đặt đã lưu không hợp lệ.</string>
+    <string name="cp_missing_source">Nguồn không khả dụng. Hãy bỏ chọn hoặc tải lại.</string>
+    <string name="cp_missing_pin">Bỏ chọn các nút bị thiếu màu đỏ hoặc khôi phục nguồn.</string>
+    <string name="cp_invalid_name">Nhập tên không chứa liên kết, dấu hỏi hoặc ký tự điều khiển.</string>
+    <string name="cp_invalid_group">Đặt tên nhóm duy nhất, tối đa 256 byte. Tránh tên dành riêng, dấu [ ở đầu và các ký tự , ? @.</string>
+    <string name="cp_invalid_rule">Tối đa 256 byte. Tránh khoảng trắng, đường dẫn, liên kết và các ký tự , ? @ ( ).</string>
+    <string name="cp_invalid_cidr">Kiểm tra loại địa chỉ và độ dài tiền tố, ví dụ 192.0.2.0/24 hoặc 2001:db8::/32.</string>
+    <string name="cp_size">Cài đặt vượt quá 256 KiB. Hãy giảm số nút đã ghim hoặc quy tắc.</string>
+</resources>

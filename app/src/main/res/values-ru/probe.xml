@@ -1,0 +1,8 @@
+<resources>
+    <string name="probe_title">Ручная проверка задержки</string>
+    <string name="probe_url">URL для проверки</string>
+    <string name="probe_hint">Укажите HTTPS-адрес с путём или без него. Уберите данные для входа, параметры запроса и фрагмент.</string>
+    <string name="probe_timeout">Время ожидания: %1$d с</string>
+    <string name="probe_reset">Восстановить значения по умолчанию</string>
+    <string name="probe_error">Не удалось прочитать или сохранить настройки проверки</string>
+</resources>

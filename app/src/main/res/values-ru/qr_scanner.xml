@@ -1,0 +1,4 @@
+<resources>
+    <string name="qr_permission">Чтобы сканировать QR-коды, разрешите доступ к камере в настройках приложения.</string>
+    <string name="qr_torch">Фонарик</string>
+</resources>

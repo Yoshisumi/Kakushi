@@ -1,0 +1,34 @@
+<resources>
+    <string name="manage_profiles">管理配置与订阅</string>
+    <string name="runtime_tools">运行详情</string>
+    <string name="runtime_summary">连接、提供者、规则和日志</string>
+    <string name="nav_network">网络</string>
+    <string name="nav_overrides">内核设置</string>
+    <string name="nav_resources">地理数据库</string>
+    <string name="nav_automation">自动化与配对</string>
+    <string name="show_speed">通知栏显示实时网速</string>
+    <string name="local_error">请先在「内核设置」中启用 HTTP、SOCKS 或混合端口。</string>
+    <string name="ports_error">无法监听本地端口，请检查端口是否被占用。</string>
+    <string name="geo_choose">导入或替换当前配置中的数据库</string>
+    <string name="geo_error">数据库导入失败，请检查文件。</string>
+    <string name="geo_done">数据库已导入</string>
+    <string name="geo_global">全局数据库</string>
+    <string name="geo_download_all">下载全部</string>
+    <string name="geo_update_all">更新全部</string>
+    <string name="geo_auto_update">自动更新</string>
+    <string name="geo_unmetered">仅在非计费网络下自动更新。</string>
+    <string name="geo_never">关闭</string>
+    <string name="geo_daily">每天</string>
+    <string name="geo_weekly">每周</string>
+    <string name="geo_monthly">每月（30 天）</string>
+    <string name="geo_source_global">全局</string>
+    <string name="geo_source_mirror">备用源</string>
+    <string name="geo_download_done">全局数据库已更新</string>
+    <string name="geo_download_partial">已更新 %1$d/3 份数据库</string>
+    <string name="geo_download_failed">数据库下载失败，请检查网络后重试</string>
+    <string name="geo_schedule_failed">无法设置自动更新</string>
+    <string name="geo_priority">当前配置手动导入的文件优先于全局数据库</string>
+    <string name="geo_manual_section">当前配置 · %1$s</string>
+    <string name="local_access">本地网络权限</string>
+    <string name="local_access_summary">用于配对和控制局域网设备，以及访问局域网内的代理和 DNS 服务器</string>
+</resources>

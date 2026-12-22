@@ -1,0 +1,5 @@
+<resources>
+    <string name="geo_cached">Concord 自动缓存</string>
+    <string name="geo_manual">手动导入</string>
+    <string name="geo_no_manual">尚未手动导入</string>
+</resources>

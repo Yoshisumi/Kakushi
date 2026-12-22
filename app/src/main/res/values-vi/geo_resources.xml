@@ -1,0 +1,4 @@
+<resources>
+    <string name="geo_missing">Chưa cài đặt</string>
+    <string name="geo_installed">%1$s · Cập nhật lúc %2$s</string>
+</resources>

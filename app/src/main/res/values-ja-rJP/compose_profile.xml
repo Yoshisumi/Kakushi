@@ -1,0 +1,30 @@
+<resources>
+    <string name="discard_changes">保存していない変更を破棄しますか？</string>
+    <string name="compose_profile">プロファイルの組み合わせ</string>
+    <string name="cp_sources">ノードの取得元</string>
+    <string name="cp_hint">最大 16 件選択できます。接続時に各プロファイル内の最新ノードを読み込みます。保存した YAML にはノードの認証情報が含まれます。</string>
+    <string name="cp_empty">先にサブスクリプションかローカル YAML をインポートしてください。</string>
+    <string name="cp_refresh">ノードを再読み込み</string>
+    <string name="cp_all">今後追加されるものを含む全ノード（%1$d）</string>
+    <string name="cp_pinned">選択したノード：%1$d 件</string>
+    <string name="cp_add_group">手動選択グループを追加</string>
+    <string name="cp_search">ノードを検索</string>
+    <string name="cp_select_matches">検索結果をすべて選択（%1$d/%2$d）</string>
+    <string name="cp_deselect_matches">検索結果の選択を解除（%1$d/%2$d）</string>
+    <string name="cp_clear">すべての選択を解除（%1$d）</string>
+    <string name="cp_rules">振り分けルール</string>
+    <string name="cp_add_rule">ルールを追加</string>
+    <string name="cp_match">ルールに一致しない通信</string>
+    <string name="cp_up">上へ移動</string>
+    <string name="cp_down">下へ移動</string>
+    <string name="cp_save">保存して選択</string>
+    <string name="cp_error">取得元、ノード名、ルールを確認してください。ノードを直接記載した平文 YAML が必要です（合計 4096 ノード、32 MiB まで）。</string>
+    <string name="cp_invalid_plan">保存された組み合わせの設定が無効なため、開けません。</string>
+    <string name="cp_missing_source">取得元が利用できません。選択を解除するか、再読み込みしてください。</string>
+    <string name="cp_missing_pin">赤字の見つからないノードの選択を解除するか、取得元を復元してください。</string>
+    <string name="cp_invalid_name">リンク、疑問符、制御文字を含まない名前を入力してください。</string>
+    <string name="cp_invalid_group">グループ名は重複のない 256 バイト以内の名前にしてください。予約名、先頭の [ と , ? @ は使えません。</string>
+    <string name="cp_invalid_rule">256 バイト以内で入力してください。空白、パス、リンク、記号 , ? @ ( ) は使えません。</string>
+    <string name="cp_invalid_cidr">アドレスの種類とプレフィックス長を確認してください。例：192.0.2.0/24、2001:db8::/32</string>
+    <string name="cp_size">設定が 256 KiB を超えています。固定ノードまたはルールを減らしてください。</string>
+</resources>

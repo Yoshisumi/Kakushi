@@ -1,0 +1,34 @@
+<resources>
+    <string name="manage_profiles">管理設定檔與訂閱</string>
+    <string name="runtime_tools">執行詳情</string>
+    <string name="runtime_summary">連線、提供者、規則和日誌</string>
+    <string name="nav_network">網路</string>
+    <string name="nav_overrides">核心設定</string>
+    <string name="nav_resources">地理資料庫</string>
+    <string name="nav_automation">自動化與配對</string>
+    <string name="show_speed">在通知中顯示即時網速</string>
+    <string name="local_error">請先在「核心設定」中啟用 HTTP、SOCKS 或混合連接埠。</string>
+    <string name="ports_error">無法監聽本機連接埠，請檢查是否已被佔用。</string>
+    <string name="geo_choose">匯入或取代目前設定檔中的資料庫</string>
+    <string name="geo_error">資料庫匯入失敗，請檢查檔案。</string>
+    <string name="geo_done">資料庫已匯入</string>
+    <string name="geo_global">全域資料庫</string>
+    <string name="geo_download_all">全部下載</string>
+    <string name="geo_update_all">全部更新</string>
+    <string name="geo_auto_update">自動更新</string>
+    <string name="geo_unmetered">僅在非計量付費網路下自動更新。</string>
+    <string name="geo_never">關閉</string>
+    <string name="geo_daily">每天</string>
+    <string name="geo_weekly">每週</string>
+    <string name="geo_monthly">每月（30 天）</string>
+    <string name="geo_source_global">全域</string>
+    <string name="geo_source_mirror">備用來源</string>
+    <string name="geo_download_done">全域資料庫已更新</string>
+    <string name="geo_download_partial">已更新 %1$d/3 份資料庫</string>
+    <string name="geo_download_failed">資料庫下載失敗，請檢查網路連線後再試一次</string>
+    <string name="geo_schedule_failed">無法設定自動更新</string>
+    <string name="geo_priority">目前設定檔中手動匯入的檔案優先於全域資料庫</string>
+    <string name="geo_manual_section">目前設定檔 · %1$s</string>
+    <string name="local_access">區域網路權限</string>
+    <string name="local_access_summary">用於連結及控制區域網路中的裝置，以及存取區域網路中的 Proxy 與 DNS 伺服器</string>
+</resources>

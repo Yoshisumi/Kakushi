@@ -1,0 +1,34 @@
+<resources>
+    <string name="manage_profiles">Manage profiles and subscriptions</string>
+    <string name="runtime_tools">Runtime</string>
+    <string name="runtime_summary">Connections, providers, rules and logs</string>
+    <string name="nav_network">Network</string>
+    <string name="nav_overrides">Core settings</string>
+    <string name="nav_resources">Geo databases</string>
+    <string name="nav_automation">Automation and pairing</string>
+    <string name="show_speed">Show speed in notification</string>
+    <string name="local_error">First enable an HTTP, SOCKS or mixed port in Core settings.</string>
+    <string name="ports_error">Cannot open the local ports. Check for conflicts.</string>
+    <string name="geo_choose">Import or replace in this profile</string>
+    <string name="geo_error">Database import failed. Check the file.</string>
+    <string name="geo_done">Database imported</string>
+    <string name="geo_global">Global databases</string>
+    <string name="geo_download_all">Download all</string>
+    <string name="geo_update_all">Update all</string>
+    <string name="geo_auto_update">Automatic updates</string>
+    <string name="geo_unmetered">Automatic updates run only on unmetered networks.</string>
+    <string name="geo_never">Off</string>
+    <string name="geo_daily">Daily</string>
+    <string name="geo_weekly">Weekly</string>
+    <string name="geo_monthly">Monthly (30 days)</string>
+    <string name="geo_source_global">Global</string>
+    <string name="geo_source_mirror">Mirror</string>
+    <string name="geo_download_done">Global databases updated</string>
+    <string name="geo_download_partial">Updated %1$d of 3 databases</string>
+    <string name="geo_download_failed">Database download failed. Check your network connection and try again.</string>
+    <string name="geo_schedule_failed">Could not schedule automatic updates</string>
+    <string name="geo_priority">Files manually imported into this profile take priority over global databases.</string>
+    <string name="geo_manual_section">Current profile · %1$s</string>
+    <string name="local_access">Local network permission</string>
+    <string name="local_access_summary">For pairing, device control, proxy servers and DNS on the local network</string>
+</resources>

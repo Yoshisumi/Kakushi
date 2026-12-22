@@ -1,0 +1,18 @@
+<resources>
+    <string name="batch_import">Nhập</string>
+    <string name="batch_link">Liên kết HTTPS hoặc máy chủ</string>
+    <string name="batch_paste">Dán hàng loạt</string>
+    <string name="batch_clear">Xóa danh sách</string>
+    <string name="batch_tip">Dán liên kết đăng ký HTTPS hoặc liên kết máy chủ, mỗi dòng một liên kết. Các máy chủ sẽ được gộp vào một hồ sơ cục bộ.</string>
+    <string name="batch_limit">Tối đa 131072 ký tự, 32 đăng ký hoặc 2048 máy chủ.</string>
+    <string name="batch_invalid">Kiểm tra dòng %1$d. Hãy nhập riêng đăng ký và máy chủ.</string>
+    <string name="batch_qr_mixed">Hãy nhập riêng từng loại: đăng ký, liên kết máy chủ và văn bản Base64.</string>
+    <string name="import_busy">Vui lòng nhập lại sau khi tác vụ hiện tại hoàn tất.</string>
+    <string name="batch_local">Máy chủ cục bộ</string>
+    <string name="batch_merge">Gộp %1$d liên kết vào một hồ sơ</string>
+    <string name="batch_base64">Giải mã máy chủ Base64 vào một hồ sơ cục bộ</string>
+    <string name="batch_result">Đã nhập: %1$d · Đã lưu trước đó: %2$d</string>
+    <string name="batch_failed">Dòng bị lỗi: %1$s</string>
+    <string name="batch_agent">Dùng khi tải và cập nhật mọi đăng ký. Để trống để dùng mặc định.</string>
+    <string name="batch_agent_invalid">Tối đa 256 ký tự ASCII in được. Không nhập liên kết.</string>
+</resources>

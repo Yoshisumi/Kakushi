@@ -1,0 +1,18 @@
+<resources>
+    <string name="dns_query_failed">DNS 查询失败</string>
+    <string name="nav_dns_tools">DNS 工具</string>
+    <string name="dns_name">域名</string>
+    <string name="dns_invalid">请输入域名，去掉协议和路径。</string>
+    <string name="dns_query">查询</string>
+    <string name="dns_disabled">DNS 查询未启用</string>
+    <string name="dns_large">DNS 响应过大，无法显示</string>
+    <string name="dns_answers">应答记录</string>
+    <string name="dns_authority">权威记录</string>
+    <string name="dns_additional">附加记录</string>
+    <string name="dns_cache">缓存</string>
+    <string name="dns_clear">清空 DNS 缓存</string>
+    <string name="dns_flush">清空 Fake IP 池</string>
+    <string name="dns_clear_warning">内核将清空缓存的 DNS 记录，下次解析可能需要更长时间。</string>
+    <string name="dns_flush_warning">内核将清空所有 Fake IP 映射，使用这些地址的应用可能需要重新连接。</string>
+    <string name="dns_cleared">内核已接受清理请求</string>
+</resources>

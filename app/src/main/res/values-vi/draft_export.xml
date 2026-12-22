@@ -1,0 +1,6 @@
+<resources>
+    <string name="draft_export">Xuất bản nháp</string>
+    <string name="draft_export_warning">Tệp xuất ra không được mã hóa và có thể chứa thông tin đăng nhập. Hãy chọn nơi lưu đáng tin cậy.</string>
+    <string name="draft_export_done">Đã xuất bản nháp. Các chỉnh sửa vẫn còn trong trình soạn thảo.</string>
+    <string name="draft_export_failed">Xuất thất bại. Các chỉnh sửa vẫn còn trong trình soạn thảo.</string>
+</resources>

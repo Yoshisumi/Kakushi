@@ -1,0 +1,5 @@
+<resources>
+    <string name="wifi_precision">正確な位置情報</string>
+    <string name="wifi_identity_hint">SSID または BSSID の取得にのみ必要です。ネットワークを識別できない場合は VPN 接続を維持します。許可後に再接続してください。</string>
+    <string name="wifi_location_off">Wi-Fi ネットワークを識別するには、端末の位置情報をオンにしてください。</string>
+</resources>

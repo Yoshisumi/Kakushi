@@ -1,0 +1,4 @@
+<resources>
+    <string name="qr_permission">QR コードをスキャンするには、アプリの設定でカメラの使用を許可してください。</string>
+    <string name="qr_torch">フラッシュライト</string>
+</resources>

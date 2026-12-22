@@ -1,0 +1,4 @@
+<resources>
+    <string name="usage_chart_total">Tổng cộng</string>
+    <string name="usage_chart_reset">Hiện tổng lưu lượng trong kỳ</string>
+</resources>

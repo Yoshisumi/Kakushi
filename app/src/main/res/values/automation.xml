@@ -1,0 +1,20 @@
+<resources>
+    <string name="automation">Automation</string>
+    <string name="automation_boot">Start on boot</string>
+    <string name="automation_boot_summary">Start after unlocking. Restore an active connection after app updates.</string>
+    <string name="automation_restore">Only if running before reboot</string>
+    <string name="automation_blocked">Automatic start failed. Start once in Kakushi to check permissions.</string>
+    <string name="automation_tile">Quick Settings</string>
+    <string name="automation_add_tile">Add Kakushi tile</string>
+    <string name="automation_manual">Edit Quick Settings to add Kakushi.</string>
+    <string name="automation_intents">Activity intents</string>
+    <string name="automation_external">Allow external control</string>
+    <string name="automation_warning">Any app can start or stop the proxy without asking you again.</string>
+    <string name="automation_allow">Allow</string>
+    <string name="automation_no_profile">Import a profile in Kakushi first.</string>
+    <string name="automation_permission">Start the proxy in Kakushi to grant system permission.</string>
+    <string name="automation_invalid">Invalid import link. Use an HTTPS profile URL.</string>
+    <string name="automation_confirm">Download and import a profile from https://%1$s?\n\nOnly import profiles from sources you trust.</string>
+    <string name="automation_disconnect">Disconnect the proxy before importing.</string>
+    <string name="automation_imported">Profile imported.</string>
+</resources>

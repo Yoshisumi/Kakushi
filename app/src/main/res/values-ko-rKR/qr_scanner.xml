@@ -1,0 +1,4 @@
+<resources>
+    <string name="qr_permission">QR 코드를 스캔하려면 앱 설정에서 카메라 사용을 허용하세요.</string>
+    <string name="qr_torch">손전등</string>
+</resources>

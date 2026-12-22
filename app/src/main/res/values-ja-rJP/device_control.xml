@@ -1,0 +1,17 @@
+<resources>
+    <string name="remote_complete">すべての操作</string>
+    <string name="remote_basic">基本操作</string>
+    <string name="remote_unconfirmed">すでに操作が完了している可能性があります。再試行する前に、再読み込みして確認してください。</string>
+    <string name="remote_reapprove">すべての操作を許可するには、両方の端末で Kakushi を更新し、もう一度ペア設定してください。</string>
+    <string name="remote_send_backup">設定の送信、サブスクリプションとバックアップの管理</string>
+    <string name="remote_on_device">相手の端末で選択中の設定とアプリの権限を確認してください。</string>
+    <string name="device_control_title">リモート操作</string>
+    <string name="device_control_resume">相手の端末でルーティングを再開</string>
+    <string name="device_control_offline">アドレス、ネットワーク接続、相手側の遠隔操作設定を確認してください。</string>
+    <string name="device_control_failed">操作に失敗しました。相手の端末で Kakushi を確認してください。</string>
+    <string name="device_control_timeout">応答がありません。更新して現在の状態を確認してください。</string>
+    <string name="device_control_changed">接続または一覧が変わりました。更新して選び直してください。</string>
+    <string name="device_control_busy">相手の端末は処理中です。しばらくしてからもう一度お試しください。</string>
+    <string name="device_control_profile">相手の端末で使用できるプロファイルを選択してください。</string>
+    <string name="device_control_local">相手の端末でプロキシを起動してください。Root ルーティングの開始とシステム権限の許可には、その端末での操作が必要です。</string>
+</resources>

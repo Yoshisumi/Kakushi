@@ -1,0 +1,9 @@
+<resources>
+    <string name="notices_title">Open source licenses and credits</string>
+    <string name="notices_sources">Upstream projects and changes</string>
+    <string name="notices_license">GNU General Public License v3</string>
+    <string name="notices_concord">Concord third-party notices</string>
+    <string name="notices_dependencies">Dependency licenses</string>
+    <string name="notices_close">Close</string>
+    <string name="notices_error">Couldn’t read this document.</string>
+</resources>

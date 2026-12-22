@@ -1,0 +1,4 @@
+<resources>
+    <string name="tab_home">Home</string>
+    <string name="tab_start_from_home">Go to Home to start the proxy</string>
+</resources>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="usage_title">流量統計</string>
+    <string name="usage_peak">峰值 %1$s</string>
+    <string name="usage_day">日</string>
+    <string name="usage_week">週</string>
+    <string name="usage_month">月</string>
+    <string name="usage_previous">上一期</string>
+    <string name="usage_next">下一期</string>
+    <string name="usage_empty">此時段沒有紀錄</string>
+    <string name="usage_chart">在首頁顯示網速圖</string>
+    <string name="usage_record">記錄歷史用量</string>
+    <string name="usage_local">僅在本機儲存每小時的上傳和下載總量，每分鐘及中斷連線時更新。</string>
+    <string name="usage_clear">清除歷史紀錄</string>
+    <string name="usage_confirm">要永久刪除本機的所有流量紀錄嗎？</string>
+    <string name="usage_error">無法讀取或儲存流量紀錄</string>
+</resources>

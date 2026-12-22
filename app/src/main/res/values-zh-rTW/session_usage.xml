@@ -1,0 +1,11 @@
+<resources>
+    <string name="session_usage">本次連線流量排行</string>
+    <string name="session_usage_record">統計本次連線流量</string>
+    <string name="session_usage_notice">應用程式、主網域和輸出節點可能透露瀏覽活動。手動開啟後，統計資料僅保存在記憶體中，停止統計或中斷連線時自動清除。</string>
+    <string name="session_usage_app">應用程式</string>
+    <string name="session_usage_domain">網域</string>
+    <string name="session_usage_node">輸出節點</string>
+    <string name="session_usage_unknown">未知</string>
+    <string name="session_usage_confirm">停止統計並清除本次連線的所有流量排行？</string>
+    <string name="session_usage_stop">停止並清除</string>
+</resources>

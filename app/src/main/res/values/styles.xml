@@ -1,0 +1,8 @@
+<resources>
+    <!-- DeviceDefault.DayNight is only available from API 29. -->
+    <style name="Kakushi" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/splash</item>
+    </style>
+    <color name="splash">#F4F7F5</color>
+</resources>

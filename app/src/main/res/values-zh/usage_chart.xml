@@ -1,0 +1,4 @@
+<resources>
+    <string name="usage_chart_total">合计</string>
+    <string name="usage_chart_reset">显示本时段合计</string>
+</resources>

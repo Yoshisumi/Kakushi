@@ -1,0 +1,26 @@
+<resources>
+    <string name="startup_site_download">GeoSite.dat を利用できず、自動ダウンロードに失敗しました。ネットワークを確認するか、「地理データベース」からファイルを読み込んでください。</string>
+    <string name="startup_country_download">Country.mmdb を利用できず、自動ダウンロードに失敗しました。ネットワークを確認するか、「地理データベース」からファイルを読み込んでください。</string>
+    <string name="startup_asn_download">ASN.mmdb を利用できず、自動ダウンロードに失敗しました。ネットワークを確認するか、「地理データベース」からファイルを読み込んでください。</string>
+    <string name="startup_site_missing">GeoSite.dat がありません。「地理データベース」から現在のプロファイルに読み込んでください。</string>
+    <string name="startup_country_missing">Country.mmdb がありません。「地理データベース」から現在のプロファイルに読み込んでください。</string>
+    <string name="startup_asn_missing">ASN.mmdb がありません。「地理データベース」から現在のプロファイルに読み込んでください。</string>
+    <string name="startup_site_invalid">GeoSite.dat を読み取れません。配布元を確認するか、有効な GeoSite ファイルを読み込んでください。</string>
+    <string name="startup_country_invalid">Country.mmdb を読み取れません。配布元を確認するか、有効な GeoIP データベースを読み込んでください。</string>
+    <string name="startup_asn_invalid">ASN.mmdb を読み取れません。配布元を確認するか、有効な ASN データベースを読み込んでください。</string>
+    <string name="startup_site_category">GeoSite.dat に必要なカテゴリがありません。ルールと DNS 設定のカテゴリ名を確認するか、データベースを入れ替えてください。</string>
+    <string name="startup_geo_save">地理データベースを保存できません。空き容量を確認して再試行してください。</string>
+    <string name="startup_dns">DNS 設定を適用できません。上流サーバー、名前解決ポリシー、フィルターを確認してください。</string>
+    <string name="startup_dns_listener">ローカル DNS の待ち受けに失敗しました。アドレスとポートの使用状況を確認してください。</string>
+    <string name="startup_rule">ルーティングルールを適用できません。書式、転送先、ルールセット名を確認してください。</string>
+    <string name="startup_rule_provider">ルールプロバイダーが空か、読み込めません。配布元、ファイル形式、ルールの種類を確認してください。</string>
+    <string name="startup_proxy_provider">プロキシプロバイダーが空か、読み込めません。配布元、ノードの形式、フィルターを確認してください。</string>
+    <string name="startup_provider_list">プロバイダー一覧を検証できません。プロキシとルールのプロバイダー定義を確認してください。</string>
+    <string name="startup_provider_timeout">プロバイダーの読み込みがタイムアウトしました。ネットワークと配布元を確認してください。</string>
+    <string name="startup_node">プロキシノードを読み込めません。プロトコル、パラメーター、他のノードへの参照を確認してください。</string>
+    <string name="startup_group">プロキシグループを適用できません。メンバー、既定の選択、循環参照を確認してください。</string>
+    <string name="startup_mode">モードが無効か、プロファイルと一致しません。モードと上書き設定を確認してください。</string>
+    <string name="startup_state">Concord が想定した状態になりませんでした。再接続し、コア設定を確認してください。</string>
+    <string name="startup_apply_timeout">プロファイルの適用がタイムアウトしました。ネットワークと地理データベースやルールの配布元を確認してください。</string>
+    <string name="startup_timeout">Concord の応答がタイムアウトしました。ネットワークを確認して再試行してください。</string>
+</resources>

@@ -1,0 +1,21 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools" tools:targetApi="25">
+    <shortcut android:shortcutId="toggle" android:icon="@drawable/quick_toggle"
+        android:shortcutShortLabel="@string/quick_toggle" android:shortcutLongLabel="@string/shortcut_toggle">
+        <intent android:targetPackage="app.yoshisumi.kakushi"
+            android:targetClass="app.yoshisumi.kakushi.LauncherActionActivity"
+            android:action="app.yoshisumi.kakushi.shortcut.TOGGLE" />
+    </shortcut>
+    <shortcut android:shortcutId="start" android:icon="@drawable/quick_start"
+        android:shortcutShortLabel="@string/quick_start" android:shortcutLongLabel="@string/start">
+        <intent android:targetPackage="app.yoshisumi.kakushi"
+            android:targetClass="app.yoshisumi.kakushi.LauncherActionActivity"
+            android:action="app.yoshisumi.kakushi.shortcut.START" />
+    </shortcut>
+    <shortcut android:shortcutId="stop" android:icon="@drawable/quick_stop"
+        android:shortcutShortLabel="@string/quick_stop" android:shortcutLongLabel="@string/stop">
+        <intent android:targetPackage="app.yoshisumi.kakushi"
+            android:targetClass="app.yoshisumi.kakushi.LauncherActionActivity"
+            android:action="app.yoshisumi.kakushi.shortcut.STOP" />
+    </shortcut>
+</shortcuts>

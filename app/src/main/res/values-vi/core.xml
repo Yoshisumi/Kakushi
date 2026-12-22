@@ -1,0 +1,33 @@
+<resources>
+    <string name="group_selection_missing">Nút đã chọn không khả dụng. Vui lòng chọn lại.</string>
+    <string name="core_failures">Lỗi proxy</string>
+    <string name="core_selection_save">Chưa thể xác nhận lựa chọn nút đã được lưu. Hãy kiểm tra lại nút khi kết nối lần sau.</string>
+    <string name="concord_provider">Nhà cung cấp proxy hoặc quy tắc trống hoặc không khả dụng. Hãy kiểm tra rồi kết nối lại.</string>
+    <string name="core_selection">Nút đã chọn không khả dụng. Kiểm tra hồ sơ hoặc đặt lại lựa chọn nút trong trình đơn hồ sơ.</string>
+    <string name="p_reset_selection">Đặt lại lựa chọn nút</string>
+    <string name="p_reset_hint">Sẽ dùng các nút mặc định của hồ sơ này. Một số nhóm có thể mặc định kết nối trực tiếp.</string>
+    <string name="p_composite_edit">Sửa hồ sơ kết hợp</string>
+    <string name="p_detach">Khi lưu YAML, hồ sơ kết hợp sẽ trở thành bản sao cục bộ và ngừng cập nhật theo nguồn. Vẫn lưu?</string>
+    <string name="p_referenced">Nguồn này đang được dùng trong hồ sơ kết hợp. Hãy gỡ nguồn khỏi hồ sơ đó trước.</string>
+    <string name="core_read_error">Không thể đọc cài đặt lõi.</string>
+    <string name="core_reset">Đặt lại cài đặt lõi</string>
+    <string name="core_reset_hint">Khôi phục CUBIC và MTU 1500, đồng thời giữ kết nối khi chuyển nút? Cấu hình và các thiết lập ghi đè sẽ được giữ nguyên.</string>
+    <string name="core_congestion">Kiểm soát tắc nghẽn TUN</string>
+    <string name="core_close_switch">Đóng mọi kết nối khi chuyển nút</string>
+    <string name="core_save_error">Không thể đọc hoặc lưu cài đặt lõi.</string>
+    <string name="core_lost">Mất kết nối với lõi. Proxy đã dừng.</string>
+    <string name="concord_rejected">Concord từ chối cấu hình nên proxy chưa khởi động. Hãy kiểm tra cấu hình.</string>
+    <string name="concord_incompatible">Concord không thể áp dụng một số nút, nhóm, quy tắc hoặc tùy chọn. Hãy kiểm tra cấu hình.</string>
+    <string name="concord_resource">Concord không thể tải nhà cung cấp hoặc cơ sở dữ liệu địa lý. Hãy kiểm tra tệp cục bộ và đường dẫn tương đối.</string>
+    <string name="concord_provider_file">Hãy kiểm tra tệp cục bộ của nhà cung cấp và đường dẫn tương đối đến tệp.</string>
+    <string name="concord_geo_file">Không thể đọc cơ sở dữ liệu địa lý đã nhập thủ công. Hãy nhập lại.</string>
+    <string name="concord_snapshot">Không thể sao lưu hoặc khôi phục tài nguyên.</string>
+    <string name="concord_encrypted">Cấu hình đã được mã hóa. Hãy nhập tệp YAML chưa mã hóa.</string>
+    <string name="profile_effects">Xem trước cấu hình và quy tắc bổ sung</string>
+    <string name="profile_extra">Quy tắc bổ sung</string>
+    <string name="profile_extra_hint">Mỗi dòng một quy tắc, ưu tiên trước quy tắc gốc. Được giữ lại khi cập nhật đăng ký.\nDOMAIN-SUFFIX,example.org,REJECT</string>
+    <string name="profile_extra_error">Kiểm tra dòng %1$d. Định dạng: loại,giá trị,đích. Tối đa 256 quy tắc và 64 KiB.</string>
+    <string name="profile_extra_reference">Kiểm tra giá trị quy tắc, chính sách đích hoặc tên bộ quy tắc ở dòng %1$d.</string>
+    <string name="profile_effective">Cài đặt sau khi ghi đè</string>
+    <string name="profile_summary">%1$d nút · %2$d nhóm · %3$d nhà cung cấp · %4$d quy tắc</string>
+</resources>

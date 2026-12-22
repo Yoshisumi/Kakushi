@@ -1,0 +1,5 @@
+<resources>
+    <string name="connection_sort_recent">최신순</string>
+    <string name="connection_sort_traffic">총 트래픽 많은 순</string>
+    <string name="connection_limit_hint">일치하는 연결이 많아 첫 페이지만 표시합니다. 검색 범위를 좁혀 주세요.</string>
+</resources>

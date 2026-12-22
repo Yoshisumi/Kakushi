@@ -1,0 +1,5 @@
+<resources>
+    <string name="connection_sort_recent">新しい順</string>
+    <string name="connection_sort_traffic">総通信量が多い順</string>
+    <string name="connection_limit_hint">該当する接続が多いため、最初のページのみ表示しています。検索条件を絞り込んでください。</string>
+</resources>

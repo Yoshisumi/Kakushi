@@ -1,0 +1,12 @@
+<resources>
+    <string name="node_columns">Số cột trong danh sách nút</string>
+    <string name="node_columns_1">1 cột</string>
+    <string name="node_columns_2">2 cột</string>
+    <string name="node_columns_3">3 cột</string>
+    <string name="node_columns_1_label">Hiện có 1 cột. Chuyển sang 2 cột</string>
+    <string name="node_columns_2_label">Hiện có 2 cột. Chuyển sang 3 cột</string>
+    <string name="node_columns_3_label">Hiện có 3 cột. Chuyển sang 1 cột</string>
+    <string name="node_hide_failed">Ẩn các nút đo độ trễ thất bại</string>
+    <string name="node_show_failed">Hiện các nút đo độ trễ thất bại</string>
+    <string name="node_locate">Chuyển đến nút hiện tại</string>
+</resources>

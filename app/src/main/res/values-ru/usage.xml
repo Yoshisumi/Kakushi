@@ -1,0 +1,16 @@
+<resources>
+    <string name="usage_title">Расход трафика</string>
+    <string name="usage_peak">Пик %1$s</string>
+    <string name="usage_day">День</string>
+    <string name="usage_week">Неделя</string>
+    <string name="usage_month">Месяц</string>
+    <string name="usage_previous">Предыдущий период</string>
+    <string name="usage_next">Следующий период</string>
+    <string name="usage_empty">Нет данных за этот период</string>
+    <string name="usage_chart">Графики скорости на главном экране</string>
+    <string name="usage_record">Записывать расход трафика</string>
+    <string name="usage_local">Объёмы отправленных и полученных данных за каждый час хранятся только на устройстве. Обновляются каждую минуту и при отключении.</string>
+    <string name="usage_clear">Очистить историю</string>
+    <string name="usage_confirm">Безвозвратно удалить всю историю расхода трафика на этом устройстве?</string>
+    <string name="usage_error">Не удалось прочитать или сохранить данные о трафике</string>
+</resources>

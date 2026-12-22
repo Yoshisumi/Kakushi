@@ -1,0 +1,15 @@
+<resources>
+    <string name="rs_phone_only">这些设置仅对手机界面生效。电视界面始终使用深色主题。</string>
+    <string name="rs_geo_source">从本手机当前配置中选取</string>
+    <string name="rs_geo_target">目标配置：%1$s</string>
+    <string name="rs_mtu">MTU</string>
+    <string name="rs_category">选择设置分类</string>
+    <string name="rs_restart">请重启已配对设备上的连接，使更改生效。</string>
+    <string name="rs_replace">已隐藏现有条目。保存将替换整个列表。</string>
+    <string name="rs_clear">留空保存将清空此列表。</string>
+    <string name="rs_wifi">每行一项，保留 Wi-Fi 名称中的空格。</string>
+    <string name="rs_add">添加此应用及与它共享 UID 的所有应用？</string>
+    <string name="rs_remove">移除此应用及与它共享 UID 的所有应用？</string>
+    <string name="rs_geo">将所选数据库安装到当前配置？这将替换已有的同类数据库。</string>
+    <string name="rs_hidden">当前 DNS 策略已停用这些选项。</string>
+</resources>

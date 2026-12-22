@@ -1,0 +1,19 @@
+<resources>
+    <string name="wifi_title">Wi-Fi matching</string>
+    <string name="wifi_resume">Resume routing on this network</string>
+    <string name="wifi_enabled">Enable network control</string>
+    <string name="wifi_disconnected">Enable when disconnected from Wi-Fi</string>
+    <string name="wifi_connected">Enable when connected to Wi-Fi</string>
+    <string name="wifi_match">Enable Wi-Fi matching (SSID/BSSID)</string>
+    <string name="wifi_logging">Log network control events</string>
+    <string name="wifi_ssids">SSID list</string>
+    <string name="wifi_bssids">BSSID list</string>
+    <string name="wifi_add">Add entry</string>
+    <string name="wifi_empty_allow">An empty allowlist disables the proxy on all Wi-Fi networks.</string>
+    <string name="wifi_invalid_ssid">Enter a valid Wi-Fi name (1–32 UTF-8 bytes).</string>
+    <string name="wifi_invalid_bssid">Enter a valid BSSID in the format AA:BB:CC:DD:EE:FF.</string>
+    <string name="wifi_changed">Network settings changed. Reopen Wi-Fi matching to continue.</string>
+    <string name="wifi_damaged">Wi-Fi matching settings are damaged.</string>
+    <string name="wifi_reset">Reset Wi-Fi matching</string>
+    <string name="wifi_reset_hint">Turn off network control and clear both Wi-Fi lists?</string>
+</resources>

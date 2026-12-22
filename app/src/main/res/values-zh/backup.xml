@@ -1,0 +1,26 @@
+<resources>
+    <string name="nav_backup">备份与恢复</string>
+    <string name="backup_local">本地文件</string>
+    <string name="backup_save">保存备份</string>
+    <string name="backup_open">从文件恢复</string>
+    <string name="backup_put">上传备份</string>
+    <string name="backup_get">下载并恢复</string>
+    <string name="backup_contents">备份内容</string>
+    <string name="backup_all">全部配置</string>
+    <string name="backup_files">包含配置资源文件</string>
+    <string name="backup_warning">配置包含附加规则。组合配置仅保存静态快照，不保存组合来源。文件可能含有密码、密钥和网址。备份不含订阅设置、WebDAV 凭据和旧版 AGE 身份密钥。最多 128 个配置、512 个文件，共 18 MiB。</string>
+    <string name="backup_count">已选配置：%1$d 个</string>
+    <string name="backup_merge">请仅恢复可信备份。配置将作为未启用的本地副本添加，组合配置为静态快照。使用前请检查文件及附加规则。外观设置仅补充未设置的项目。</string>
+    <string name="backup_dav">请输入完整的 HTTPS 文件地址，上传时请用新文件名。WebDAV 密码与备份密码须不同。凭据不会保存。</string>
+    <string name="backup_user">WebDAV 用户名</string>
+    <string name="backup_secret">WebDAV 密码</string>
+    <string name="backup_hint">请输入 12–256 个字符。备份密码遗失后无法找回。</string>
+    <string name="backup_key">备份密码</string>
+    <string name="backup_repeat">重复备份密码</string>
+    <string name="backup_saved">备份已保存，包含 %1$d 个配置</string>
+    <string name="backup_merged">恢复完成，新增 %1$d 个配置</string>
+    <string name="backup_error">请检查密码、文件、大小和可用存储空间。</string>
+    <string name="backup_dav_error">请检查 HTTPS 文件地址、权限、密码和备份内容。上传时请用新文件名。</string>
+    <string name="backup_path_error">资源相对路径最多 7 层目录，含文件名最多 512 个字符。请避开冒号和保留名称。</string>
+    <string name="backup_selection_expired">备份选择已失效，请重新选择备份内容。</string>
+</resources>

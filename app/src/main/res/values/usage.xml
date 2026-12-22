@@ -1,0 +1,16 @@
+<resources>
+    <string name="usage_title">Data usage</string>
+    <string name="usage_peak">Peak %1$s</string>
+    <string name="usage_day">Day</string>
+    <string name="usage_week">Week</string>
+    <string name="usage_month">Month</string>
+    <string name="usage_previous">Previous period</string>
+    <string name="usage_next">Next period</string>
+    <string name="usage_empty">No data for this period</string>
+    <string name="usage_chart">Show speed charts on Home</string>
+    <string name="usage_record">Record data usage</string>
+    <string name="usage_local">Hourly upload and download totals stay on this device. Updated every minute and when disconnected.</string>
+    <string name="usage_clear">Clear history</string>
+    <string name="usage_confirm">Permanently delete all data usage history on this device?</string>
+    <string name="usage_error">Could not read or save data usage</string>
+</resources>

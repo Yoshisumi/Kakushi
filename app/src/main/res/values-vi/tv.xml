@@ -1,0 +1,16 @@
+<resources>
+    <string name="tv_debug_on">Đã bật gỡ lỗi điều khiển · Tăng âm lượng: trang chủ · Giảm âm lượng: quay lại</string>
+    <string name="tv_debug_off">Đã tắt gỡ lỗi điều khiển</string>
+    <string name="tv_interface">Giao diện</string>
+    <string name="tv_auto">Tự động</string>
+    <string name="tv_phone">Điện thoại</string>
+    <string name="tv_television">TV</string>
+    <string name="tv_general">Chung</string>
+    <string name="tv_permissions">Quyền ứng dụng</string>
+    <string name="tv_empty">Không có mục nào</string>
+    <string name="tv_setup">Ghép nối điện thoại để thêm hồ sơ vào TV từ điện thoại.</string>
+    <string name="tv_scope">Thiết bị mới ghép nối có toàn quyền quản lý Kakushi trên TV này, bao gồm hồ sơ, cài đặt và kết nối. Bạn cần cấp quyền hệ thống trên TV.</string>
+    <string name="tv_phone_warning">Một số thao tác trên giao diện điện thoại cần màn hình cảm ứng hoặc chuột. Chuyển sang giao diện điện thoại?</string>
+    <string name="tv_scan">Quét mã bằng Kakushi trên điện thoại trong vòng 5 phút. Đối chiếu dấu vân tay thiết bị trước khi chấp thuận.</string>
+    <string name="tv_more">Nhấn phím xuống để đọc tiếp</string>
+</resources>

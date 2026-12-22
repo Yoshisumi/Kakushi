@@ -1,0 +1,8 @@
+<resources>
+    <string name="share_subscription">Share subscription</string>
+    <string name="share_profile_warning">Anyone who scans or photographs this code can use your subscription. Show it only to someone you trust.</string>
+    <string name="share_profile_show">Show QR code</string>
+    <string name="share_profile_qr">Subscription QR code</string>
+    <string name="share_profile_unavailable">Couldn’t open the saved subscription. Check the profile and try again.</string>
+    <string name="share_profile_too_long">The subscription link is too long for a QR code.</string>
+</resources>

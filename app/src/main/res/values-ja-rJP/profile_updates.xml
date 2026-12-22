@@ -1,0 +1,11 @@
+<resources>
+    <string name="p_batch_count">成功：%1$d 件 · 失敗：%2$d 件</string>
+    <string name="p_batch_retry">失敗した項目のみ再試行</string>
+    <string name="p_batch_changed">プロファイルが変更されました</string>
+    <string name="p_batch_timeout">タイムアウト</string>
+    <string name="p_batch_io">ネットワークまたはファイルのエラー</string>
+    <string name="p_batch_invalid">サブスクリプションのデータが無効です</string>
+    <string name="p_batch_other">更新に失敗しました</string>
+    <string name="p_batch_quota">使用量 %1$s / %2$s</string>
+    <string name="p_batch_used">使用量 %1$s</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="notices_title">Giấy phép nguồn mở và lời cảm ơn</string>
+    <string name="notices_sources">Dự án gốc và lịch sử thay đổi</string>
+    <string name="notices_license">Giấy phép Công cộng GNU phiên bản 3</string>
+    <string name="notices_concord">Thông báo về các thành phần bên thứ ba của Concord</string>
+    <string name="notices_dependencies">Giấy phép thư viện phụ thuộc</string>
+    <string name="notices_close">Đóng</string>
+    <string name="notices_error">Không thể đọc tài liệu này.</string>
+</resources>

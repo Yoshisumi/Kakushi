@@ -1,0 +1,16 @@
+<resources>
+    <string name="tv_debug_on">リモコンのデバッグを開始 · 音量＋：ホーム · 音量－：戻る</string>
+    <string name="tv_debug_off">リモコンのデバッグを終了しました</string>
+    <string name="tv_interface">表示モード</string>
+    <string name="tv_auto">自動</string>
+    <string name="tv_phone">スマートフォン</string>
+    <string name="tv_television">テレビ</string>
+    <string name="tv_general">一般</string>
+    <string name="tv_permissions">アプリの権限</string>
+    <string name="tv_empty">利用できる項目がありません</string>
+    <string name="tv_setup">スマートフォンとペア設定すると、スマートフォンからテレビにプロファイルを追加できます。</string>
+    <string name="tv_scope">新たにペア設定した端末は、プロファイル、設定、接続を含め、このテレビの Kakushi を全面的に管理できます。システム権限はテレビで許可してください。</string>
+    <string name="tv_phone_warning">スマートフォン用の画面では一部の操作にタッチパネルまたはマウスが必要です。切り替えますか？</string>
+    <string name="tv_scan">5 分以内にスマートフォンの Kakushi でスキャンし、承認前に端末のフィンガープリントを照合してください。</string>
+    <string name="tv_more">下キーで続きを読む</string>
+</resources>

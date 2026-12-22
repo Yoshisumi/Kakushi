@@ -1,0 +1,7 @@
+<resources>
+    <!-- Shared 108-unit artwork. The return stroke overlaps the stem at the fold. -->
+    <string name="launcher_stem" translatable="false">M30,67 V45 Q30,41 33.5,38.5 L43,31 Q46,28.7 46,32.5 V57 L32,72 Z</string>
+    <string name="launcher_rise" translatable="false">M30,67 Q30,61 34.5,56.5 L57,34 Q61,30 67,30 H75 Q79,30 76,33.5 L33.5,76 Q30,79.5 30,74 Z</string>
+    <string name="launcher_return" translatable="false">M49,66.5 L60.5,55 L77,74 Q80,77.5 74,77.5 H64 Q59.5,77.5 56.5,74.5 Z</string>
+    <string name="launcher_silhouette" translatable="false">M30,74 V45 Q30,41 33.5,38.5 L43,31 Q46,28.7 46,32.5 V45 L57,34 Q61,30 67,30 H75 Q79,30 76,33.5 L33.5,76 Q30,79.5 30,74 Z M49,66.5 L60.5,55 L77,74 Q80,77.5 74,77.5 H64 Q59.5,77.5 56.5,74.5 Z</string>
+</resources>

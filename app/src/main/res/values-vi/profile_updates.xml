@@ -1,0 +1,11 @@
+<resources>
+    <string name="p_batch_count">Thành công: %1$d · Thất bại: %2$d</string>
+    <string name="p_batch_retry">Chỉ thử lại các mục thất bại</string>
+    <string name="p_batch_changed">Hồ sơ đã thay đổi</string>
+    <string name="p_batch_timeout">Yêu cầu hết thời gian chờ</string>
+    <string name="p_batch_io">Lỗi mạng hoặc tệp</string>
+    <string name="p_batch_invalid">Dữ liệu đăng ký không hợp lệ</string>
+    <string name="p_batch_other">Cập nhật thất bại</string>
+    <string name="p_batch_quota">Đã dùng %1$s / %2$s</string>
+    <string name="p_batch_used">Đã dùng %1$s</string>
+</resources>

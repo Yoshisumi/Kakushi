@@ -1,0 +1,6 @@
+<resources>
+    <string name="net_damaged">Cài đặt mạng bị hỏng nên không thể khởi động proxy.</string>
+    <string name="net_retry">Thử lại</string>
+    <string name="net_reset">Đặt lại cài đặt mạng</string>
+    <string name="net_reset_hint">Thao tác này sẽ xóa cả danh sách ứng dụng được phép và danh sách ứng dụng bị loại trừ, đồng thời khôi phục cài đặt mạng mặc định. Từ lần kết nối tiếp theo, lưu lượng hệ thống của mọi ứng dụng sẽ đi qua đường hầm, trừ lưu lượng mạng cục bộ.</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="share_subscription">Поделиться подпиской</string>
+    <string name="share_profile_warning">Любой, кто отсканирует или сфотографирует этот QR-код, сможет пользоваться вашей подпиской. Показывайте код только тем, кому доверяете.</string>
+    <string name="share_profile_show">Показать QR-код</string>
+    <string name="share_profile_qr">QR-код подписки</string>
+    <string name="share_profile_unavailable">Не удалось открыть сохранённую подписку. Проверьте профиль и повторите попытку.</string>
+    <string name="share_profile_too_long">Ссылка на подписку слишком длинная для QR-кода.</string>
+</resources>

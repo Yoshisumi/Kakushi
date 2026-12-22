@@ -1,0 +1,17 @@
+<resources>
+    <string name="remote_profile_send">このスマートフォンのプロファイルを送信</string>
+    <string name="remote_profile_subscription">HTTPS サブスクリプション</string>
+    <string name="remote_profile_running">接続中はプロファイルの追加のみ可能です。現在の選択は変わりません。</string>
+    <string name="remote_profile_snapshot">YAML（最大 16 MiB）のみを未選択のコピーとして送信します。認証情報が含まれる場合があります。追加ルール、リソース、保存済みの購読リンクはスマートフォンに残ります。更新するには HTTPS サブスクリプションを追加してください。</string>
+    <string name="remote_profile_choose">プロファイルが未選択です。接続前にプロファイルを開き、「%1$s」を選んでください。</string>
+    <string name="remote_profile_limits">バックアップやリソースのコピーを行う前に接続を切断してください。1 ファイル最大 16 MiB、バックアップ全体で最大 18 MiB、128 プロファイルまでです。保存済みの購読リンクはコピーされません。更新するには HTTPS サブスクリプションを追加してください。</string>
+    <string name="remote_profile_link">デバイスにリンクを保存して購読内容をダウンロードします。信頼できる配信元のみをご利用ください。</string>
+    <string name="remote_profile_merge">信頼できるバックアップのみを復元してください。プロファイルとリソースは対象デバイスに未選択のコピーとして追加されます。外観は変わりません。</string>
+    <string name="remote_profile_added">プロファイルを追加しました。現在の選択は変わりません。</string>
+    <string name="remote_profile_done">プロファイルの変更を保存しました</string>
+    <string name="remote_profile_local">相手のデバイスでプロファイル、ファイルサイズ、参照元の結合プロファイルを確認してください。</string>
+    <string name="remote_profile_page">このページのすべてのプロファイル</string>
+    <string name="remote_profile_geo">地理データベースはコピーとバックアップに含まれません。プロファイルを選択した後、リモートの「%1$s → %2$s」から別途アップロードしてください。</string>
+    <string name="remote_backup_picker_failed">ファイル選択画面を開けませんでした。もう一度バックアップの保存を選択してください。</string>
+    <string name="remote_backup_write_failed">バックアップの保存を確認できませんでした。ファイルが不完全な可能性があります。書き込み可能な場所に新しい空のファイルを作成して再試行してください。</string>
+</resources>

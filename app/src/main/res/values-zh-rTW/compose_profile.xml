@@ -1,0 +1,30 @@
+<resources>
+    <string name="discard_changes">放棄尚未儲存的變更？</string>
+    <string name="compose_profile">自訂組合設定檔</string>
+    <string name="cp_sources">節點來源</string>
+    <string name="cp_hint">最多選擇 16 份設定檔。每次連線時讀取各來源最新的內嵌節點。儲存的 YAML 包含節點憑證。</string>
+    <string name="cp_empty">請先匯入訂閱或本機 YAML。</string>
+    <string name="cp_refresh">重新讀取節點</string>
+    <string name="cp_all">全部節點（%1$d），含日後新增</string>
+    <string name="cp_pinned">已選 %1$d 個節點</string>
+    <string name="cp_add_group">新增手動選擇群組</string>
+    <string name="cp_search">搜尋節點</string>
+    <string name="cp_select_matches">全選目前結果（%1$d/%2$d）</string>
+    <string name="cp_deselect_matches">取消選取目前結果（%1$d/%2$d）</string>
+    <string name="cp_clear">清除所有選取（%1$d）</string>
+    <string name="cp_rules">分流規則</string>
+    <string name="cp_add_rule">新增規則</string>
+    <string name="cp_match">未符合規則的流量</string>
+    <string name="cp_up">上移</string>
+    <string name="cp_down">下移</string>
+    <string name="cp_save">儲存並選用</string>
+    <string name="cp_error">請檢查來源、節點名稱和規則。來源須為含內嵌節點的明文 YAML，合計最多 4096 個節點、32 MiB。</string>
+    <string name="cp_invalid_plan">組合設定無效，無法開啟此設定檔。</string>
+    <string name="cp_missing_source">來源無法使用，請取消選取或重新讀取。</string>
+    <string name="cp_missing_pin">請取消勾選標紅的遺失節點，或還原對應來源。</string>
+    <string name="cp_invalid_name">請輸入名稱，避免連結、問號或控制字元。</string>
+    <string name="cp_invalid_group">群組名稱須唯一，最多 256 位元組。請避開保留名稱、開頭的 [ 和字元 , ? @。</string>
+    <string name="cp_invalid_rule">最多 256 位元組，請避開空格、路徑、連結及字元 , ? @ ( )。</string>
+    <string name="cp_invalid_cidr">請核對位址類型和前綴長度，例如 192.0.2.0/24 或 2001:db8::/32。</string>
+    <string name="cp_size">組合設定超過 256 KiB，請減少固定節點或規則。</string>
+</resources>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="usage_title">データ使用量</string>
+    <string name="usage_peak">最大 %1$s</string>
+    <string name="usage_day">日</string>
+    <string name="usage_week">週</string>
+    <string name="usage_month">月</string>
+    <string name="usage_previous">前の期間</string>
+    <string name="usage_next">次の期間</string>
+    <string name="usage_empty">この期間の記録はありません</string>
+    <string name="usage_chart">ホームに通信速度のグラフを表示</string>
+    <string name="usage_record">データ使用量を記録</string>
+    <string name="usage_local">1 時間ごとの送受信量をこの端末にのみ保存します。毎分および切断時に更新します。</string>
+    <string name="usage_clear">履歴を消去</string>
+    <string name="usage_confirm">この端末のデータ使用量の履歴をすべて完全に削除しますか？</string>
+    <string name="usage_error">データ使用量を読み込むか保存することができません</string>
+</resources>

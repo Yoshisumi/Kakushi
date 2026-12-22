@@ -1,0 +1,34 @@
+<resources>
+    <string name="manage_profiles">Quản lý cấu hình và đăng ký</string>
+    <string name="runtime_tools">Trạng thái hoạt động</string>
+    <string name="runtime_summary">Kết nối, nhà cung cấp, quy tắc và nhật ký</string>
+    <string name="nav_network">Mạng</string>
+    <string name="nav_overrides">Cài đặt lõi</string>
+    <string name="nav_resources">Cơ sở dữ liệu địa lý</string>
+    <string name="nav_automation">Tự động hóa và ghép nối</string>
+    <string name="show_speed">Hiện tốc độ trong thông báo</string>
+    <string name="local_error">Trước tiên, hãy bật cổng HTTP, SOCKS hoặc cổng hỗn hợp trong phần Cài đặt lõi.</string>
+    <string name="ports_error">Không thể mở cổng cục bộ. Hãy kiểm tra xung đột cổng.</string>
+    <string name="geo_choose">Nhập hoặc thay thế trong cấu hình hiện tại</string>
+    <string name="geo_error">Không nhập được cơ sở dữ liệu. Hãy kiểm tra tệp.</string>
+    <string name="geo_done">Đã nhập cơ sở dữ liệu</string>
+    <string name="geo_global">Cơ sở dữ liệu toàn cục</string>
+    <string name="geo_download_all">Tải xuống tất cả</string>
+    <string name="geo_update_all">Cập nhật tất cả</string>
+    <string name="geo_auto_update">Tự động cập nhật</string>
+    <string name="geo_never">Tắt</string>
+    <string name="geo_daily">Hằng ngày</string>
+    <string name="geo_weekly">Hằng tuần</string>
+    <string name="geo_monthly">Hằng tháng (30 ngày)</string>
+    <string name="geo_source_global">Toàn cục</string>
+    <string name="geo_source_mirror">Nguồn dự phòng</string>
+    <string name="geo_download_done">Đã cập nhật cơ sở dữ liệu toàn cục</string>
+    <string name="geo_download_partial">Đã cập nhật %1$d/3 cơ sở dữ liệu</string>
+    <string name="geo_download_failed">Không tải được cơ sở dữ liệu. Hãy kiểm tra kết nối mạng rồi thử lại.</string>
+    <string name="geo_schedule_failed">Không thể thiết lập cập nhật tự động</string>
+    <string name="geo_priority">Các tệp được nhập thủ công vào cấu hình hiện tại được ưu tiên hơn cơ sở dữ liệu toàn cục.</string>
+    <string name="geo_manual_section">Cấu hình hiện tại · %1$s</string>
+    <string name="local_access">Quyền truy cập mạng cục bộ</string>
+    <string name="local_access_summary">Dùng để ghép nối, điều khiển thiết bị và truy cập proxy, máy chủ DNS trên mạng nội bộ</string>
+    <string name="geo_unmetered">Chỉ tự động cập nhật trên mạng không tính phí theo lưu lượng.</string>
+</resources>

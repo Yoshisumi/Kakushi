@@ -1,0 +1,19 @@
+<resources>
+    <string name="wifi_title">Wi-Fi 일치 확인</string>
+    <string name="wifi_resume">현재 네트워크에서 라우팅 재개</string>
+    <string name="wifi_enabled">네트워크 제어 사용</string>
+    <string name="wifi_disconnected">Wi-Fi 연결이 끊어지면 사용</string>
+    <string name="wifi_connected">Wi-Fi에 연결되면 사용</string>
+    <string name="wifi_match">Wi-Fi 일치 확인 사용(SSID/BSSID)</string>
+    <string name="wifi_logging">네트워크 제어 로그 기록</string>
+    <string name="wifi_ssids">SSID 목록</string>
+    <string name="wifi_bssids">BSSID 목록</string>
+    <string name="wifi_add">항목 추가</string>
+    <string name="wifi_empty_allow">허용 목록이 비어 있으면 모든 Wi-Fi 네트워크에서 프록시가 꺼집니다.</string>
+    <string name="wifi_invalid_ssid">유효한 Wi-Fi 이름을 입력하세요(UTF-8 기준 1~32바이트).</string>
+    <string name="wifi_invalid_bssid">유효한 BSSID를 AA:BB:CC:DD:EE:FF 형식으로 입력하세요.</string>
+    <string name="wifi_changed">네트워크 설정이 변경되었습니다. Wi-Fi 일치 확인을 다시 여세요.</string>
+    <string name="wifi_damaged">Wi-Fi 일치 확인 설정이 손상되었습니다.</string>
+    <string name="wifi_reset">Wi-Fi 일치 확인 초기화</string>
+    <string name="wifi_reset_hint">네트워크 제어를 끄고 SSID 및 BSSID 목록을 비울까요?</string>
+</resources>

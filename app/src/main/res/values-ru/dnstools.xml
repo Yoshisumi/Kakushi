@@ -1,0 +1,18 @@
+<resources>
+    <string name="dns_query_failed">Ошибка запроса DNS</string>
+    <string name="nav_dns_tools">Инструменты DNS</string>
+    <string name="dns_name">Доменное имя</string>
+    <string name="dns_invalid">Введите доменное имя без протокола и пути.</string>
+    <string name="dns_query">Запрос</string>
+    <string name="dns_disabled">Запросы DNS отключены</string>
+    <string name="dns_large">Ответ DNS слишком велик для отображения</string>
+    <string name="dns_answers">Ответы</string>
+    <string name="dns_authority">Авторитетные записи</string>
+    <string name="dns_additional">Дополнительные записи</string>
+    <string name="dns_cache">Кэш</string>
+    <string name="dns_clear">Очистить кэш DNS</string>
+    <string name="dns_flush">Очистить пул Fake IP</string>
+    <string name="dns_clear_warning">Ядро удалит записи из кэша DNS. Следующий запрос может занять больше времени.</string>
+    <string name="dns_flush_warning">Ядро удалит все сопоставления Fake IP. Приложениям, использующим эти адреса, может потребоваться повторное подключение.</string>
+    <string name="dns_cleared">Ядро приняло запрос на очистку</string>
+</resources>

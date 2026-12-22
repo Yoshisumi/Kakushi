@@ -1,0 +1,8 @@
+<resources>
+    <string name="rt_overview">Tổng quan</string>
+    <string name="rt_clear">Xóa vĩnh viễn toàn bộ lịch sử sử dụng dữ liệu trên thiết bị từ xa?</string>
+    <string name="rt_enable">Bật tính năng này trên thiết bị từ xa?</string>
+    <string name="rt_disable">Tắt tính năng này trên thiết bị từ xa?</string>
+    <string name="rt_page_only">Tìm kiếm và thao tác hàng loạt chỉ áp dụng cho trang này. Khớp trên trang: %1$d · Tổng số mục: %2$d</string>
+    <string name="rt_completed">Đã xác nhận hoàn tất: %1$d / %2$d</string>
+</resources>

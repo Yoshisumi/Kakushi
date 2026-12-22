@@ -1,0 +1,4 @@
+<resources>
+    <string name="usage_chart_total">Total</string>
+    <string name="usage_chart_reset">Show period total</string>
+</resources>

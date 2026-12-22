@@ -1,0 +1,16 @@
+<resources>
+    <string name="tv_debug_on">Remote debug on · Volume +: home · Volume −: back</string>
+    <string name="tv_debug_off">Remote debug off</string>
+    <string name="tv_interface">Interface</string>
+    <string name="tv_auto">Automatic</string>
+    <string name="tv_phone">Phone</string>
+    <string name="tv_television">TV</string>
+    <string name="tv_general">General</string>
+    <string name="tv_permissions">App permissions</string>
+    <string name="tv_empty">No items available</string>
+    <string name="tv_setup">Pair a phone to add a profile to this TV.</string>
+    <string name="tv_scope">Newly paired devices get full control of Kakushi, including profiles, settings and connections. Approve system permissions on this TV.</string>
+    <string name="tv_phone_warning">Some phone controls require touch. Make sure you have a touchscreen or mouse before switching. Switch to the phone interface?</string>
+    <string name="tv_scan">Scan with Kakushi on your phone within 5 minutes. Check the fingerprint before approving.</string>
+    <string name="tv_more">Press Down to read more</string>
+</resources>

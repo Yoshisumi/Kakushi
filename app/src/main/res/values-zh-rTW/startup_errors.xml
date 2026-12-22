@@ -1,0 +1,26 @@
+<resources>
+    <string name="startup_site_download">本機 GeoSite.dat 無法使用，自動下載失敗。請檢查網路，或在「地理資料庫」匯入檔案。</string>
+    <string name="startup_country_download">本機 Country.mmdb 無法使用，自動下載失敗。請檢查網路，或在「地理資料庫」匯入檔案。</string>
+    <string name="startup_asn_download">本機 ASN.mmdb 無法使用，自動下載失敗。請檢查網路，或在「地理資料庫」匯入檔案。</string>
+    <string name="startup_site_missing">缺少 GeoSite.dat，請在「地理資料庫」為目前的設定檔匯入此檔案。</string>
+    <string name="startup_country_missing">缺少 Country.mmdb，請在「地理資料庫」為目前的設定檔匯入此檔案。</string>
+    <string name="startup_asn_missing">缺少 ASN.mmdb，請在「地理資料庫」為目前的設定檔匯入此檔案。</string>
+    <string name="startup_site_invalid">無法讀取 GeoSite.dat，請檢查下載來源或匯入有效的 GeoSite 檔案。</string>
+    <string name="startup_country_invalid">無法讀取 Country.mmdb，請檢查下載來源或匯入有效的 GeoIP 資料庫。</string>
+    <string name="startup_asn_invalid">無法讀取 ASN.mmdb，請檢查下載來源或匯入有效的 ASN 資料庫。</string>
+    <string name="startup_site_category">GeoSite.dat 缺少所需分類。請核對規則和 DNS 設定中的分類名稱，或更換資料庫。</string>
+    <string name="startup_geo_save">無法儲存地理資料庫，請檢查可用儲存空間後重試。</string>
+    <string name="startup_dns">無法套用 DNS 設定，請檢查上游伺服器、解析原則和篩選條件。</string>
+    <string name="startup_dns_listener">本機 DNS 監聽失敗，請檢查監聽位址及連接埠是否已被占用。</string>
+    <string name="startup_rule">無法套用分流規則，請檢查規則語法、目標和規則集名稱。</string>
+    <string name="startup_rule_provider">規則提供者為空或無法載入，請檢查來源、檔案格式和規則類型。</string>
+    <string name="startup_proxy_provider">Proxy 提供者為空或無法載入，請檢查來源、節點格式和篩選條件。</string>
+    <string name="startup_provider_list">無法核對提供者清單，請檢查 Proxy 和規則提供者的定義。</string>
+    <string name="startup_provider_timeout">等候提供者載入逾時，請檢查網路和提供者來源。</string>
+    <string name="startup_node">無法載入 Proxy 節點，請檢查通訊協定、參數及節點間的參照。</string>
+    <string name="startup_group">無法套用 Proxy 群組，請檢查成員、預設選擇和循環參照。</string>
+    <string name="startup_mode">Proxy 模式無效或與設定檔不符，請檢查模式與覆寫設定。</string>
+    <string name="startup_state">Concord 未達預期執行狀態，請重新連線並檢查核心設定。</string>
+    <string name="startup_apply_timeout">套用設定檔逾時，請檢查網路及地理資料庫與規則的下載來源。</string>
+    <string name="startup_timeout">等候 Concord 回應逾時，請檢查網路後重試。</string>
+</resources>

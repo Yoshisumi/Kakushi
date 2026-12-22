@@ -1,0 +1,26 @@
+<resources>
+    <string name="nav_backup">Backup and restore</string>
+    <string name="backup_local">Local file</string>
+    <string name="backup_save">Save backup</string>
+    <string name="backup_open">Restore from file</string>
+    <string name="backup_put">Upload backup</string>
+    <string name="backup_get">Download and restore</string>
+    <string name="backup_contents">Include in backup</string>
+    <string name="backup_all">All profiles</string>
+    <string name="backup_files">Include profile resources</string>
+    <string name="backup_warning">Profiles include extra rules. Combined profiles are saved as static snapshots without their sources. Files may contain passwords, keys and URLs. Backups exclude subscription settings, WebDAV credentials and legacy AGE identity keys. Limit: 128 profiles, 512 files, 18 MiB total.</string>
+    <string name="backup_count">Selected profiles: %1$d</string>
+    <string name="backup_merge">Restore only trusted backups. Profiles are added as inactive local copies. Combined profiles are static snapshots. Review the files and extra rules before use. Only missing appearance settings will be filled in.</string>
+    <string name="backup_dav">Use a full HTTPS file URL. Choose a new filename for uploads. Use different WebDAV and backup passwords. Credentials are not saved.</string>
+    <string name="backup_user">WebDAV username</string>
+    <string name="backup_secret">WebDAV password</string>
+    <string name="backup_hint">Use 12–256 characters. A lost backup password cannot be recovered.</string>
+    <string name="backup_key">Backup password</string>
+    <string name="backup_repeat">Repeat backup password</string>
+    <string name="backup_saved">Backup saved. Profiles: %1$d</string>
+    <string name="backup_merged">Restore complete. Profiles added: %1$d</string>
+    <string name="backup_error">Check the password, file, size and available storage.</string>
+    <string name="backup_dav_error">Check the HTTPS file URL, permissions, passwords and backup. Uploads require a new filename.</string>
+    <string name="backup_path_error">Invalid resource path. Use up to 7 folders and 512 characters including the filename. Avoid colons and reserved names.</string>
+    <string name="backup_selection_expired">Backup selection expired. Select the contents again.</string>
+</resources>

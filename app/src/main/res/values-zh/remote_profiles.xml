@@ -1,0 +1,17 @@
+<resources>
+    <string name="remote_profile_send">发送手机上的配置</string>
+    <string name="remote_profile_subscription">HTTPS 订阅</string>
+    <string name="remote_profile_running">设备连接中，只能追加配置，当前选择保持不变。</string>
+    <string name="remote_profile_snapshot">仅发送 YAML（最多 16 MiB），添加后不自动选用。文件可能包含凭据。附加规则、资源文件和已保存的订阅链接留在手机上。如需更新，请改用 HTTPS 订阅。</string>
+    <string name="remote_profile_choose">尚未选用配置。连接前请点开配置，选择「%1$s」。</string>
+    <string name="remote_profile_limits">备份或复制资源前请先断开连接。单个文件最多 16 MiB，每份备份最多 18 MiB、128 个配置。副本不含已保存的订阅链接，如需更新请添加 HTTPS 订阅。</string>
+    <string name="remote_profile_link">设备将保存链接并下载订阅。请仅使用可信来源。</string>
+    <string name="remote_profile_merge">请仅恢复可信备份。配置和资源将作为未选中的副本添加到目标设备，外观保持不变。</string>
+    <string name="remote_profile_added">已添加配置，当前选择保持不变</string>
+    <string name="remote_profile_done">配置更改已保存</string>
+    <string name="remote_profile_local">请检查目标设备上的配置、文件大小和引用它的组合配置。</string>
+    <string name="remote_profile_page">本页全部配置</string>
+    <string name="remote_profile_geo">复制和备份不含地理数据库。选用配置后，请在远程「%1$s → %2$s」中单独上传。</string>
+    <string name="remote_backup_picker_failed">无法打开文件选择器，请重新选择「保存备份」。</string>
+    <string name="remote_backup_write_failed">未能确认备份已保存，文件可能不完整。请在可写入的位置新建空文件后重试。</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="connection_sort_recent">Сначала новые</string>
+    <string name="connection_sort_traffic">По убыванию трафика</string>
+    <string name="connection_limit_hint">Слишком много подключений. Показана только первая страница. Уточните запрос.</string>
+</resources>

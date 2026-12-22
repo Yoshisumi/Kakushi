@@ -1,0 +1,9 @@
+<resources>
+    <string name="access_allow">Белый список</string>
+    <string name="access_deny">Чёрный список</string>
+    <string name="access_counts">Белый: %1$d · Чёрный: %2$d</string>
+    <string name="access_active">Выбранный режим: %1$s</string>
+    <string name="access_offline">Показывать приложения без доступа в интернет</string>
+    <string name="access_suggest">Предложить из найденных</string>
+    <string name="access_same">Список не изменился</string>
+</resources>

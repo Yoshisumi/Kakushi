@@ -1,0 +1,33 @@
+<resources>
+    <string name="group_selection_missing">選択したノードは利用できません。選び直してください。</string>
+    <string name="core_failures">プロキシのエラー</string>
+    <string name="core_selection_save">ノードの選択が保存されたか確認できませんでした。次の接続時に選択内容を確認してください。</string>
+    <string name="concord_provider">プロキシまたはルールのプロバイダーが空か、利用できません。確認してから再接続してください。</string>
+    <string name="core_selection">選択したノードを利用できません。プロファイルを確認するか、メニューからノード選択をリセットしてください。</string>
+    <string name="p_reset_selection">ノード選択をリセット</string>
+    <string name="p_reset_hint">このプロファイルの既定のノードに戻します。一部のグループでは直接接続になる場合があります。</string>
+    <string name="p_composite_edit">結合プロファイルを編集</string>
+    <string name="p_detach">YAML を保存するとローカルのコピーに変わり、結合元の更新は反映されなくなります。保存しますか？</string>
+    <string name="p_referenced">結合プロファイルで使用中です。先に結合元の一覧から外してください。</string>
+    <string name="core_read_error">コア設定を読み込めません。</string>
+    <string name="core_reset">コア設定をリセット</string>
+    <string name="core_reset_hint">CUBIC、MTU 1500 に戻し、ノード切り替え時に接続を維持しますか？プロファイルと上書き設定は変更されません。</string>
+    <string name="core_congestion">TUN 輻輳制御</string>
+    <string name="core_close_switch">ノード切り替え時にすべての接続を切断</string>
+    <string name="core_save_error">コア設定を読み込めないか、保存できません。</string>
+    <string name="core_lost">コアとの通信が途絶えたため、プロキシを停止しました。</string>
+    <string name="concord_rejected">Concord が設定を拒否したため、プロキシを開始しませんでした。設定を確認してください。</string>
+    <string name="concord_incompatible">Concord で一部のノード、グループ、ルール、オプションを適用できません。設定を確認してください。</string>
+    <string name="concord_resource">プロバイダーまたは地理データベースを読み込めません。ローカルファイルと相対パスを確認してください。</string>
+    <string name="concord_provider_file">プロバイダーのローカルファイルと相対パスを確認してください。</string>
+    <string name="concord_geo_file">手動でインポートした地理データベースを読み込めません。再度インポートしてください。</string>
+    <string name="concord_snapshot">リソースのバックアップまたは復元に失敗しました。</string>
+    <string name="concord_encrypted">暗号化されていない YAML ファイルをインポートしてください。</string>
+    <string name="profile_effects">設定のプレビューと追加ルール</string>
+    <string name="profile_extra">追加ルール</string>
+    <string name="profile_extra_hint">1 行に 1 件。元のルールより優先され、サブスクリプションの更新後も残ります。\nDOMAIN-SUFFIX,example.org,REJECT</string>
+    <string name="profile_extra_error">%1$d 行目を確認してください。「種類,値,転送先」の形式で、最大 256 件、64 KiB です。</string>
+    <string name="profile_extra_reference">%1$d 行目のルールの値、ポリシーまたはルールセット名を確認してください。</string>
+    <string name="profile_effective">上書き後の設定</string>
+    <string name="profile_summary">ノード %1$d · グループ %2$d · プロバイダー %3$d · ルール %4$d</string>
+</resources>

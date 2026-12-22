@@ -1,0 +1,35 @@
+<resources>
+    <string name="inspect_tools">Công cụ vận hành</string>
+    <string name="inspect_uptime">Thời gian hoạt động</string>
+    <string name="inspect_connections">Kết nối</string>
+    <string name="inspect_providers">Nhà cung cấp</string>
+    <string name="inspect_proxies">Proxy</string>
+    <string name="inspect_rules">Quy tắc</string>
+    <string name="inspect_logs">Nhật ký hoạt động</string>
+    <string name="inspect_search">Tìm kiếm</string>
+    <string name="inspect_clear">Xóa tìm kiếm</string>
+    <string name="inspect_failed">Thao tác thất bại</string>
+    <string name="inspect_refresh">Làm mới</string>
+    <string name="inspect_empty">Không có kết quả</string>
+    <string name="inspect_prev">Trang trước</string>
+    <string name="inspect_next">Trang sau</string>
+    <string name="inspect_close">Đóng kết nối</string>
+    <string name="inspect_close_all">Đóng tất cả</string>
+    <string name="inspect_confirm_close">Đóng tất cả kết nối, kể cả những kết nối bị ẩn bởi bộ lọc?</string>
+    <string name="inspect_hits">Số lần khớp</string>
+    <string name="inspect_original">Thứ tự gốc</string>
+    <string name="inspect_name">Tên</string>
+    <string name="inspect_delay">Độ trễ</string>
+    <string name="inspect_readonly">Chỉ đọc</string>
+    <string name="inspect_test">Đo độ trễ của nút %1$s</string>
+    <string name="inspect_test_all">Đo cả danh sách</string>
+    <string name="inspect_unreachable">Thất bại</string>
+    <string name="inspect_update">Cập nhật nhà cung cấp</string>
+    <string name="inspect_update_all">Cập nhật danh sách</string>
+    <string name="inspect_all">Tất cả</string>
+    <string name="inspect_redacted">Đã ẩn dữ liệu nhạy cảm</string>
+    <string name="inspect_pause">Tạm dừng</string>
+    <string name="inspect_resume">Tiếp tục</string>
+    <string name="inspect_export">Xuất</string>
+    <string name="inspect_saved">Đã xuất nhật ký</string>
+</resources>

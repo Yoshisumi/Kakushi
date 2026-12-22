@@ -1,0 +1,17 @@
+<resources>
+    <string name="remote_profile_send">Gửi hồ sơ từ điện thoại này</string>
+    <string name="remote_profile_subscription">Đăng ký HTTPS</string>
+    <string name="remote_profile_running">Khi đang kết nối, bạn chỉ có thể thêm hồ sơ. Lựa chọn hiện tại được giữ nguyên.</string>
+    <string name="remote_profile_snapshot">Chỉ gửi YAML (tối đa 16 MiB) dưới dạng bản sao chưa được chọn. Tệp có thể chứa thông tin xác thực. Quy tắc bổ sung, tài nguyên và liên kết đăng ký đã lưu vẫn ở trên điện thoại. Để cập nhật, hãy thêm đăng ký HTTPS.</string>
+    <string name="remote_profile_choose">Chưa chọn hồ sơ. Trước khi kết nối, hãy mở hồ sơ và chọn “%1$s”.</string>
+    <string name="remote_profile_limits">Ngắt kết nối trước khi sao lưu hoặc sao chép tài nguyên. Tối đa 16 MiB mỗi tệp, 18 MiB và 128 hồ sơ mỗi bản sao lưu. Bản sao không chứa liên kết đăng ký đã lưu. Để cập nhật, hãy thêm đăng ký HTTPS.</string>
+    <string name="remote_profile_link">Thiết bị sẽ lưu liên kết và tải nội dung đăng ký. Chỉ sử dụng nguồn đáng tin cậy.</string>
+    <string name="remote_profile_merge">Chỉ khôi phục bản sao lưu đáng tin cậy. Hồ sơ và tài nguyên được thêm vào thiết bị đích dưới dạng bản sao chưa được chọn. Giao diện được giữ nguyên.</string>
+    <string name="remote_profile_added">Đã thêm hồ sơ. Lựa chọn hiện tại được giữ nguyên.</string>
+    <string name="remote_profile_done">Đã lưu thay đổi hồ sơ</string>
+    <string name="remote_profile_local">Kiểm tra hồ sơ, kích thước tệp và các hồ sơ kết hợp dùng hồ sơ này trên thiết bị kia.</string>
+    <string name="remote_profile_page">Tất cả hồ sơ trên trang này</string>
+    <string name="remote_profile_geo">Bản sao và bản sao lưu không bao gồm cơ sở dữ liệu địa lý. Sau khi chọn hồ sơ, hãy tải riêng cơ sở dữ liệu lên qua mục “%1$s → %2$s” của thiết bị từ xa.</string>
+    <string name="remote_backup_picker_failed">Không mở được trình chọn tệp. Hãy chọn lưu bản sao lưu lần nữa.</string>
+    <string name="remote_backup_write_failed">Không thể xác nhận đã lưu bản sao lưu. Tệp có thể chưa đầy đủ. Hãy tạo tệp trống mới ở nơi có quyền ghi rồi thử lại.</string>
+</resources>

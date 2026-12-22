@@ -1,0 +1,5 @@
+<resources>
+    <string name="home_widgets">Карточки на главной</string>
+    <string name="home_widget_rss">Память службы (RSS)</string>
+    <string name="home_widget_today">Учтено за сегодня</string>
+</resources>

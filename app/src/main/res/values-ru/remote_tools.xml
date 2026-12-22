@@ -1,0 +1,8 @@
+<resources>
+    <string name="rt_overview">Обзор</string>
+    <string name="rt_clear">Навсегда удалить всю историю трафика на удалённом устройстве?</string>
+    <string name="rt_enable">Включить эту функцию на удалённом устройстве?</string>
+    <string name="rt_disable">Отключить эту функцию на удалённом устройстве?</string>
+    <string name="rt_page_only">Поиск и групповые действия только на этой странице. Найдено здесь: %1$d · Всего записей: %2$d</string>
+    <string name="rt_completed">Подтверждено выполнение: %1$d из %2$d</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="log_manual">手動で一時停止中</string>
+    <string name="log_auto">自動で一時停止中</string>
+    <string name="log_latest">最新に戻る</string>
+    <string name="log_copy">機密情報を隠してこのログをコピー</string>
+    <string name="log_copied">機密情報を隠してログをコピーしました</string>
+    <string name="log_copy_failed">ログをコピーできませんでした</string>
+</resources>

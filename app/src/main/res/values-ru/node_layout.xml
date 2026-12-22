@@ -1,0 +1,12 @@
+<resources>
+    <string name="node_columns">Число столбцов в списке узлов</string>
+    <string name="node_columns_1">1 столбец</string>
+    <string name="node_columns_2">2 столбца</string>
+    <string name="node_columns_3">3 столбца</string>
+    <string name="node_columns_1_label">Сейчас 1 столбец. Переключить на 2 столбца</string>
+    <string name="node_columns_2_label">Сейчас 2 столбца. Переключить на 3 столбца</string>
+    <string name="node_columns_3_label">Сейчас 3 столбца. Переключить на 1 столбец</string>
+    <string name="node_hide_failed">Скрыть узлы, не прошедшие тест задержки</string>
+    <string name="node_show_failed">Показать узлы, не прошедшие тест задержки</string>
+    <string name="node_locate">Перейти к текущему узлу</string>
+</resources>

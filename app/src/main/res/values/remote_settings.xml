@@ -1,0 +1,15 @@
+<resources>
+    <string name="rs_phone_only">These settings apply only to the phone interface. The TV interface always uses a dark theme.</string>
+    <string name="rs_geo_source">From the active profile on this phone</string>
+    <string name="rs_geo_target">Destination profile: %1$s</string>
+    <string name="rs_mtu">MTU</string>
+    <string name="rs_category">Choose a settings category</string>
+    <string name="rs_restart">Restart the connection on the paired device to apply changes.</string>
+    <string name="rs_replace">Existing entries are hidden. Saving replaces the entire list.</string>
+    <string name="rs_clear">Saving an empty field clears this list.</string>
+    <string name="rs_wifi">One entry per line. Spaces in Wi-Fi names are preserved.</string>
+    <string name="rs_add">Add this app and all apps sharing its UID?</string>
+    <string name="rs_remove">Remove this app and all apps sharing its UID?</string>
+    <string name="rs_geo">Install the selected database in the active profile? This replaces the existing database of this type.</string>
+    <string name="rs_hidden">The current DNS strategy disables these options.</string>
+</resources>

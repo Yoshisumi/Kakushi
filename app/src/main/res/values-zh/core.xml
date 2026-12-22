@@ -1,0 +1,33 @@
+<resources>
+    <string name="group_selection_missing">所选节点不可用，请重新选择</string>
+    <string name="core_failures">代理异常</string>
+    <string name="core_selection_save">未能确认节点选择已保存。下次连接时请检查所选节点。</string>
+    <string name="concord_provider">代理或规则提供者为空或不可用，请检查后重新连接。</string>
+    <string name="core_selection">已选节点不可用。请检查配置，或在配置菜单中重置节点选择。</string>
+    <string name="p_reset_selection">重置节点选择</string>
+    <string name="p_reset_hint">将使用此配置的默认节点。部分代理组可能默认直连。</string>
+    <string name="p_composite_edit">编辑组合配置</string>
+    <string name="p_detach">保存 YAML 后，这份组合配置将转为本地副本，不再随来源更新。继续保存吗？</string>
+    <string name="p_referenced">组合配置正在使用此来源，请先从组合配置中移除它。</string>
+    <string name="core_read_error">无法读取内核设置。</string>
+    <string name="core_reset">重置内核设置</string>
+    <string name="core_reset_hint">恢复为 CUBIC 和 MTU 1500，并在切换节点时保留现有连接？配置文件和覆写设置保持不变。</string>
+    <string name="core_congestion">TUN 拥塞控制</string>
+    <string name="core_close_switch">切换节点时断开所有连接</string>
+    <string name="core_save_error">无法读取或保存内核设置。</string>
+    <string name="core_lost">内核连接中断，代理已停止。</string>
+    <string name="concord_rejected">Concord 拒绝了这份配置，代理未启动。请检查配置。</string>
+    <string name="concord_incompatible">Concord 无法应用部分节点、代理组、规则或选项，请检查配置。</string>
+    <string name="concord_resource">Concord 无法加载提供者或地理数据库，请检查本地文件和相对路径。</string>
+    <string name="concord_provider_file">请检查本地提供者文件及其相对路径。</string>
+    <string name="concord_geo_file">无法读取手动导入的地理数据库，请重新导入。</string>
+    <string name="concord_snapshot">资源备份或恢复失败。</string>
+    <string name="concord_encrypted">配置已加密，请导入未加密的 YAML 文件。</string>
+    <string name="profile_effects">配置预览与附加规则</string>
+    <string name="profile_extra">附加规则</string>
+    <string name="profile_extra_hint">每行一条，优先于原规则。更新订阅时保留。\nDOMAIN-SUFFIX,example.org,REJECT</string>
+    <string name="profile_extra_error">请检查第 %1$d 行。格式为「类型,值,目标」，最多 256 条、64 KiB。</string>
+    <string name="profile_extra_reference">请检查第 %1$d 行的规则值、目标策略或规则集名称。</string>
+    <string name="profile_effective">覆写后的设置</string>
+    <string name="profile_summary">%1$d 个节点 · %2$d 个代理组 · %3$d 个提供者 · %4$d 条规则</string>
+</resources>

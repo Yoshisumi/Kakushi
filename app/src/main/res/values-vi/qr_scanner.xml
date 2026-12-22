@@ -1,0 +1,4 @@
+<resources>
+    <string name="qr_permission">Cho phép dùng máy ảnh trong phần cài đặt ứng dụng để quét mã QR.</string>
+    <string name="qr_torch">Đèn pin</string>
+</resources>

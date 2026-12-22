@@ -1,0 +1,5 @@
+<resources>
+    <string name="wifi_precision">Precise location</string>
+    <string name="wifi_identity_hint">Only needed to read SSID or BSSID. If the network cannot be identified, VPN stays on. Restart the connection after granting access.</string>
+    <string name="wifi_location_off">Turn on device location to identify Wi-Fi networks.</string>
+</resources>

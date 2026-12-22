@@ -1,0 +1,35 @@
+<resources>
+    <string name="inspect_tools">Runtime tools</string>
+    <string name="inspect_uptime">Uptime</string>
+    <string name="inspect_connections">Connections</string>
+    <string name="inspect_providers">Providers</string>
+    <string name="inspect_proxies">Proxies</string>
+    <string name="inspect_rules">Rules</string>
+    <string name="inspect_logs">Runtime logs</string>
+    <string name="inspect_search">Search</string>
+    <string name="inspect_clear">Clear search</string>
+    <string name="inspect_failed">Operation failed</string>
+    <string name="inspect_refresh">Refresh</string>
+    <string name="inspect_empty">No results</string>
+    <string name="inspect_prev">Previous page</string>
+    <string name="inspect_next">Next page</string>
+    <string name="inspect_close">Close connection</string>
+    <string name="inspect_close_all">Close all</string>
+    <string name="inspect_confirm_close">Close all connections, including those hidden by the filter?</string>
+    <string name="inspect_hits">Hits</string>
+    <string name="inspect_original">Original</string>
+    <string name="inspect_name">Name</string>
+    <string name="inspect_delay">Latency</string>
+    <string name="inspect_readonly">Read only</string>
+    <string name="inspect_test">Test latency for %1$s</string>
+    <string name="inspect_test_all">Test listed proxies</string>
+    <string name="inspect_unreachable">Failed</string>
+    <string name="inspect_update">Update provider</string>
+    <string name="inspect_update_all">Update listed providers</string>
+    <string name="inspect_all">All</string>
+    <string name="inspect_redacted">Redacted</string>
+    <string name="inspect_pause">Pause</string>
+    <string name="inspect_resume">Resume</string>
+    <string name="inspect_export">Export</string>
+    <string name="inspect_saved">Logs exported</string>
+</resources>

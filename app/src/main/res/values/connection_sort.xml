@@ -1,0 +1,5 @@
+<resources>
+    <string name="connection_sort_recent">Newest first</string>
+    <string name="connection_sort_traffic">Most traffic first</string>
+    <string name="connection_limit_hint">Too many matches to show more pages. Narrow your search.</string>
+</resources>

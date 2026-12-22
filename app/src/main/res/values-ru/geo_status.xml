@@ -1,0 +1,5 @@
+<resources>
+    <string name="geo_cached">Автокэш Concord</string>
+    <string name="geo_manual">Импортировано вручную</string>
+    <string name="geo_no_manual">Нет файлов, импортированных вручную</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="notices_title">开源许可与致谢</string>
+    <string name="notices_sources">上游项目与修改记录</string>
+    <string name="notices_license">GNU 通用公共许可证第 3 版</string>
+    <string name="notices_concord">Concord 第三方声明与致谢</string>
+    <string name="notices_dependencies">依赖库许可</string>
+    <string name="notices_close">关闭</string>
+    <string name="notices_error">无法读取此文档。</string>
+</resources>

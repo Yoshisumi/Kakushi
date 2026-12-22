@@ -1,0 +1,5 @@
+<resources>
+    <string name="connection_sort_recent">最近連線優先</string>
+    <string name="connection_sort_traffic">總流量由高到低</string>
+    <string name="connection_limit_hint">符合條件的連線過多，只顯示第一頁。請縮小搜尋範圍。</string>
+</resources>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="tv_debug_on">리모컨 디버깅 켜짐 · 볼륨 높이기: 홈 · 볼륨 낮추기: 뒤로</string>
+    <string name="tv_debug_off">리모컨 디버깅 꺼짐</string>
+    <string name="tv_interface">화면 모드</string>
+    <string name="tv_auto">자동</string>
+    <string name="tv_phone">휴대전화</string>
+    <string name="tv_television">TV</string>
+    <string name="tv_general">일반</string>
+    <string name="tv_permissions">앱 권한</string>
+    <string name="tv_empty">사용 가능한 항목이 없습니다</string>
+    <string name="tv_setup">휴대전화를 페어링하면 휴대전화에서 TV에 프로필을 추가할 수 있습니다.</string>
+    <string name="tv_scope">새로 페어링한 기기는 프로필, 설정, 연결을 포함하여 이 TV의 Kakushi를 완전히 관리할 수 있습니다. 시스템 권한은 TV에서 승인해야 합니다.</string>
+    <string name="tv_phone_warning">휴대전화 화면에서 일부 기능을 사용하려면 터치스크린이나 마우스가 필요합니다. 휴대전화 화면으로 전환할까요?</string>
+    <string name="tv_scan">5분 이내에 휴대전화의 Kakushi로 스캔하세요. 승인하기 전에 기기 지문을 확인하세요.</string>
+    <string name="tv_more">아래쪽 버튼을 눌러 계속 읽기</string>
+</resources>

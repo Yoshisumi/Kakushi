@@ -1,0 +1,6 @@
+<resources>
+    <string name="net_damaged">ネットワーク設定が破損しているため、プロキシを起動できません。</string>
+    <string name="net_retry">再試行</string>
+    <string name="net_reset">ネットワーク設定をリセット</string>
+    <string name="net_reset_hint">アプリの許可リストと除外リストを両方とも空にし、ネットワーク設定を初期値に戻します。次回の接続時から、すべてのアプリの通信をトンネルに通します。ローカルネットワークの通信は対象外です。</string>
+</resources>

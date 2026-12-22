@@ -1,0 +1,8 @@
+<resources>
+    <string name="log_manual">手动暂停</string>
+    <string name="log_auto">自动暂停</string>
+    <string name="log_latest">回到最新</string>
+    <string name="log_copy">复制此条脱敏日志</string>
+    <string name="log_copied">已复制脱敏日志</string>
+    <string name="log_copy_failed">复制日志失败</string>
+</resources>

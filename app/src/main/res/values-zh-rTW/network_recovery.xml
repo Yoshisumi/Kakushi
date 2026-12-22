@@ -1,0 +1,6 @@
+<resources>
+    <string name="net_damaged">網路設定已損毀，Proxy 無法啟動。</string>
+    <string name="net_retry">重試</string>
+    <string name="net_reset">重設網路設定</string>
+    <string name="net_reset_hint">將清空存取控制的允許和排除清單，並還原預設網路設定。下次連線時將接管所有應用程式的系統流量，預設略過區域網路。</string>
+</resources>

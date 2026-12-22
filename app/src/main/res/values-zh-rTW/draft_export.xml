@@ -1,0 +1,6 @@
+<resources>
+    <string name="draft_export">匯出草稿</string>
+    <string name="draft_export_warning">匯出的檔案未加密，可能包含登入憑證。請選擇可信任的儲存位置。</string>
+    <string name="draft_export_done">草稿已匯出，目前的編輯內容仍保留。</string>
+    <string name="draft_export_failed">匯出失敗，目前的編輯內容仍保留。</string>
+</resources>

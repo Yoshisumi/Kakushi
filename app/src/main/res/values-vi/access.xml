@@ -1,0 +1,9 @@
+<resources>
+    <string name="access_allow">Danh sách cho phép</string>
+    <string name="access_deny">Danh sách loại trừ</string>
+    <string name="access_counts">Cho phép: %1$d · Loại trừ: %2$d</string>
+    <string name="access_active">Chế độ đã chọn: %1$s</string>
+    <string name="access_offline">Hiện ứng dụng không có quyền Internet</string>
+    <string name="access_suggest">Gợi ý từ kết quả</string>
+    <string name="access_same">Danh sách không thay đổi</string>
+</resources>

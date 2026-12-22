@@ -1,0 +1,8 @@
+<resources>
+    <string name="probe_title">수동 노드 지연 시간 측정</string>
+    <string name="probe_url">측정 URL</string>
+    <string name="probe_hint">HTTPS 호스트와 선택적 경로만 입력하세요. 인증 정보, 쿼리, 프래그먼트는 제외하세요.</string>
+    <string name="probe_timeout">제한 시간: %1$d초</string>
+    <string name="probe_reset">기본값 복원</string>
+    <string name="probe_error">측정 설정을 읽거나 저장할 수 없습니다</string>
+</resources>

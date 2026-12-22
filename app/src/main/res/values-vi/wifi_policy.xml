@@ -1,0 +1,19 @@
+<resources>
+    <string name="wifi_title">Đối chiếu Wi-Fi</string>
+    <string name="wifi_resume">Tiếp tục định tuyến trên mạng này</string>
+    <string name="wifi_enabled">Bật kiểm soát mạng</string>
+    <string name="wifi_disconnected">Bật khi ngắt kết nối Wi-Fi</string>
+    <string name="wifi_connected">Bật khi kết nối Wi-Fi</string>
+    <string name="wifi_match">Bật đối chiếu Wi-Fi (SSID/BSSID)</string>
+    <string name="wifi_logging">Ghi nhật ký kiểm soát mạng</string>
+    <string name="wifi_ssids">Danh sách SSID</string>
+    <string name="wifi_bssids">Danh sách BSSID</string>
+    <string name="wifi_add">Thêm mục</string>
+    <string name="wifi_empty_allow">Nếu danh sách cho phép trống, proxy sẽ bị tắt trên mọi mạng Wi-Fi.</string>
+    <string name="wifi_invalid_ssid">Nhập tên Wi-Fi hợp lệ (1–32 byte theo mã hóa UTF-8).</string>
+    <string name="wifi_invalid_bssid">Nhập BSSID hợp lệ theo định dạng AA:BB:CC:DD:EE:FF.</string>
+    <string name="wifi_changed">Cài đặt mạng đã thay đổi. Hãy mở lại mục Đối chiếu Wi-Fi.</string>
+    <string name="wifi_damaged">Cài đặt đối chiếu Wi-Fi bị hỏng.</string>
+    <string name="wifi_reset">Đặt lại chế độ đối chiếu Wi-Fi</string>
+    <string name="wifi_reset_hint">Tắt kiểm soát mạng và xóa cả hai danh sách SSID và BSSID?</string>
+</resources>

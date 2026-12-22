@@ -1,0 +1,11 @@
+<resources>
+    <string name="session_usage">Рейтинг трафика за сеанс</string>
+    <string name="session_usage_record">Учитывать трафик за сеанс</string>
+    <string name="session_usage_notice">Приложения, домены и выходные узлы могут раскрыть историю посещений. Учёт включается вручную. Данные хранятся только в памяти и удаляются при остановке учёта или отключении.</string>
+    <string name="session_usage_app">Приложение</string>
+    <string name="session_usage_domain">Домен</string>
+    <string name="session_usage_node">Выходной узел</string>
+    <string name="session_usage_unknown">Неизвестно</string>
+    <string name="session_usage_confirm">Остановить учёт и очистить все рейтинги трафика за этот сеанс?</string>
+    <string name="session_usage_stop">Остановить и очистить</string>
+</resources>

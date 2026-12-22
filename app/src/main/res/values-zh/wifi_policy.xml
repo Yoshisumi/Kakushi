@@ -1,0 +1,19 @@
+<resources>
+    <string name="wifi_title">Wi-Fi 匹配</string>
+    <string name="wifi_resume">在当前网络恢复接管</string>
+    <string name="wifi_enabled">启用网络控制</string>
+    <string name="wifi_disconnected">Wi-Fi 断开时启用</string>
+    <string name="wifi_connected">Wi-Fi 连接时启用</string>
+    <string name="wifi_match">启用 Wi-Fi 匹配（SSID/BSSID）</string>
+    <string name="wifi_logging">启用网络控制日志</string>
+    <string name="wifi_ssids">SSID 列表</string>
+    <string name="wifi_bssids">BSSID 列表</string>
+    <string name="wifi_add">添加一项</string>
+    <string name="wifi_empty_allow">白名单为空时，所有 Wi-Fi 网络都将停用代理。</string>
+    <string name="wifi_invalid_ssid">请输入有效的 Wi-Fi 名称（1–32 个 UTF-8 字节）。</string>
+    <string name="wifi_invalid_bssid">请输入有效的 BSSID，格式为 AA:BB:CC:DD:EE:FF。</string>
+    <string name="wifi_changed">网络设置已更改，请重新打开「Wi-Fi 匹配」。</string>
+    <string name="wifi_damaged">Wi-Fi 匹配设置已损坏。</string>
+    <string name="wifi_reset">重置 Wi-Fi 匹配</string>
+    <string name="wifi_reset_hint">关闭网络控制并清空 SSID 和 BSSID 列表？</string>
+</resources>

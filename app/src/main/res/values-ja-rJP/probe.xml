@@ -1,0 +1,8 @@
+<resources>
+    <string name="probe_title">ノードの手動遅延テスト</string>
+    <string name="probe_url">テスト用 URL</string>
+    <string name="probe_hint">HTTPS のホストと任意のパスを指定してください。認証情報、クエリ、フラグメントは除いてください。</string>
+    <string name="probe_timeout">タイムアウト：%1$d 秒</string>
+    <string name="probe_reset">初期値に戻す</string>
+    <string name="probe_error">テスト設定の読み込みまたは保存に失敗しました</string>
+</resources>

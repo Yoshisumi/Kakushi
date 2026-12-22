@@ -1,0 +1,8 @@
+<resources>
+    <string name="log_manual">Пауза вручную</string>
+    <string name="log_auto">Автопауза</string>
+    <string name="log_latest">К последним записям</string>
+    <string name="log_copy">Копировать запись без личных данных</string>
+    <string name="log_copied">Запись скопирована без личных данных</string>
+    <string name="log_copy_failed">Не удалось скопировать запись</string>
+</resources>

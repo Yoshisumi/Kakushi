@@ -1,0 +1,5 @@
+<resources>
+    <string name="home_widgets">Thẻ trên trang chủ</string>
+    <string name="home_widget_rss">Bộ nhớ dịch vụ (RSS)</string>
+    <string name="home_widget_today">Lưu lượng đã ghi hôm nay</string>
+</resources>

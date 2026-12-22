@@ -1,0 +1,17 @@
+<resources>
+    <string name="remote_complete">Full control</string>
+    <string name="remote_basic">Basic control</string>
+    <string name="remote_unconfirmed">The change may have been applied. Refresh and check before trying again.</string>
+    <string name="remote_reapprove">For full control, update Kakushi on both devices and pair again.</string>
+    <string name="remote_send_backup">Send profiles, manage subscriptions and backups</string>
+    <string name="remote_on_device">Check the selected profile and permissions on the other device.</string>
+    <string name="device_control_title">Remote control</string>
+    <string name="device_control_resume">Resume routing on the other device</string>
+    <string name="device_control_offline">Check the address, network connection and remote control setting on the other device.</string>
+    <string name="device_control_failed">Operation failed. Check Kakushi on the other device.</string>
+    <string name="device_control_timeout">No confirmation received. Refresh to check the current status.</string>
+    <string name="device_control_changed">The session or list changed. Refresh and choose again.</string>
+    <string name="device_control_busy">The other device is busy. Try again shortly.</string>
+    <string name="device_control_profile">Select a usable profile on the other device.</string>
+    <string name="device_control_local">Start the proxy on the other device. Root routing and system permissions require local action.</string>
+</resources>

@@ -1,0 +1,35 @@
+<resources>
+    <string name="inspect_tools">実行ツール</string>
+    <string name="inspect_uptime">稼働時間</string>
+    <string name="inspect_connections">接続</string>
+    <string name="inspect_providers">プロバイダー</string>
+    <string name="inspect_proxies">プロキシ</string>
+    <string name="inspect_rules">ルール</string>
+    <string name="inspect_logs">実行ログ</string>
+    <string name="inspect_search">検索</string>
+    <string name="inspect_clear">検索をクリア</string>
+    <string name="inspect_failed">操作に失敗しました</string>
+    <string name="inspect_refresh">再読み込み</string>
+    <string name="inspect_empty">結果なし</string>
+    <string name="inspect_prev">前のページ</string>
+    <string name="inspect_next">次のページ</string>
+    <string name="inspect_close">接続を閉じる</string>
+    <string name="inspect_close_all">すべて閉じる</string>
+    <string name="inspect_confirm_close">フィルターで非表示の接続も含め、すべての接続を閉じますか？</string>
+    <string name="inspect_hits">一致回数</string>
+    <string name="inspect_original">元の順序</string>
+    <string name="inspect_name">名前</string>
+    <string name="inspect_delay">遅延</string>
+    <string name="inspect_readonly">読み取り専用</string>
+    <string name="inspect_test">ノード「%1$s」の遅延を測定</string>
+    <string name="inspect_test_all">一覧の遅延を測定</string>
+    <string name="inspect_unreachable">失敗</string>
+    <string name="inspect_update">プロバイダーを更新</string>
+    <string name="inspect_update_all">一覧を一括更新</string>
+    <string name="inspect_all">すべて</string>
+    <string name="inspect_redacted">機密情報を非表示</string>
+    <string name="inspect_pause">一時停止</string>
+    <string name="inspect_resume">再開</string>
+    <string name="inspect_export">書き出す</string>
+    <string name="inspect_saved">ログを書き出しました</string>
+</resources>

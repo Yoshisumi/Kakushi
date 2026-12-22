@@ -1,0 +1,9 @@
+<resources>
+    <string name="notices_title">開放原始碼授權與致謝</string>
+    <string name="notices_sources">上游專案與修改紀錄</string>
+    <string name="notices_license">GNU 通用公眾授權條款第 3 版</string>
+    <string name="notices_concord">Concord 第三方聲明與致謝</string>
+    <string name="notices_dependencies">相依套件授權</string>
+    <string name="notices_close">關閉</string>
+    <string name="notices_error">無法讀取此文件。</string>
+</resources>

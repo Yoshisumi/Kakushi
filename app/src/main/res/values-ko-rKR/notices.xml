@@ -1,0 +1,9 @@
+<resources>
+    <string name="notices_title">오픈소스 라이선스 및 감사의 말</string>
+    <string name="notices_sources">원본 프로젝트 및 변경 이력</string>
+    <string name="notices_license">GNU 일반 공중 사용 허가서 제3판</string>
+    <string name="notices_concord">Concord 타사 고지 사항</string>
+    <string name="notices_dependencies">종속 라이브러리 라이선스</string>
+    <string name="notices_close">닫기</string>
+    <string name="notices_error">문서를 읽을 수 없습니다.</string>
+</resources>

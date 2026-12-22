@@ -1,0 +1,8 @@
+<resources>
+    <string name="share_subscription">Chia sẻ đăng ký</string>
+    <string name="share_profile_warning">Bất kỳ ai quét hoặc chụp ảnh mã QR này đều có thể sử dụng gói đăng ký của bạn. Chỉ cho người bạn tin tưởng xem mã.</string>
+    <string name="share_profile_show">Hiện mã QR</string>
+    <string name="share_profile_qr">Mã QR đăng ký</string>
+    <string name="share_profile_unavailable">Không thể mở gói đăng ký đã lưu. Hãy kiểm tra hồ sơ rồi thử lại.</string>
+    <string name="share_profile_too_long">Liên kết đăng ký quá dài để tạo mã QR.</string>
+</resources>

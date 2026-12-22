@@ -1,0 +1,5 @@
+<resources>
+    <string name="wifi_precision">精确位置</string>
+    <string name="wifi_identity_hint">仅读取 SSID 或 BSSID 时需要。无法识别网络时保持接管。授权后请重新连接。</string>
+    <string name="wifi_location_off">请打开系统定位，以识别 Wi-Fi 网络。</string>
+</resources>

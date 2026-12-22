@@ -1,0 +1,35 @@
+<resources>
+    <string name="inspect_tools">Диагностика</string>
+    <string name="inspect_uptime">Время работы</string>
+    <string name="inspect_connections">Соединения</string>
+    <string name="inspect_providers">Поставщики</string>
+    <string name="inspect_proxies">Прокси</string>
+    <string name="inspect_rules">Правила</string>
+    <string name="inspect_logs">Журнал работы</string>
+    <string name="inspect_search">Поиск</string>
+    <string name="inspect_clear">Очистить поиск</string>
+    <string name="inspect_failed">Ошибка операции</string>
+    <string name="inspect_refresh">Обновить</string>
+    <string name="inspect_empty">Нет результатов</string>
+    <string name="inspect_prev">Предыдущая страница</string>
+    <string name="inspect_next">Следующая страница</string>
+    <string name="inspect_close">Закрыть соединение</string>
+    <string name="inspect_close_all">Закрыть все</string>
+    <string name="inspect_confirm_close">Закрыть все соединения, включая скрытые фильтром?</string>
+    <string name="inspect_hits">Совпадения</string>
+    <string name="inspect_original">Исходный</string>
+    <string name="inspect_name">Имя</string>
+    <string name="inspect_delay">Задержка</string>
+    <string name="inspect_readonly">Только чтение</string>
+    <string name="inspect_test">Измерить задержку узла «%1$s»</string>
+    <string name="inspect_test_all">Проверить список</string>
+    <string name="inspect_unreachable">Ошибка</string>
+    <string name="inspect_update">Обновить поставщика</string>
+    <string name="inspect_update_all">Обновить список</string>
+    <string name="inspect_all">Все</string>
+    <string name="inspect_redacted">Данные скрыты</string>
+    <string name="inspect_pause">Пауза</string>
+    <string name="inspect_resume">Продолжить</string>
+    <string name="inspect_export">Экспорт</string>
+    <string name="inspect_saved">Журнал сохранён</string>
+</resources>

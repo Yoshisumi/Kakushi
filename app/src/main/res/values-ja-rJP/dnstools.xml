@@ -1,0 +1,18 @@
+<resources>
+    <string name="dns_query_failed">DNS 照会に失敗しました</string>
+    <string name="nav_dns_tools">DNS ツール</string>
+    <string name="dns_name">ドメイン名</string>
+    <string name="dns_invalid">プロトコルとパスを除いたドメイン名を入力してください。</string>
+    <string name="dns_query">照会</string>
+    <string name="dns_disabled">DNS 照会は無効です</string>
+    <string name="dns_large">DNS 応答が大きすぎて表示できません</string>
+    <string name="dns_answers">回答レコード</string>
+    <string name="dns_authority">権威レコード</string>
+    <string name="dns_additional">追加レコード</string>
+    <string name="dns_cache">キャッシュ</string>
+    <string name="dns_clear">DNS キャッシュを消去</string>
+    <string name="dns_flush">Fake IP プールを消去</string>
+    <string name="dns_clear_warning">コアがキャッシュした DNS レコードを消去します。次回の名前解決に時間がかかることがあります。</string>
+    <string name="dns_flush_warning">すべての Fake IP の割り当てを消去します。これらのアドレスを使うアプリは再接続が必要になる場合があります。</string>
+    <string name="dns_cleared">消去リクエストを受け付けました</string>
+</resources>

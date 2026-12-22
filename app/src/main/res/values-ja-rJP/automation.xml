@@ -1,0 +1,20 @@
+<resources>
+    <string name="automation">自動化</string>
+    <string name="automation_boot">端末起動時に開始</string>
+    <string name="automation_boot_summary">ロック解除後にプロキシを開始します。アプリの更新後は接続を復元します。</string>
+    <string name="automation_restore">再起動前に実行中だった場合のみ開始</string>
+    <string name="automation_blocked">自動起動に失敗しました。Kakushi で一度手動で開始し、権限を確認してください。</string>
+    <string name="automation_tile">クイック設定</string>
+    <string name="automation_add_tile">Kakushi タイルを追加</string>
+    <string name="automation_manual">クイック設定を編集して Kakushi を追加してください。</string>
+    <string name="automation_intents">自動化（Activity Intent）</string>
+    <string name="automation_external">外部からの操作を許可</string>
+    <string name="automation_warning">すべてのアプリが確認なしでプロキシを開始、停止できるようになります。</string>
+    <string name="automation_allow">許可</string>
+    <string name="automation_no_profile">先に Kakushi でプロファイルをインポートしてください。</string>
+    <string name="automation_permission">Kakushi でプロキシを開始してシステムの許可を与えてください。</string>
+    <string name="automation_invalid">無効なリンクです。HTTPS のプロファイル URL を使用してください。</string>
+    <string name="automation_confirm">https://%1$s からプロファイルをダウンロードしてインポートしますか？\n\n信頼できる提供元のプロファイルのみ使用してください。</string>
+    <string name="automation_disconnect">プロキシを切断してからインポートしてください。</string>
+    <string name="automation_imported">プロファイルをインポートしました。</string>
+</resources>

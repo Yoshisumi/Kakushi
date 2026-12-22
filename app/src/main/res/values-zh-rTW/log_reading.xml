@@ -1,0 +1,8 @@
+<resources>
+    <string name="log_manual">手動暫停</string>
+    <string name="log_auto">自動暫停</string>
+    <string name="log_latest">回到最新</string>
+    <string name="log_copy">複製這筆已隱藏敏感資訊的記錄</string>
+    <string name="log_copied">已複製記錄，敏感資訊已隱藏</string>
+    <string name="log_copy_failed">無法複製記錄</string>
+</resources>

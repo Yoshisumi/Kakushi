@@ -1,0 +1,16 @@
+<resources>
+    <string name="tv_debug_on">Отладка пульта включена · Громкость +: главная · Громкость −: назад</string>
+    <string name="tv_debug_off">Отладка пульта выключена</string>
+    <string name="tv_interface">Интерфейс</string>
+    <string name="tv_auto">Автоматически</string>
+    <string name="tv_phone">Телефон</string>
+    <string name="tv_television">Телевизор</string>
+    <string name="tv_general">Общие</string>
+    <string name="tv_permissions">Разрешения приложения</string>
+    <string name="tv_empty">Нет доступных элементов</string>
+    <string name="tv_setup">Подключите телефон, чтобы добавить профиль на телевизор.</string>
+    <string name="tv_scope">Новые сопряжённые устройства получат полный доступ к Kakushi на телевизоре, включая профили, настройки и подключения. Системные разрешения нужно подтвердить на телевизоре.</string>
+    <string name="tv_phone_warning">Для некоторых действий в интерфейсе телефона нужен сенсорный экран или мышь. Переключиться на интерфейс телефона?</string>
+    <string name="tv_scan">Отсканируйте код в Kakushi на телефоне в течение 5 минут. Перед подтверждением сверьте отпечаток устройства.</string>
+    <string name="tv_more">Нажмите «Вниз», чтобы прочитать дальше</string>
+</resources>

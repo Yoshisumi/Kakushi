@@ -1,0 +1,3 @@
+<resources>
+    <string name="import_live">連線期間只會新增設定檔，保留目前使用的設定檔。</string>
+</resources>

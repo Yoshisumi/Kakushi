@@ -1,0 +1,26 @@
+<resources>
+    <string name="nav_backup">備份與還原</string>
+    <string name="backup_local">本機檔案</string>
+    <string name="backup_save">儲存備份</string>
+    <string name="backup_open">從檔案還原</string>
+    <string name="backup_put">上傳備份</string>
+    <string name="backup_get">下載並還原</string>
+    <string name="backup_contents">備份內容</string>
+    <string name="backup_all">所有設定檔</string>
+    <string name="backup_files">包含設定檔資源</string>
+    <string name="backup_warning">設定檔包含附加規則。組合設定檔僅儲存靜態快照，不保留組合來源。檔案可能包含密碼、金鑰與網址。備份不含訂閱設定、WebDAV 憑證與舊版 AGE 身分金鑰。最多 128 個設定檔、512 個檔案，共 18 MiB。</string>
+    <string name="backup_count">已選取 %1$d 個設定檔</string>
+    <string name="backup_merge">請只還原可信任的備份。設定檔將新增為未啟用的本機副本，組合設定檔為靜態快照。使用前請檢查檔案及附加規則。外觀僅補上未設定的項目。</string>
+    <string name="backup_dav">請輸入完整的 HTTPS 檔案網址，上傳時請用新檔名。WebDAV 密碼與備份密碼須不同。系統不會儲存登入資訊。</string>
+    <string name="backup_user">WebDAV 使用者名稱</string>
+    <string name="backup_secret">WebDAV 密碼</string>
+    <string name="backup_hint">請輸入 12–256 個字元。備份密碼遺失後無法復原。</string>
+    <string name="backup_key">備份密碼</string>
+    <string name="backup_repeat">再次輸入備份密碼</string>
+    <string name="backup_saved">已儲存備份，包含 %1$d 個設定檔</string>
+    <string name="backup_merged">還原完成，新增 %1$d 個設定檔</string>
+    <string name="backup_error">請檢查密碼、檔案、大小及可用儲存空間。</string>
+    <string name="backup_dav_error">請檢查 HTTPS 檔案網址、權限、密碼及備份內容。上傳時請用新檔名。</string>
+    <string name="backup_path_error">資源相對路徑最多 7 層資料夾，含檔名最多 512 個字元。請避開冒號和保留名稱。</string>
+    <string name="backup_selection_expired">備份選取項目已失效，請重新選取備份內容。</string>
+</resources>

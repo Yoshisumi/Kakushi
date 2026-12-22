@@ -1,0 +1,5 @@
+<resources>
+    <string name="geo_cached">Concord の自動キャッシュ</string>
+    <string name="geo_manual">手動でインポート</string>
+    <string name="geo_no_manual">手動でインポートしたファイルはありません</string>
+</resources>

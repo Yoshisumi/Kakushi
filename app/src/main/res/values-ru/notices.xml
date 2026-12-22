@@ -1,0 +1,9 @@
+<resources>
+    <string name="notices_title">Лицензии открытого ПО и благодарности</string>
+    <string name="notices_sources">Исходные проекты и история изменений</string>
+    <string name="notices_license">Стандартная общественная лицензия GNU версии 3</string>
+    <string name="notices_concord">Уведомления о сторонних компонентах Concord</string>
+    <string name="notices_dependencies">Лицензии зависимостей</string>
+    <string name="notices_close">Закрыть</string>
+    <string name="notices_error">Не удалось прочитать документ.</string>
+</resources>

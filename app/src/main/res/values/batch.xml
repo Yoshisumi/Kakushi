@@ -1,0 +1,18 @@
+<resources>
+    <string name="batch_import">Import</string>
+    <string name="batch_link">HTTPS or node link</string>
+    <string name="batch_paste">Paste batch</string>
+    <string name="batch_clear">Clear batch</string>
+    <string name="batch_tip">Paste HTTPS subscriptions or node links, one per line. Node links merge into one local profile.</string>
+    <string name="batch_limit">Limit: 131,072 characters, 32 subscriptions or 2,048 nodes.</string>
+    <string name="batch_invalid">Check line %1$d. Keep subscriptions and nodes in separate batches.</string>
+    <string name="batch_qr_mixed">Import subscriptions, node links and Base64 text in separate batches.</string>
+    <string name="import_busy">Another task is in progress. Try importing again when it finishes.</string>
+    <string name="batch_local">Local nodes</string>
+    <string name="batch_merge">Links to merge into one profile: %1$d</string>
+    <string name="batch_base64">Decode Base64 nodes into one local profile</string>
+    <string name="batch_result">Imported: %1$d · Already saved: %2$d</string>
+    <string name="batch_failed">Failed lines: %1$s</string>
+    <string name="batch_agent">All subscription downloads and updates. Leave blank for the default.</string>
+    <string name="batch_agent_invalid">Up to 256 printable ASCII characters. No links.</string>
+</resources>

@@ -1,0 +1,10 @@
+<resources>
+    <plurals name="subscription_days">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <string name="subscription_under_day">Less than a day left</string>
+    <string name="subscription_expired">Expired</string>
+    <string name="subscription_deadline">%1$s · Expiry: %2$s</string>
+    <string name="subscription_over_quota">Over quota</string>
+</resources>

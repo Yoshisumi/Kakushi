@@ -1,0 +1,12 @@
+<resources>
+    <string name="node_columns">節點欄數</string>
+    <string name="node_columns_1">1 欄</string>
+    <string name="node_columns_2">2 欄</string>
+    <string name="node_columns_3">3 欄</string>
+    <string name="node_columns_1_label">目前 1 欄，切換至 2 欄</string>
+    <string name="node_columns_2_label">目前 2 欄，切換至 3 欄</string>
+    <string name="node_columns_3_label">目前 3 欄，切換至 1 欄</string>
+    <string name="node_hide_failed">隱藏測速失敗的節點</string>
+    <string name="node_show_failed">顯示測速失敗的節點</string>
+    <string name="node_locate">定位目前節點</string>
+</resources>

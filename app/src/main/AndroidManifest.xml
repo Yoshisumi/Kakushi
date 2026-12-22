@@ -1,0 +1,170 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Per-app routing and shared-UID warnings need packages with no launcher
+         or other public intent filters, including when managing a paired TV. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+
+    <!-- Older platforms ignore dataExtractionRules (31), localeConfig and
+         enableOnBackInvokedCallback (33); all three have legacy paths. -->
+    <application
+        android:name=".KakushiApp"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:banner="@drawable/banner"
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="Kakushi"
+        android:localeConfig="@xml/locales_config"
+        android:theme="@style/Kakushi"
+        tools:ignore="UnusedAttribute">
+        <activity android:name=".QrCaptureActivity" android:exported="false" />
+        <!-- Keep the real target enabled for notifications, the system's
+             configure intent and Android TV, regardless of the phone icon. -->
+        <activity android:name=".HomeActivity" android:exported="true" android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- The default alias preserves the launcher component name from 0.2. -->
+        <activity-alias android:name=".MainActivity" android:targetActivity=".HomeActivity"
+            android:exported="true" android:enabled="true"
+            android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher">
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".DynamicLauncher" android:targetActivity=".HomeActivity"
+            android:exported="true" android:enabled="false"
+            android:icon="@mipmap/ic_launcher_dynamic" android:roundIcon="@mipmap/ic_launcher_dynamic">
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity android:name=".SettingsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".DeviceControlActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".RemoteManagementActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".PairingActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".PairLinkActivity" android:exported="true" android:windowSoftInputMode="adjustResize"
+            android:excludeFromRecents="true" android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="kakushi" android:host="pair" android:path="/" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".GroupActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ProfilesActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ComposeProfileActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".BackupActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".UsageActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".SessionUsageActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ProfileEffectsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".DnsToolsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".NetworkActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".OverrideActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".AutomationActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".WifiPolicyActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ToolsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ResourcesActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".AccessActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".AutomationVpnActivity" android:exported="false" android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- Android adds CLEAR_TASK to static shortcuts. Isolate them from
+             the user's open editor, and never export this command receiver. -->
+        <activity android:name=".LauncherActionActivity" android:exported="false"
+            android:excludeFromRecents="true" android:taskAffinity="" android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity android:name=".AutomationControlActivity" android:exported="true"
+            android:enabled="false" android:excludeFromRecents="true" android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="app.yoshisumi.kakushi.action.START_CLASH" />
+                <action android:name="app.yoshisumi.kakushi.action.STOP_CLASH" />
+                <action android:name="app.yoshisumi.kakushi.action.TOGGLE_CLASH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".AutomationImportActivity" android:exported="true"
+            android:excludeFromRecents="true" android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="clash" />
+                <data android:scheme="clashmeta" />
+                <data android:host="install-config" />
+            </intent-filter>
+        </activity>
+        <receiver android:name=".NotificationStopReceiver" android:exported="false" />
+        <receiver android:name=".AutomationBootReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <service android:name=".AutomationTileService" android:exported="true"
+            android:icon="@drawable/mark" android:label="Kakushi"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+            <meta-data android:name="android.service.quicksettings.TILE_CATEGORY"
+                android:value="android.service.quicksettings.CATEGORY_CONNECTIVITY" />
+        </service>
+        <service android:name=".ProfileUpdateJob" android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+        <service android:name=".GeoUpdateJob" android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+        <service android:name=".DeviceService" android:foregroundServiceType="specialUse" android:exported="false">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-enabled mutual TLS control of the local proxy from paired Kakushi devices" />
+        </service>
+        <service
+            android:name=".ProxyService"
+            android:process=":concord"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:exported="false"
+            android:foregroundServiceType="specialUse|location">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-initiated local proxy, TUN or transparent routing through Concord" />
+            <meta-data android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON" android:value="false" />
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

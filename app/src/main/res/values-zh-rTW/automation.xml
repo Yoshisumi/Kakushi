@@ -1,0 +1,20 @@
+<resources>
+    <string name="automation">自動化</string>
+    <string name="automation_boot">開機時啟動</string>
+    <string name="automation_boot_summary">開機解鎖後啟動 Proxy。應用程式更新後恢復原有連線。</string>
+    <string name="automation_restore">僅在重新開機前 Proxy 仍在執行時自動啟動</string>
+    <string name="automation_blocked">自動啟動失敗，請在 Kakushi 中手動啟動一次以檢查授權。</string>
+    <string name="automation_tile">快速設定</string>
+    <string name="automation_add_tile">新增 Kakushi 圖塊</string>
+    <string name="automation_manual">請編輯快速設定面板，加入 Kakushi。</string>
+    <string name="automation_intents">自動化指令（Activity Intent）</string>
+    <string name="automation_external">允許外部控制</string>
+    <string name="automation_warning">開啟後，任何應用程式都能直接啟動或停止 Proxy，無須再次確認。</string>
+    <string name="automation_allow">允許</string>
+    <string name="automation_no_profile">請先在 Kakushi 中匯入設定檔。</string>
+    <string name="automation_permission">請在 Kakushi 中啟動 Proxy，完成系統授權。</string>
+    <string name="automation_invalid">匯入連結無效，請使用 HTTPS 設定檔網址。</string>
+    <string name="automation_confirm">從 https://%1$s 下載並匯入設定檔？\n\n請只匯入來自可信來源的設定檔。</string>
+    <string name="automation_disconnect">請先中斷 Proxy 連線，再匯入設定檔。</string>
+    <string name="automation_imported">已匯入設定檔。</string>
+</resources>

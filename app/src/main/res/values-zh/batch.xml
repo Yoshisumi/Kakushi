@@ -1,0 +1,18 @@
+<resources>
+    <string name="batch_import">导入</string>
+    <string name="batch_link">HTTPS 订阅或节点链接</string>
+    <string name="batch_paste">批量粘贴</string>
+    <string name="batch_clear">清空批次</string>
+    <string name="batch_tip">批量粘贴 HTTPS 订阅或节点链接，每行一条。节点会合并为一个本地配置。</string>
+    <string name="batch_limit">最多 131072 个字符、32 个订阅或 2048 个节点。</string>
+    <string name="batch_invalid">请检查第 %1$d 行。订阅与节点请分批导入。</string>
+    <string name="batch_qr_mixed">订阅、节点链接和 Base64 文本请分别导入。</string>
+    <string name="import_busy">请等当前操作完成后重新导入。</string>
+    <string name="batch_local">本地节点</string>
+    <string name="batch_merge">将 %1$d 条节点链接合并为一个配置</string>
+    <string name="batch_base64">将 Base64 节点解码为一个本地配置</string>
+    <string name="batch_result">已导入 %1$d 个，跳过已有订阅 %2$d 个</string>
+    <string name="batch_failed">导入失败的行：%1$s</string>
+    <string name="batch_agent">用于所有订阅下载和更新，留空恢复默认值。</string>
+    <string name="batch_agent_invalid">最多 256 个可打印 ASCII 字符，请勿填写链接。</string>
+</resources>

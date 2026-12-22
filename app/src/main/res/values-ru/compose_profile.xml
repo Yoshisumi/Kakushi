@@ -1,0 +1,30 @@
+<resources>
+    <string name="discard_changes">Отменить несохранённые изменения?</string>
+    <string name="compose_profile">Составной профиль</string>
+    <string name="cp_sources">Источники узлов</string>
+    <string name="cp_hint">Выберите до 16 профилей. При каждом подключении загружаются актуальные встроенные узлы. Сохранённый YAML содержит данные доступа к узлам.</string>
+    <string name="cp_empty">Сначала импортируйте подписку или локальный YAML.</string>
+    <string name="cp_refresh">Перечитать узлы</string>
+    <string name="cp_all">Все узлы (%1$d), включая будущие</string>
+    <string name="cp_pinned">Выбрано узлов: %1$d</string>
+    <string name="cp_add_group">Добавить группу ручного выбора</string>
+    <string name="cp_search">Поиск узлов</string>
+    <string name="cp_select_matches">Выбрать все результаты (%1$d/%2$d)</string>
+    <string name="cp_deselect_matches">Снять выбор с результатов (%1$d/%2$d)</string>
+    <string name="cp_clear">Снять всё выделение (%1$d)</string>
+    <string name="cp_rules">Правила маршрутизации</string>
+    <string name="cp_add_rule">Добавить правило</string>
+    <string name="cp_match">Остальной трафик</string>
+    <string name="cp_up">Переместить выше</string>
+    <string name="cp_down">Переместить ниже</string>
+    <string name="cp_save">Сохранить и выбрать</string>
+    <string name="cp_error">Проверьте источники, имена узлов и правила. Нужен незашифрованный YAML со встроенными узлами (всего до 4096 узлов и 32 МиБ).</string>
+    <string name="cp_invalid_plan">Не удалось открыть составной профиль: неверные настройки.</string>
+    <string name="cp_missing_source">Источник недоступен. Снимите выбор или обновите список.</string>
+    <string name="cp_missing_pin">Снимите выделение отсутствующих узлов, отмеченных красным, или восстановите источник.</string>
+    <string name="cp_invalid_name">Введите имя без ссылок, вопросительных знаков и управляющих символов.</string>
+    <string name="cp_invalid_group">Укажите уникальное имя группы до 256 байт. Запрещены зарезервированные имена, [ в начале и символы , ? @.</string>
+    <string name="cp_invalid_rule">До 256 байт без пробелов, путей, ссылок и символов , ? @ ( ).</string>
+    <string name="cp_invalid_cidr">Проверьте тип адреса и длину префикса, например 192.0.2.0/24 или 2001:db8::/32.</string>
+    <string name="cp_size">Размер настроек превышает 256 КиБ. Сократите число закреплённых узлов или правил.</string>
+</resources>

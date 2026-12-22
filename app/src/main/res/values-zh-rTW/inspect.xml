@@ -1,0 +1,35 @@
+<resources>
+    <string name="inspect_tools">執行工具</string>
+    <string name="inspect_uptime">執行時間</string>
+    <string name="inspect_connections">連線</string>
+    <string name="inspect_providers">提供者</string>
+    <string name="inspect_proxies">Proxy</string>
+    <string name="inspect_rules">規則</string>
+    <string name="inspect_logs">執行記錄</string>
+    <string name="inspect_search">搜尋</string>
+    <string name="inspect_clear">清除搜尋</string>
+    <string name="inspect_failed">操作失敗</string>
+    <string name="inspect_refresh">重新整理</string>
+    <string name="inspect_empty">沒有結果</string>
+    <string name="inspect_prev">上一頁</string>
+    <string name="inspect_next">下一頁</string>
+    <string name="inspect_close">關閉連線</string>
+    <string name="inspect_close_all">全部關閉</string>
+    <string name="inspect_confirm_close">要關閉所有連線嗎？這也會關閉篩選後隱藏的連線。</string>
+    <string name="inspect_hits">命中</string>
+    <string name="inspect_original">原始順序</string>
+    <string name="inspect_name">名稱</string>
+    <string name="inspect_delay">延遲</string>
+    <string name="inspect_readonly">唯讀</string>
+    <string name="inspect_test">測試節點 %1$s 的延遲</string>
+    <string name="inspect_test_all">一鍵測速</string>
+    <string name="inspect_unreachable">失敗</string>
+    <string name="inspect_update">更新提供者</string>
+    <string name="inspect_update_all">更新目前清單</string>
+    <string name="inspect_all">全部</string>
+    <string name="inspect_redacted">已隱藏敏感資訊</string>
+    <string name="inspect_pause">暫停</string>
+    <string name="inspect_resume">繼續</string>
+    <string name="inspect_export">匯出</string>
+    <string name="inspect_saved">已匯出記錄</string>
+</resources>

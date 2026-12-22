@@ -1,0 +1,11 @@
+<resources>
+    <string name="session_usage">今回の接続の通信量ランキング</string>
+    <string name="session_usage_record">今回の通信量を集計</string>
+    <string name="session_usage_notice">アプリ、ドメイン、送信先ノードから閲覧履歴が推測されることがあります。手動で有効にすると集計を開始し、結果はメモリ内にのみ保存されます。集計の停止時または切断時にすべて消去されます。</string>
+    <string name="session_usage_app">アプリ</string>
+    <string name="session_usage_domain">ドメイン</string>
+    <string name="session_usage_node">送信先ノード</string>
+    <string name="session_usage_unknown">不明</string>
+    <string name="session_usage_confirm">集計を停止し、今回の接続の通信量ランキングをすべて消去しますか？</string>
+    <string name="session_usage_stop">停止して消去</string>
+</resources>

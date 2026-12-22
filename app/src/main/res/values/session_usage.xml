@@ -1,0 +1,11 @@
+<resources>
+    <string name="session_usage">Session traffic ranking</string>
+    <string name="session_usage_record">Record session traffic</string>
+    <string name="session_usage_notice">App names, domains and outbound nodes can reveal browsing activity. Recording starts when you turn it on and continues in memory until you stop it or disconnect. Both actions clear the ranking.</string>
+    <string name="session_usage_app">App</string>
+    <string name="session_usage_domain">Domain</string>
+    <string name="session_usage_node">Outbound node</string>
+    <string name="session_usage_unknown">Unknown</string>
+    <string name="session_usage_confirm">Stop recording and clear all traffic rankings for this session?</string>
+    <string name="session_usage_stop">Stop and clear</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="connection_details">Сведения о подключении</string>
+    <string name="connection_target">Адрес назначения</string>
+    <string name="connection_process">Процесс</string>
+    <string name="connection_protocol">Протокол</string>
+    <string name="connection_rule">Сработавшее правило</string>
+    <string name="connection_chain">Цепочка прокси</string>
+    <string name="connection_start">Время начала</string>
+    <string name="connection_rate">Скорость передачи</string>
+    <string name="connection_total">Общий трафик</string>
+    <string name="connection_search">Найти подключения по значению поля «%1$s»</string>
+</resources>

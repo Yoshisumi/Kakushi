@@ -1,0 +1,20 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="131dp" android:height="28dp"
+    android:viewportWidth="262" android:viewportHeight="56">
+    <!-- The same split K as the launcher, with a custom single-storey lowercase. -->
+    <group android:translateX="-28" android:translateY="-26">
+        <path android:fillColor="#FFFFFFFF" android:pathData="@string/launcher_silhouette"/>
+    </group>
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M69,15 C80,15 88,22 88,34 V51 H78 V47 C75,51 71,52 66,52 C56,52 49,44 49,34 C49,23 57,15 69,15 Z M69,24 C63,24 60,28 60,34 C60,39 63,43 69,43 C74,43 78,39 78,34 C78,28 74,24 69,24 Z"/>
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M94,51 V9 Q94,7 96,6 L102,2 Q105,0 105,3 V29 L116,18 Q118,16 121,16 H131 L115,32 L132,51 H121 Q118,51 116,48 L108,39 L105,42 V51 Z"/>
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M132,16 H143 V36 Q143,43 149,43 Q156,43 156,35 V16 H167 V51 H157 V47 Q153,52 146,52 Q132,52 132,37 Z"/>
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M171,46 L177,39 Q182,44 188,44 Q193,44 193,41 C193,36 172,40 172,26 Q172,15 187,15 Q196,15 202,20 L196,27 Q192,23 186,23 Q182,23 182,26 C182,31 203,27 203,41 Q203,52 188,52 Q177,52 171,46 Z"/>
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M207,51 V9 Q207,7 209,6 L215,2 Q218,0 218,3 V20 Q222,15 229,15 Q243,15 243,30 V51 H232 V31 Q232,24 226,24 Q218,24 218,32 V51 Z"/>
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M249,16 H260 V51 H249 Z M248,7 C248,-1 261,-1 261,7 C261,15 248,15 248,7 Z"/>
+</vector>

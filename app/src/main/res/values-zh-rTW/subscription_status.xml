@@ -1,0 +1,9 @@
+<resources>
+    <plurals name="subscription_days">
+        <item quantity="other">剩餘 %1$d 天</item>
+    </plurals>
+    <string name="subscription_under_day">剩餘不足一天</string>
+    <string name="subscription_expired">已到期</string>
+    <string name="subscription_deadline">%1$s · %2$s 到期</string>
+    <string name="subscription_over_quota">已超額</string>
+</resources>

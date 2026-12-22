@@ -1,0 +1,15 @@
+<resources>
+    <string name="rs_phone_only">Các cài đặt này chỉ áp dụng cho giao diện điện thoại. Giao diện TV luôn dùng giao diện tối.</string>
+    <string name="rs_geo_source">Từ hồ sơ đang dùng trên điện thoại này</string>
+    <string name="rs_geo_target">Hồ sơ đích: %1$s</string>
+    <string name="rs_mtu">MTU</string>
+    <string name="rs_category">Chọn nhóm cài đặt</string>
+    <string name="rs_restart">Hãy khởi động lại kết nối trên thiết bị đã ghép đôi để áp dụng thay đổi.</string>
+    <string name="rs_replace">Các mục hiện có đã được ẩn. Khi lưu, toàn bộ danh sách sẽ được thay thế.</string>
+    <string name="rs_clear">Nếu để trống rồi lưu, danh sách sẽ bị xóa.</string>
+    <string name="rs_wifi">Mỗi dòng một mục. Khoảng trắng trong tên Wi-Fi được giữ nguyên.</string>
+    <string name="rs_add">Thêm ứng dụng này và tất cả ứng dụng có cùng UID?</string>
+    <string name="rs_remove">Bỏ ứng dụng này và tất cả ứng dụng có cùng UID khỏi danh sách?</string>
+    <string name="rs_geo">Cài cơ sở dữ liệu đã chọn vào hồ sơ đang dùng? Cơ sở dữ liệu cùng loại hiện có sẽ bị thay thế.</string>
+    <string name="rs_hidden">Chính sách DNS hiện tại đã tắt các tùy chọn này.</string>
+</resources>

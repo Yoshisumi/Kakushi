@@ -1,0 +1,5 @@
+<resources>
+    <string name="home_widgets">Home cards</string>
+    <string name="home_widget_rss">Service memory (RSS)</string>
+    <string name="home_widget_today">Recorded today</string>
+</resources>

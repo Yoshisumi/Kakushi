@@ -1,0 +1,20 @@
+<resources>
+    <string name="automation">自动化</string>
+    <string name="automation_boot">开机启动</string>
+    <string name="automation_boot_summary">开机解锁后启动代理。应用更新后恢复原有连接。</string>
+    <string name="automation_restore">仅在重启前代理运行时启动</string>
+    <string name="automation_blocked">自动启动失败，请在 Kakushi 中手动启动一次以检查授权。</string>
+    <string name="automation_tile">快捷设置</string>
+    <string name="automation_add_tile">添加 Kakushi 磁贴</string>
+    <string name="automation_manual">请编辑快捷设置面板，添加 Kakushi。</string>
+    <string name="automation_intents">自动化指令（Activity Intent）</string>
+    <string name="automation_external">允许外部控制</string>
+    <string name="automation_warning">开启后，任何应用都能直接启动或断开代理，无需再次确认。</string>
+    <string name="automation_allow">允许</string>
+    <string name="automation_no_profile">请先在 Kakushi 中导入配置。</string>
+    <string name="automation_permission">请在 Kakushi 中启动代理，完成系统授权。</string>
+    <string name="automation_invalid">导入链接无效，请使用 HTTPS 配置地址。</string>
+    <string name="automation_confirm">从 https://%1$s 下载并导入配置？\n\n请只导入来源可信的配置。</string>
+    <string name="automation_disconnect">请先断开代理再导入配置。</string>
+    <string name="automation_imported">已导入配置。</string>
+</resources>

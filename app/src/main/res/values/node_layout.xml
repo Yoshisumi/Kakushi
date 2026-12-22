@@ -1,0 +1,12 @@
+<resources>
+    <string name="node_columns">Node columns</string>
+    <string name="node_columns_1">1 column</string>
+    <string name="node_columns_2">2 columns</string>
+    <string name="node_columns_3">3 columns</string>
+    <string name="node_columns_1_label">1 column. Switch to 2 columns</string>
+    <string name="node_columns_2_label">2 columns. Switch to 3 columns</string>
+    <string name="node_columns_3_label">3 columns. Switch to 1 column</string>
+    <string name="node_hide_failed">Hide nodes that failed the latency test</string>
+    <string name="node_show_failed">Show nodes that failed the latency test</string>
+    <string name="node_locate">Scroll to current node</string>
+</resources>

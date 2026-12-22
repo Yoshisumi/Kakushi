@@ -1,0 +1,4 @@
+<resources>
+    <string name="qr_permission">请在应用设置中允许使用相机后再扫码。</string>
+    <string name="qr_torch">闪光灯</string>
+</resources>

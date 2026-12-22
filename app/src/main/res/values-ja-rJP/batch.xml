@@ -1,0 +1,18 @@
+<resources>
+    <string name="batch_import">インポート</string>
+    <string name="batch_link">HTTPS 購読またはノードのリンク</string>
+    <string name="batch_paste">一括貼り付け</string>
+    <string name="batch_clear">一括クリア</string>
+    <string name="batch_tip">HTTPS 購読またはノードのリンクを 1 行に 1 件ずつ貼り付けます。ノードは 1 つのローカルプロファイルにまとめます。</string>
+    <string name="batch_limit">上限は 131072 文字、購読 32 件またはノード 2048 件です。</string>
+    <string name="batch_invalid">%1$d 行目を確認してください。購読とノードは別々にインポートしてください。</string>
+    <string name="batch_qr_mixed">購読、ノードリンク、Base64 テキストはそれぞれ別々にインポートしてください。</string>
+    <string name="import_busy">処理が完了してから、もう一度インポートしてください。</string>
+    <string name="batch_local">ローカルノード</string>
+    <string name="batch_merge">%1$d 件のリンクを 1 つのプロファイルにまとめます</string>
+    <string name="batch_base64">Base64 のノードをデコードしてローカルプロファイルを作成</string>
+    <string name="batch_result">インポート済み %1$d 件・登録済みのためスキップ %2$d 件</string>
+    <string name="batch_failed">失敗した行：%1$s</string>
+    <string name="batch_agent">すべての購読のダウンロードと更新に使用します。空欄で既定値に戻ります。</string>
+    <string name="batch_agent_invalid">印字可能な ASCII 文字で 256 文字以内。リンクは入力できません。</string>
+</resources>

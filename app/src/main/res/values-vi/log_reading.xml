@@ -1,0 +1,8 @@
+<resources>
+    <string name="log_manual">Tạm dừng thủ công</string>
+    <string name="log_auto">Tự động tạm dừng</string>
+    <string name="log_latest">Về mục mới nhất</string>
+    <string name="log_copy">Sao chép dòng nhật ký đã ẩn dữ liệu nhạy cảm</string>
+    <string name="log_copied">Đã sao chép dòng nhật ký đã ẩn dữ liệu nhạy cảm</string>
+    <string name="log_copy_failed">Không thể sao chép dòng nhật ký</string>
+</resources>

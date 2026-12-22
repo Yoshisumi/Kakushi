@@ -1,0 +1,9 @@
+<resources>
+    <string name="access_allow">허용 목록</string>
+    <string name="access_deny">제외 목록</string>
+    <string name="access_counts">허용 %1$d · 제외 %2$d</string>
+    <string name="access_active">선택한 모드: %1$s</string>
+    <string name="access_offline">인터넷 권한이 없는 앱 표시</string>
+    <string name="access_suggest">검색 결과에서 앱 추천</string>
+    <string name="access_same">목록 변경 없음</string>
+</resources>

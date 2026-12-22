@@ -1,0 +1,3 @@
+<resources>
+    <string name="import_live">接続中にインポートしても、使用中のプロファイルは切り替わりません。</string>
+</resources>
