@@ -21,7 +21,8 @@
 | [`Kakushi-0.8.1-arm.apk`](https://github.com/Yoshisumi/Kakushi/releases/download/v0.8.1/Kakushi-0.8.1-arm.apk) | 大多数手机、平板、电视和电视盒子（ARM 32/64 位） | 112.91 MiB |
 | [`Kakushi-0.8.1-x86.apk`](https://github.com/Yoshisumi/Kakushi/releases/download/v0.8.1/Kakushi-0.8.1-x86.apk) | x86 设备及 x86、x86_64 模拟器镜像 | 140.74 MiB |
 | [`Kakushi-0.8.1.apk`](https://github.com/Yoshisumi/Kakushi/releases/download/v0.8.1/Kakushi-0.8.1.apk) | 通用版，包含以上四种 ABI | 250.79 MiB |
-| [`Kakushi-source-0.8.1.tar.gz`](https://github.com/Yoshisumi/Kakushi/releases/download/v0.8.1/Kakushi-source-0.8.1.tar.gz) | 对应源码，默认构建通用版。双架构打包见[构建指南](https://github.com/Yoshisumi/Kakushi/blob/v0.8.1/README.md#build-from-source) | 12.11 MiB |
+
+下载[对应版本的源码](https://github.com/Yoshisumi/Kakushi/archive/refs/tags/v0.8.1.zip)，解压后在项目根目录运行 `python3 tools/sources.py --fetch`，获取指定版本的 FlClash 和 Concord。详见[构建指南](https://github.com/Yoshisumi/Kakushi/blob/v0.8.1/README.md#build-from-source)。
 
 ## SHA-256
 
@@ -29,5 +30,4 @@
 cb2ea1895c576fa42d2ef00e6d98f72ed6c7c91d3369d663788ce8dacaff7605  Kakushi-0.8.1-arm.apk
 149f34f4028f746793cdf50d409146baf403914f71163b88a49c6d61295db815  Kakushi-0.8.1-x86.apk
 9b1a6c777fa6035dfa75ba51ad1e85d8192b74d30aa82a34bb02ebe079405e76  Kakushi-0.8.1.apk
-6fce6b50481cb184f819dd8fcae836c18a43a596c2c0cbc24472872bb10d3451  Kakushi-source-0.8.1.tar.gz
 ```
