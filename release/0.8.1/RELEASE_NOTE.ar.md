@@ -21,7 +21,7 @@
 | [`Kakushi-0.8.1-arm.apk`](https://github.com/Yoshisumi/Kakushi/releases/download/v0.8.1/Kakushi-0.8.1-arm.apk) | معظم الهواتف والأجهزة اللوحية وأجهزة التلفزيون وصناديق التلفزيون (ARM بعرض 32/64 بت) | 112.91 MiB |
 | [`Kakushi-0.8.1-x86.apk`](https://github.com/Yoshisumi/Kakushi/releases/download/v0.8.1/Kakushi-0.8.1-x86.apk) | أجهزة x86 وصور المحاكيات بمعماريتَي x86 وx86_64 | 140.74 MiB |
 | [`Kakushi-0.8.1.apk`](https://github.com/Yoshisumi/Kakushi/releases/download/v0.8.1/Kakushi-0.8.1.apk) | الحزمة الشاملة التي تضم واجهات ABI الأربع المذكورة أعلاه | 250.79 MiB |
-| [`Kakushi-0.8.1-source.tar.gz`](https://github.com/Yoshisumi/Kakushi/releases/download/v0.8.1/Kakushi-0.8.1-source.tar.gz) | الشفرة المصدرية المطابقة للإصدار. ينتج البناء افتراضيًا الحزمة الشاملة. لإنشاء حزمة تضم معماريتين، راجع [دليل البناء](https://github.com/Yoshisumi/Kakushi/blob/v0.8.1/README.ar.md#build-from-source) | 12.11 MiB |
+| [`Kakushi-source-0.8.1.tar.gz`](https://github.com/Yoshisumi/Kakushi/releases/download/v0.8.1/Kakushi-source-0.8.1.tar.gz) | الشفرة المصدرية المطابقة للإصدار. ينتج البناء افتراضيًا الحزمة الشاملة. لإنشاء حزمة تضم معماريتين، راجع [دليل البناء](https://github.com/Yoshisumi/Kakushi/blob/v0.8.1/README.ar.md#build-from-source) | 12.11 MiB |
 
 ## SHA-256
 
@@ -29,5 +29,5 @@
 cb2ea1895c576fa42d2ef00e6d98f72ed6c7c91d3369d663788ce8dacaff7605  Kakushi-0.8.1-arm.apk
 149f34f4028f746793cdf50d409146baf403914f71163b88a49c6d61295db815  Kakushi-0.8.1-x86.apk
 9b1a6c777fa6035dfa75ba51ad1e85d8192b74d30aa82a34bb02ebe079405e76  Kakushi-0.8.1.apk
-6fce6b50481cb184f819dd8fcae836c18a43a596c2c0cbc24472872bb10d3451  Kakushi-0.8.1-source.tar.gz
+6fce6b50481cb184f819dd8fcae836c18a43a596c2c0cbc24472872bb10d3451  Kakushi-source-0.8.1.tar.gz
 ```
