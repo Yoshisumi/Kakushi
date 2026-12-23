@@ -204,6 +204,12 @@ def prepare(src, jni, host=False):
     jni.mkdir()
     snapshot("FlClash/concord", src)
     snapshot("FlClash", jni)
+    # The proxy has its own idle timer, independent of tun.udp-timeout.
+    # Keep QUIC mappings as long as the default TUN and OpenWrt mappings.
+    patch(src / "crates/tunnel/src/runtime.rs",
+          "pub const DEFAULT_UDP_TIMEOUT: Duration = Duration::from_secs(60);",
+          "pub const DEFAULT_UDP_TIMEOUT: Duration = Duration::from_secs(300);",
+          "DEFAULT_UDP_TIMEOUT: Duration = Duration::from_secs(300);")
     # Each helper verifies its replacement sites against pinned Git.
     subprocess.run([sys.executable, HERE / "guards.py", src], check=True)
     subprocess.run([sys.executable, HERE / "platform-dns.py", src], check=True)

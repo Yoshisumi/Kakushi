@@ -1,8 +1,10 @@
-# Kakushi 0.8.1（27）：Concord 与 mihomo YAML 兼容范围
+# Kakushi 0.8.2（28）：Concord 与 mihomo YAML 兼容范围
 
 **代理服务只运行 Concord。** `ProxyService` 在独立进程 `:concord` 中启动引擎。导入 mihomo 格式的 YAML 后，应用会自动转换，保留来源文件。APK 不含 mihomo 内核，也没有切换或回退到其他内核的入口。
 
 Kakushi 使用 Kotlin、Jetpack Compose 和 Material 3。项目从 [FlClash 0.9.6（dc3f6201）](https://github.com/concord-net/FlClash/tree/dc3f620159197a3bfeb99f6d70185266d314de42) 取 Android JNI 桥，使用该版本锁定的 [Concord（1a5fa602）](https://github.com/concord-net/concord/tree/1a5fa60285bc2a864a5cd539c55a81f13b31eba0) Rust 引擎。构建目标为 Android 7.0 至 Android 17（最低 API 24，目标 API 37），单包覆盖 ARM 和 x86 的 32、64 位架构。界面含英语、日语、韩语、俄语、越南语、简体中文和正體中文。
+
+Android 版将代理层 UDP 映射的默认空闲超时从 60 秒延长至 300 秒，与 VPN Service 的 TUN 默认值一致。两层独立计时，`tun.udp-timeout` 不控制代理层。
 
 ## 从导入到连接
 

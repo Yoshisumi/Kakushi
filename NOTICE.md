@@ -1,4 +1,4 @@
-Kakushi 0.8.1 (27) · 2026-12-22
+Kakushi 0.8.2 (28) · 2026-12-24
 
 Android client and adaptations by 吉住あお (Yoshisumi Ao).
 Kakushi is free software under the GNU General Public License, version 3.
@@ -26,6 +26,9 @@ listener code for delegated transparent sockets, strict startup checks and
 dual-stack loopback listeners. The routing helper is part of Kakushi.
 The latter identifies code, data, designs and behavioral references used by
 Concord, including components adapted through other upstream projects.
+
+Kakushi 0.8.2 changes the default UDP idle timeout in the staged Concord
+proxy from 60 to 300 seconds to match the Android TUN default.
 
 ## Optional geographic databases
 

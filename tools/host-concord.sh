@@ -20,7 +20,7 @@ export CARGO_PROFILE_DEV_DEBUG=0
 python3 "$root/concord-build/stage.py" --host "$work"
 (
     cd "$work/concord"
-    cargo test --locked -p concord-dns -p concord-group -p concord-engine --lib kakushi_ --no-fail-fast
+    cargo test --locked -p concord-dns -p concord-group -p concord-engine -p concord-tunnel --lib kakushi_ --no-fail-fast
     cargo build --locked -p concord-android -p concord-desktop
 )
 cp "$CARGO_TARGET_DIR/debug/"{libconcord.so,concord} "$out/"

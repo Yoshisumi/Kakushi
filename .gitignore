@@ -11,6 +11,7 @@
 /release/*/*.apk.sha256
 /release/*/*-source.tar.gz
 /release/*/*-source.tar.gz.sha256
+/release/*/Kakushi-source-*.tar.gz
 /mihomo/
 /ClashMetaForAndroid/
 /FlClash/
