@@ -265,6 +265,13 @@ internal fun NetworkPage(state: Dashboard, mixedPort: Int, back: () -> Unit) {
                             edit { it.copy(allowBypass = !it.allowBypass) }
                         }
                     }
+                    VerticalOptions(s.useRoot) {
+                        SettingRow(Icons.Rounded.Call, stringResource(R.string.net_proxy_rcs_vowifi),
+                            stringResource(R.string.net_ike_warning),
+                            first = false, last = false, enabled = enabled && s.useRoot, checked = s.proxyRcsVoWifi) {
+                            edit { if (it.useRoot) it.copy(proxyRcsVoWifi = !it.proxyRcsVoWifi) else it }
+                        }
+                    }
                     SettingRow(Icons.Rounded.Place, "IPv6", first = false, last = !modern,
                         enabled = enabled, checked = s.ipv6) { edit { it.copy(ipv6 = !it.ipv6) } }
                     VerticalOptions(modern) {

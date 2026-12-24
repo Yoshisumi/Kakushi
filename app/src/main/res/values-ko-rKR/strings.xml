@@ -34,6 +34,7 @@
     <string name="nothing">Nothing 전용 기능</string>
     <string name="nothing_summary">Nothing Phone 전용 기능 사용</string>
     <string name="service">프록시 서비스</string>
+    <string name="proxy_settings">프록시 설정</string>
     <string name="notifications">알림</string>
     <string name="manage_notifications">시스템 설정에서 지속 알림 관리</string>
     <string name="no_settings">시스템 설정을 열 수 없습니다</string>

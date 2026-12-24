@@ -8,6 +8,8 @@
     <string name="net_hijack">DNS 劫持</string>
     <string name="net_hijack_summary">将 53 端口流量交给 Concord 解析</string>
     <string name="net_bypass">允许应用绕过隧道</string>
+    <string name="net_proxy_rcs_vowifi">代理 RCS 信息和 VoWiFi 通话的流量</string>
+    <string name="net_ike_warning">可能同时影响系统内置的 IKEv2 VPN 连接。</string>
     <string name="net_metered">按流量计费的网络</string>
     <string name="net_proxy">系统 HTTP 代理</string>
     <string name="net_port">需开启本地混合端口</string>

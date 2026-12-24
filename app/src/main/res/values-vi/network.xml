@@ -8,6 +8,8 @@
     <string name="net_hijack">Chuyển hướng DNS</string>
     <string name="net_hijack_summary">Chuyển lưu lượng cổng 53 cho Concord phân giải</string>
     <string name="net_bypass">Cho phép ứng dụng bỏ qua đường hầm</string>
+    <string name="net_proxy_rcs_vowifi">Chuyển lưu lượng tin nhắn RCS và cuộc gọi VoWiFi qua proxy</string>
+    <string name="net_ike_warning">Có thể ảnh hưởng đến cả kết nối VPN IKEv2 tích hợp của hệ thống.</string>
     <string name="net_metered">Kết nối tính phí theo lưu lượng</string>
     <string name="net_proxy">Proxy HTTP hệ thống</string>
     <string name="net_port">Cần bật cổng hỗn hợp cục bộ</string>

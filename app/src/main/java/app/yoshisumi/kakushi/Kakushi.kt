@@ -789,7 +789,7 @@ private fun AppearanceSettings(options: Appearance) {
 @Composable
 private fun ServiceSettings(state: Dashboard) {
     val context = LocalContext.current
-    Section(stringResource(R.string.service))
+    Section(stringResource(R.string.proxy_settings))
     SettingRow(ImageVector.vectorResource(R.drawable.network), stringResource(R.string.nav_network), last = false) {
         context.startActivity(Intent(context, NetworkActivity::class.java))
     }

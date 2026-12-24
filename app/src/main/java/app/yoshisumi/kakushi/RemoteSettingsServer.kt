@@ -139,6 +139,7 @@ internal fun NetworkSettings.remoteNetworkView(api: Int, mixedPort: () -> Int): 
     if (!captureMode.requiresRoot) put("route", routeSystemTraffic)
     put("lan", bypassLan)
     put("hijack", dnsHijacking)
+    if (useRoot) put("proxyRcsVoWifi", proxyRcsVoWifi)
     put("ipv6", ipv6)
     if (!captureMode.requiresRoot) {
         put("bypass", allowBypass)
@@ -228,6 +229,10 @@ private fun Context.writeDisk(
                 }
                 "lan" -> n.copy(bypassLan = v as Boolean)
                 "hijack" -> n.copy(dnsHijacking = v as Boolean)
+                "proxyRcsVoWifi" -> {
+                    rsRequire(n.useRoot, "local")
+                    n.copy(proxyRcsVoWifi = v as Boolean)
+                }
                 "ipv6" -> n.copy(ipv6 = v as Boolean)
                 "bypass" -> n.copy(allowBypass = v as Boolean)
                 "metered" -> n.copy(metered = v as Boolean)

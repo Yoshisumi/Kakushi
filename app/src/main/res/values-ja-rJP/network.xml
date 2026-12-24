@@ -8,6 +8,8 @@
     <string name="net_hijack">DNS をインターセプト</string>
     <string name="net_hijack_summary">ポート 53 の通信を Concord で名前解決</string>
     <string name="net_bypass">アプリによるトンネルの迂回を許可</string>
+    <string name="net_proxy_rcs_vowifi">RCS メッセージと VoWiFi 通話の通信をプロキシ経由にする</string>
+    <string name="net_ike_warning">システム標準の IKEv2 VPN 接続にも影響する場合があります。</string>
     <string name="net_metered">従量制ネットワーク</string>
     <string name="net_proxy">システム HTTP プロキシ</string>
     <string name="net_port">ローカルの混合ポートを有効にしてください</string>

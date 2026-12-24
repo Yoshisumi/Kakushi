@@ -34,6 +34,7 @@
     <string name="nothing">Tính năng Nothing</string>
     <string name="nothing_summary">Sử dụng các tính năng của Nothing Phone</string>
     <string name="service">Dịch vụ proxy</string>
+    <string name="proxy_settings">Cài đặt proxy</string>
     <string name="notifications">Thông báo</string>
     <string name="manage_notifications">Quản lý thông báo liên tục trong cài đặt hệ thống</string>
     <string name="no_settings">Không mở được cài đặt hệ thống</string>

@@ -7,6 +7,6 @@
     <string name="connection_chain">Proxy 鏈</string>
     <string name="connection_start">開始時間</string>
     <string name="connection_rate">傳輸速率</string>
-    <string name="connection_total">累計流量</string>
+    <string name="connection_total">累計數據量</string>
     <string name="connection_search">用此%1$s搜尋連線</string>
 </resources>

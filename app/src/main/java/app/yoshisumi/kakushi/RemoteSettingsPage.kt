@@ -421,6 +421,7 @@ internal fun RemoteSettingsPage(remote: RemoteDevice, back: () -> Unit) = key(re
             val summary = when {
                 f.key == "boot" -> stringResource(R.string.automation_boot_summary)
                 f.key == "route" && old == false -> stringResource(R.string.net_local_only)
+                f.key == "proxyRcsVoWifi" -> stringResource(R.string.net_ike_warning)
                 missingPort -> stringResource(R.string.net_port)
                 toggle -> null
                 else -> f.describe(old)

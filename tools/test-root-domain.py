@@ -100,7 +100,7 @@ def start_engine(channel, key, home):
     require(hmac.compare_digest(receive(), proof(1)), "IPC authentication failed")
     calls = [
         ("core.hello", {"protocol": {"min": 1, "max": 1},
-                        "client": {"name": "app.yoshisumi.kakushi", "version": "0.8.2"}}),
+                        "client": {"name": "app.yoshisumi.kakushi", "version": "0.8.3"}}),
         ("core.init", {"home": str(home)}),
         ("config.apply", {}),
         ("engine.start", {}),

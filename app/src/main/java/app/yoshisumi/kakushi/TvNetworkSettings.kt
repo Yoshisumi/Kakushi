@@ -198,6 +198,11 @@ private fun HomeActivity.TvRouting(nav: TvNavigation, s: NetworkSettings) {
             selected = s.allowBypass, available = enabled) {
             editRouting { if (it.useVpn) it.copy(allowBypass = !s.allowBypass) else it }
         }
+        if (s.useRoot) rows += TvItem("proxy-rcs-vowifi", getString(R.string.net_proxy_rcs_vowifi),
+            getString(R.string.net_ike_warning),
+            selected = s.proxyRcsVoWifi, available = enabled) {
+            editRouting { if (it.useRoot) it.copy(proxyRcsVoWifi = !s.proxyRcsVoWifi) else it }
+        }
         rows += TvItem("ipv6", getString(R.string.ov_ipv6), selected = s.ipv6, available = enabled) {
             editRouting { it.copy(ipv6 = !s.ipv6) }
         }

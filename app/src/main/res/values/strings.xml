@@ -34,6 +34,7 @@
     <string name="nothing">Nothing features</string>
     <string name="nothing_summary">Use Nothing Phone features</string>
     <string name="service">Proxy service</string>
+    <string name="proxy_settings">Proxy settings</string>
     <string name="notifications">Notifications</string>
     <string name="manage_notifications">Manage ongoing notifications in system settings</string>
     <string name="no_settings">System settings unavailable</string>

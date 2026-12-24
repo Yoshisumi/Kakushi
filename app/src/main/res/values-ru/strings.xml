@@ -34,6 +34,7 @@
     <string name="nothing">Функции Nothing</string>
     <string name="nothing_summary">Использовать функции Nothing Phone</string>
     <string name="service">Служба прокси</string>
+    <string name="proxy_settings">Настройки прокси</string>
     <string name="notifications">Уведомления</string>
     <string name="manage_notifications">Управление постоянным уведомлением в настройках системы</string>
     <string name="no_settings">Системные настройки недоступны</string>

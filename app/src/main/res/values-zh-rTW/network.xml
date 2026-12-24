@@ -1,13 +1,15 @@
 <resources>
     <string name="net_title">網路</string>
-    <string name="net_tun">接管系統流量</string>
+    <string name="net_tun">接管系統網路數據</string>
     <string name="net_local_only">僅使用本機連接埠，請至少啟用一個監聽連接埠</string>
     <string name="net_routing">路由</string>
     <string name="net_lan">略過區域網路</string>
     <string name="net_fake_ip_routes">Fake-IP 位址範圍與網路路由衝突，請縮小或更換位址範圍。</string>
     <string name="net_hijack">攔截 DNS</string>
-    <string name="net_hijack_summary">將連接埠 53 的流量交由 Concord 解析</string>
+    <string name="net_hijack_summary">將連接埠 53 的數據交由 Concord 解析</string>
     <string name="net_bypass">允許應用程式略過通道</string>
+    <string name="net_proxy_rcs_vowifi">對 RCS 和 VoWiFi 使用 Proxy 伺服器</string>
+    <string name="net_ike_warning">也可能影響系統內建的 IKEv2 VPN 連線。</string>
     <string name="net_metered">計量付費網路</string>
     <string name="net_proxy">系統 HTTP Proxy</string>
     <string name="net_port">須先啟用本機混合連接埠</string>

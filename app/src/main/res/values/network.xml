@@ -8,6 +8,8 @@
     <string name="net_hijack">Intercept DNS</string>
     <string name="net_hijack_summary">Send port 53 traffic to Concord for DNS resolution</string>
     <string name="net_bypass">Allow apps to bypass the tunnel</string>
+    <string name="net_proxy_rcs_vowifi">Proxy traffic for RCS messages and VoWiFi calls</string>
+    <string name="net_ike_warning">May also affect built-in IKEv2 VPN connections.</string>
     <string name="net_metered">Metered connection</string>
     <string name="net_proxy">System HTTP proxy</string>
     <string name="net_port">Requires a local mixed port</string>

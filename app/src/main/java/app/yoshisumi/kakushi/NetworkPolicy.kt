@@ -27,6 +27,7 @@ internal data class NetworkSettings(
     val showSystem: Boolean = false,
     val showOffline: Boolean = false,
     val captureMode: CaptureMode = CaptureMode.VPN,
+    val proxyRcsVoWifi: Boolean = false,
 ) {
     val useVpn get() = routeSystemTraffic && !captureMode.requiresRoot
     val useRoot get() = routeSystemTraffic && captureMode.requiresRoot
@@ -110,6 +111,7 @@ internal class NetworkFile(private val file: File) {
             sort = AccessSort.valueOf(field("sort")), reverse = flag("reverse"), showSystem = flag("system"),
             showOffline = p.getProperty("offline", "false").toBooleanStrict(),
             captureMode = CaptureMode.valueOf(p.getProperty("capture", CaptureMode.VPN.name)),
+            proxyRcsVoWifi = p.getProperty("proxyRcsVoWifi", "false").toBooleanStrict(),
         )
     }
 
@@ -117,6 +119,7 @@ internal class NetworkFile(private val file: File) {
         val properties = Properties().apply {
             setProperty("tun", s.routeSystemTraffic.toString())
             setProperty("capture", s.captureMode.name)
+            setProperty("proxyRcsVoWifi", s.proxyRcsVoWifi.toString())
             setProperty("lan", s.bypassLan.toString())
             setProperty("ipv6", s.ipv6.toString())
             setProperty("hijack", s.dnsHijacking.toString())

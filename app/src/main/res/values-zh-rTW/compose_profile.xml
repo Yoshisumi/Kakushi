@@ -14,7 +14,7 @@
     <string name="cp_clear">清除所有選取（%1$d）</string>
     <string name="cp_rules">分流規則</string>
     <string name="cp_add_rule">新增規則</string>
-    <string name="cp_match">未符合規則的流量</string>
+    <string name="cp_match">未符合規則的網路數據</string>
     <string name="cp_up">上移</string>
     <string name="cp_down">下移</string>
     <string name="cp_save">儲存並選用</string>

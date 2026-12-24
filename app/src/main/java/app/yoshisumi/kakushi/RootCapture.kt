@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.provider.Telephony
 import android.system.Os
 import java.io.*
 import java.net.BindException
@@ -120,6 +121,16 @@ internal class RootCapture(
     val pauseId get() = capture.pauseId
     private val failure get() = if (ebpf) "ebpf" else "tproxy"
 
+    // Resolve the current user's SMS role at each launch. Neither SMS access
+    // nor a vendor package list is required. Tablets may have no SMS role.
+    private fun smsUid(): Int {
+        if (!routing.proxyRcsVoWifi) return 0
+        return runCatching {
+            val name = Telephony.Sms.getDefaultSmsPackage(context) ?: return 0
+            context.packageManager.getPackageUid(name, 0)
+        }.getOrNull()?.takeIf { it >= 10000 && it != uid && it != 65534 } ?: 0
+    }
+
     // The sign-in UI is commonly a separate Mainline package with an
     // install-specific UID. Never trust an intent handler on its own.
     private fun portalUid(): Int = runCatching {
@@ -197,7 +208,8 @@ internal class RootCapture(
 
     fun configure(pools: List<String>) {
         routing.validateFakeIpRoutes(pools)
-        val plan = RoutePlan(uid, socket, ebpf, routing.ipv6, routing.bypassLan, port, dns, routing.mode, apps, pools)
+        val plan = RoutePlan(uid, socket, ebpf, routing.ipv6, routing.bypassLan, port, dns, routing.mode, apps, pools,
+            routing.proxyRcsVoWifi, smsUid())
         exchange { plan.write(output) }
     }
 

@@ -148,34 +148,38 @@ class RootRoutesTest {
         }
     }
 
-    @Test fun systemAndAppPacketsFollowDifferentPathsBeforeSocketClassification() {
+    // Replay OUTPUT decisions for a non-loopback route. test-route-host.py
+    // covers admission at the socket after the destination chain.
+    private fun replay(table: String): (Int, Int, Int, String) -> Boolean {
         val chain = "KKS${name.takeLast(12)}"
+        val rules = table.lines().filter { it.startsWith("-A $chain ") }.map { it.split(' ') }
+        return fun(owner: Int, mark: Int, port: Int, proto: String): Boolean {
+            for (rule in rules) {
+                fun arg(flag: String) = rule.indexOf(flag).takeIf { it >= 0 }?.let { rule[it + 1] }
+                if (arg("-o") == "lo" || arg("-j") == "MARK") continue
+                if (arg("--uid-owner")?.toInt()?.let { it != owner } == true) continue
+                if (arg("-p")?.let { it != proto } == true) continue
+                val ports = arg("--dports") ?: arg("--dport")
+                if (ports != null && port.toString() !in ports.split(',')) continue
+                val mask = arg("--mark")
+                if (mask != null) {
+                    val (bits, selected) = mask.split('/').map { Integer.decode(it) }
+                    if (mark and selected != bits) continue
+                }
+                return when (arg("-j") ?: arg("-g")) {
+                    "${chain}R" -> true
+                    "RETURN" -> false
+                    else -> error("unexpected action")
+                }
+            }
+            return false
+        }
+    }
+
+    @Test fun systemAndAppPacketsFollowDifferentPathsBeforeSocketClassification() {
         val plan = plan(access = AccessMode.ALL)
         for (table in plan.transactions(portal = 12346).map { it.apply.input }.filter { it.startsWith("*mangle") }) {
-            // Replay the generated OUTPUT decisions for a non-loopback route.
-            // Listener admission after this jump is covered by test-route-host.py.
-            val rules = table.lines().filter { it.startsWith("-A $chain ") }.map { it.split(' ') }
-            fun reachesClassifier(owner: Int, mark: Int, port: Int, proto: String): Boolean {
-                for (rule in rules) {
-                    fun arg(flag: String) = rule.indexOf(flag).takeIf { it >= 0 }?.let { rule[it + 1] }
-                    if (arg("-o") == "lo" || arg("-j") == "MARK") continue
-                    if (arg("--uid-owner")?.toInt()?.let { it != owner } == true) continue
-                    if (arg("-p")?.let { it != proto } == true) continue
-                    val ports = arg("--dports") ?: arg("--dport")
-                    if (ports != null && port.toString() !in ports.split(',')) continue
-                    val mask = arg("--mark")
-                    if (mask != null) {
-                        val (bits, selected) = mask.split('/').map { Integer.decode(it) }
-                        if (mark and selected != bits) continue
-                    }
-                    return when (arg("-j")) {
-                        "${chain}R" -> true
-                        "RETURN" -> false
-                        else -> error("unexpected action")
-                    }
-                }
-                return false
-            }
+            val reachesClassifier = replay(table)
             for (proto in listOf("tcp", "udp")) {
                 for (port in listOf(53, 80, 443, 853, 8080)) {
                     for (mark in listOf(0x10067, 0x50067, 0xe0067, 0xf0067, 0x1f0067)) {
@@ -192,6 +196,62 @@ class RootRoutesTest {
         }
         for (bad in listOf(-1, 9999, 10001))
             assertThrows(IllegalArgumentException::class.java) { plan.transactions(portal = bad) }
+    }
+
+    @Test fun communicationExceptionsAreOptInAndRespectAppListsAndSystemProbes() {
+        val sms = 12345
+        for (bpf in listOf(false, true)) for (mode in AccessMode.entries)
+            for (listed in listOf(setOf(12347), setOf(sms), setOf(1000), setOf(sms, 1000)))
+                for (enabled in listOf(false, true)) {
+                    val plan = RoutePlan(10001, name, bpf, true, true, 39000, 39001, mode, listed,
+                        emptyList(), enabled, if (enabled) sms else 0)
+                    val buf = ByteArrayOutputStream()
+                    plan.write(DataOutputStream(buf))
+                    val copy = RoutePlan.read(DataInputStream(buf.toByteArray().inputStream()))
+                    val changes = copy.transactions(portal = 12346)
+                    assertEquals(6, changes.size)
+                    fun included(uid: Int) = mode == AccessMode.ALL ||
+                        ((uid in listed) == (mode == AccessMode.ALLOW))
+                    for (family in changes.chunked(3)) {
+                        val rules = family.last().apply.input
+                        val takes = replay(rules)
+                        for (mark in listOf(0xf0087, 0xf0098, 0x1f0067)) {
+                            assertEquals(enabled && included(sms), takes(sms, mark, 443, "udp"))
+                            assertEquals(included(sms), takes(sms, 0xc0087, 443, "tcp"))
+                            for (owner in listOf(1000, 1010, 1014, 1073, 12346, 12347, 10001))
+                                assertFalse(takes(owner, mark, 443, "udp"))
+                            for (port in listOf(80, 443, 853)) {
+                                assertFalse(takes(sms, mark, port, "tcp"))
+                                if (port != 443) assertFalse(takes(sms, mark, port, "udp"))
+                            }
+                            for (port in listOf(500, 4500)) {
+                                assertEquals(enabled && included(1000), takes(1000, mark, port, "udp"))
+                                assertFalse(takes(1000, mark, port, "tcp"))
+                                assertFalse(takes(12346, mark, port, "udp"))
+                            }
+                            assertFalse(takes(1000, mark, 53, "udp"))
+                        }
+                        val exceptions = rules.lines().filter { " -g " in it }
+                        val expected = listOf(sms, 1000).filter { enabled && included(it) }
+                        assertEquals(expected.size, exceptions.size)
+                        for (owner in expected) assertTrue(exceptions.single { " --uid-owner $owner " in it }
+                            .endsWith(" -g KKS${name.takeLast(12)}R"))
+                    }
+                }
+    }
+
+    @Test fun missingSmsRoleDoesNotWidenTheException() {
+        fun rules(sms: Int, enabled: Boolean = true) = RoutePlan(10001, name, true, true, false, 39000, 0,
+            AccessMode.ALL, emptySet(), emptyList(), enabled, sms).transactions(portal = 12346).last().apply.input
+        for (sms in listOf(0, 12346)) {
+            val takes = replay(rules(sms))
+            assertFalse(takes(12345, 0xf0087, 443, "udp"))
+            assertFalse(takes(12346, 0xf0087, 443, "udp"))
+            assertTrue(takes(1000, 0x10087, 4500, "udp"))
+        }
+        for (bad in listOf(-1, 1000, 9999, 10001, 65534))
+            assertThrows(IllegalArgumentException::class.java) { rules(bad) }
+        assertThrows(IllegalArgumentException::class.java) { rules(12345, false) }
     }
 
     @Test fun emptyAllowAndMalformedRangesNeverGenerateRules() {
@@ -358,8 +418,22 @@ class RootRoutesTest {
         assertEquals(stamp(root, wifi.copy(bssids = listOf("11:22:33:44:55:AA"))),
             stamp(root, wifi.copy(bssids = listOf("11:22:33:44:55:aa"))))
         assertEquals(stamp(root), stamp(root.copy(allowBypass = true, metered = true), mtu = 1370))
+        assertNotEquals(stamp(root), stamp(root.copy(proxyRcsVoWifi = true)))
+        assertEquals(stamp(settings), stamp(settings.copy(proxyRcsVoWifi = true)))
         val local = root.copy(routeSystemTraffic = false)
+        assertEquals(stamp(local), stamp(local.copy(proxyRcsVoWifi = true)))
         assertEquals(stamp(local), stamp(local.copy(captureMode = CaptureMode.VPN, ipv6 = false)))
+    }
+
+    @Test fun communicationsPreferenceDefaultsOffAndRejectsMalformedValues() {
+        val file = temp.newFile()
+        val network = NetworkFile(file)
+        network.write(NetworkSettings(proxyRcsVoWifi = true))
+        assertTrue(network.read().proxyRcsVoWifi)
+        file.writeText(file.readLines().filterNot { it.startsWith("proxyRcsVoWifi=") }.joinToString("\n") + "\n")
+        assertFalse(network.read().proxyRcsVoWifi)
+        file.appendText("proxyRcsVoWifi=unknown\n")
+        assertThrows(InvalidNetworkSettings::class.java) { network.read() }
     }
 
     @Test fun legacyFilesDefaultToVpnAndUnknownCaptureNeverFallsBack() {

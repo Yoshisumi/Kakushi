@@ -34,6 +34,7 @@
     <string name="nothing">Nothing 独自の機能</string>
     <string name="nothing_summary">Nothing Phone 独自の機能を使用</string>
     <string name="service">プロキシサービス</string>
+    <string name="proxy_settings">プロキシ設定</string>
     <string name="notifications">通知</string>
     <string name="manage_notifications">システム設定で常駐通知を管理</string>
     <string name="no_settings">システム設定を開けません</string>

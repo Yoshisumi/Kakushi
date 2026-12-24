@@ -78,6 +78,7 @@ internal class ConnectionSettings(
                 field(dnsHijacking)
                 field(mode)
                 packages.sorted().forEach(::field)
+                if (useRoot) field(proxyRcsVoWifi)
                 if (useVpn) {
                     field(core.mtu)
                     field(core.congestion)

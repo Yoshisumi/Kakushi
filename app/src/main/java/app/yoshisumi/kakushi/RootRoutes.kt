@@ -16,12 +16,14 @@ internal class RoutePlan(
     val uid: Int, val socket: String, val ebpf: Boolean, val v6: Boolean, val bypassLan: Boolean,
     private val port: Int, val resolver: Int, private val access: AccessMode,
     private val apps: Set<Int>, private val pools: List<String>,
+    private val proxyRcsVoWifi: Boolean = false, private val smsUid: Int = 0,
 ) {
     init {
         require(uid >= 10000 && socket.matches(Regex("kakushi-[0-9a-f]{32}")))
         require(port in 1024..65535 && (resolver == 0 || resolver in 1024..65535 && resolver != port))
         require(apps.size <= 16384 && apps.all { it >= 0 && it != uid })
         require(access != AccessMode.ALLOW || apps.isNotEmpty())
+        require(smsUid == 0 || (proxyRcsVoWifi && smsUid >= 10000 && smsUid != uid && smsUid != 65534))
         require(pools.size <= 2)
         NetworkSettings(ipv6 = v6, bypassLan = bypassLan).validateFakeIpRoutes(pools)
     }
@@ -39,13 +41,15 @@ internal class RoutePlan(
         apps.forEach(::writeInt)
         writeInt(pools.size)
         pools.forEach(::writeUTF)
+        writeBoolean(proxyRcsVoWifi)
+        writeInt(smsUid)
     }
 
     companion object {
         fun read(input: DataInputStream) = with(input) {
             RoutePlan(readInt(), readUTF(), readBoolean(), readBoolean(), readBoolean(), readInt(), readInt(),
                 AccessMode.entries[readInt()], List(readInt().also { require(it in 0..16384) }) { readInt() }.toSet(),
-                List(readInt().also { require(it in 0..2) }) { readUTF() })
+                List(readInt().also { require(it in 0..2) }) { readUTF() }, readBoolean(), readInt())
         }
     }
 
@@ -53,6 +57,12 @@ internal class RoutePlan(
     private val routeTable = 40000 + socket.takeLast(4).toInt(16) % 20000
     private val mask = "0x${CAPTURE_MASK.toString(16)}"
     private val mark = "0x${captureTag(socket).toString(16)}/$mask"
+
+    private fun included(owner: Int) = when (access) {
+        AccessMode.ALL -> true
+        AccessMode.ALLOW -> owner in apps
+        AccessMode.DENY -> owner !in apps
+    }
 
     fun transactions(portal: Int = 0): List<RouteChange> = buildList {
         require(portal == 0 || portal >= 10000 && portal != uid)
@@ -91,6 +101,17 @@ internal class RoutePlan(
                 for (control in listOf(1010, 1014, 1073))
                     add("-A $chain -m owner --uid-owner $control -j RETURN")
                 if (portal != 0) add("-A $chain -m owner --uid-owner $portal -j RETURN")
+                // The default SMS app can use the same explicit/protected mark
+                // as NetworkMonitor. System IWLAN can also own marked IKE/NAT-T
+                // sockets. Narrow only those exemptions, never the whole UID.
+                // Goto (not jump) preserves the address chain's RETURN decision.
+                if (proxyRcsVoWifi) {
+                    if (smsUid != 0 && smsUid != portal && included(smsUid))
+                        add("-A $chain -p udp --dport 443 -m owner --uid-owner $smsUid " +
+                            "-m mark --mark 0xf0000/0xf0000 -g ${chain}R")
+                    if (included(1000))
+                        add("-A $chain -p udp -m multiport --dports 500,4500 -m owner --uid-owner 1000 -g ${chain}R")
+                }
                 // In-process NetworkStack / system_server. Also cover OEM
                 // validation services with netd's explicit + protected +
                 // PERMISSION_SYSTEM bits. Never exempt all selected networks:

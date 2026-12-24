@@ -29,7 +29,8 @@ private fun choice(key: String, title: Int, vararg values: String) =
 internal fun RemoteSection.fields(): List<RemoteField> = when (this) {
     RemoteSection.NETWORK -> listOf(
         RemoteField("route", R.string.net_tun), RemoteField("lan", R.string.net_lan),
-        RemoteField("hijack", R.string.net_hijack), RemoteField("ipv6", R.string.ov_ipv6),
+        RemoteField("hijack", R.string.net_hijack),
+        RemoteField("proxyRcsVoWifi", R.string.net_proxy_rcs_vowifi), RemoteField("ipv6", R.string.ov_ipv6),
         RemoteField("bypass", R.string.net_bypass), RemoteField("metered", R.string.net_metered),
         RemoteField("proxy", R.string.net_proxy), RemoteField("speed", R.string.show_speed),
     )

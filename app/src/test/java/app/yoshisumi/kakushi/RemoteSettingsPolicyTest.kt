@@ -130,6 +130,25 @@ class RemoteSettingsPolicyTest {
         rejected { edit("DNS", "dns.enable", true).mergeOverrides(JSONObject().put("yaml", "a".repeat(98304)), net) }
     }
 
+    @Test fun remoteCommunicationsFlagOnlyAppearsForConfiguredRootRouting() {
+        val key = "proxyRcsVoWifi"
+        assertEquals(true, edit("NETWORK", key, true).value)
+        rejected { edit("NETWORK", key, "true") }
+        for (mode in CaptureMode.entries) for (active in listOf(false, true)) {
+            val net = NetworkSettings(captureMode = mode, routeSystemTraffic = active, proxyRcsVoWifi = true)
+            val view = net.remoteNetworkView(33) { 8080 }
+            assertEquals(active && mode.requiresRoot, view.has(key))
+            if (mode.requiresRoot) assertFalse(view.has("route"))
+            if (view.has(key)) assertTrue(view.getBoolean(key))
+            val reply = JSONObject().put("restart", false).put("version", "a".repeat(64)).put("values", view)
+            RemoteSection.NETWORK.checkSettingsReply(reply)
+            view.remove(key)
+            RemoteSection.NETWORK.checkSettingsReply(reply)
+            view.put(key, 1)
+            rejected { RemoteSection.NETWORK.checkSettingsReply(reply) }
+        }
+    }
+
     @Test fun remoteProxyRequiresVpnRoutingAndApi29ForBothReadsAndWrites() {
         val net = NetworkSettings(systemProxy = true)
         for ((settings, api) in listOf(

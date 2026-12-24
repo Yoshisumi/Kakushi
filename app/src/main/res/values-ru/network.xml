@@ -8,6 +8,8 @@
     <string name="net_hijack">Перехват DNS</string>
     <string name="net_hijack_summary">Направлять трафик порта 53 в DNS-резолвер Concord</string>
     <string name="net_bypass">Разрешить приложениям обходить туннель</string>
+    <string name="net_proxy_rcs_vowifi">Направлять трафик сообщений RCS и звонков VoWiFi через прокси</string>
+    <string name="net_ike_warning">Может также повлиять на встроенные VPN-подключения IKEv2.</string>
     <string name="net_metered">Лимитное подключение</string>
     <string name="net_proxy">Системный HTTP-прокси</string>
     <string name="net_port">Включите локальный смешанный порт</string>

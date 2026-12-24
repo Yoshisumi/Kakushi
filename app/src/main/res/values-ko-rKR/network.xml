@@ -8,6 +8,8 @@
     <string name="net_hijack">DNS 가로채기</string>
     <string name="net_hijack_summary">포트 53 트래픽을 Concord에서 처리</string>
     <string name="net_bypass">앱의 터널 우회 허용</string>
+    <string name="net_proxy_rcs_vowifi">RCS 메시지 및 VoWiFi 통화 트래픽에 프록시 사용</string>
+    <string name="net_ike_warning">시스템 내장 IKEv2 VPN 연결에도 영향을 줄 수 있습니다.</string>
     <string name="net_metered">데이터 요금제 네트워크</string>
     <string name="net_proxy">시스템 HTTP 프록시</string>
     <string name="net_port">로컬 혼합 포트를 켜세요</string>
