@@ -11,11 +11,11 @@ Kakushi 是一款面向 Android 手机、平板和电视的开源代理客户端
 大多数手机、平板和电视选 `ARM` 版本，部分模拟器或电脑设备选择 `x86` 版本
 
 
-| 适用设备 | 0.8.1 安装包 | 支持的 ABI | 大小 |
+| 适用设备 | 安装包 | 支持的 ABI | 大小 |
 |---|---|---|---:|
-| ARM 手机、平板、电视和电视盒子 | `Kakushi-0.8.1-arm.apk` | `armeabi-v7a`、`arm64-v8a` | 112.91 MiB |
-| x86 设备及 x86 系统镜像 | `Kakushi-0.8.1-x86.apk` | `x86`、`x86_64` | 140.74 MiB |
-| 不确定架构 | `Kakushi-0.8.1.apk` | 以上四种 | 250.79 MiB |
+| ARM 手机、平板、电视和电视盒子 | `Kakushi-VersionName-arm.apk` | `armeabi-v7a`、`arm64-v8a` | 112.91 MiB |
+| x86 设备及 x86 系统镜像 | `Kakushi-VersionName-x86.apk` | `x86`、`x86_64` | 140.74 MiB |
+| 不确定架构 | `Kakushi-VersionName.apk` | 以上四种 | 250.79 MiB |
 
 ## 开始使用
 
