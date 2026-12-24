@@ -8,14 +8,15 @@ Kakushi 是一款面向 Android 手机、平板和电视的开源代理客户端
 
 ## 选择安装包
 
-大多数手机、平板和电视选 `ARM` 版本，部分模拟器或电脑设备选择 `x86` 版本
+大多数手机、平板和电视选 `ARM` 版，部分模拟器和电脑选 `x86` 版。不确定架构时选通用版。
 
+下表中的 `VersionName` 代表版本号。请到[最新发布页](https://github.com/Yoshisumi/Kakushi/releases/latest)查看文件大小并下载 APK。
 
-| 适用设备 | 安装包 | 支持的 ABI | 大小 |
-|---|---|---|---:|
-| ARM 手机、平板、电视和电视盒子 | `Kakushi-VersionName-arm.apk` | `armeabi-v7a`、`arm64-v8a` | 112.91 MiB |
-| x86 设备及 x86 系统镜像 | `Kakushi-VersionName-x86.apk` | `x86`、`x86_64` | 140.74 MiB |
-| 不确定架构 | `Kakushi-VersionName.apk` | 以上四种 | 250.79 MiB |
+| 适用设备 | 安装包 | 支持的 ABI |
+|---|---|---|
+| ARM 手机、平板、电视和电视盒子 | `Kakushi-VersionName-arm.apk` | `armeabi-v7a`、`arm64-v8a` |
+| x86 设备及 x86 系统镜像 | `Kakushi-VersionName-x86.apk` | `x86`、`x86_64` |
+| 不确定架构 | `Kakushi-VersionName.apk` | 以上四种 |
 
 ## 开始使用
 
@@ -57,7 +58,7 @@ Kakushi 是一款面向 Android 手机、平板和电视的开源代理客户端
 2. **控制端**：选择「控制其他设备」，扫描二维码、从相册识码，或粘贴一次性链接。也可手动输入显示的地址和端口、设备指纹及八位验证码。核对目标后点「配对」。
 3. **被控端**：比对两边显示的控制端指纹，在 60 秒内允许。二维码、链接和手输码共用一次邀请，5 分钟到期；取消、重新生成、使用一次或连续输错五次即失效。请勿公开含邀请码的截图。
 
-可配对多台设备，两个方向分别授权，最多保存 32 条记录。开启配对无需开启外部 Intent 控制。**新配对会授权对方完全控制 Kakushi，包括访问私密配置和备份。** 旧版授权保留基本控制；如需完全控制，请将两端更新到 0.6.0 或更高版本后重新配对。
+可配对多台设备，两个方向分别授权，最多保存 32 条记录。开启配对无需开启外部 Intent 控制。**新配对会授权对方完全控制 Kakushi，包括访问私密配置和备份。** 旧版授权保留基本控制；如需完全控制，请将两台设备上的 Kakushi 更新到最新版后重新配对。
 
 - **基本控制**：查看状态、速率，启停代理，恢复暂停的接管，切换模式、节点和已有配置。切换配置前请先断开连接。
 - **配置和备份**：发送 YAML、复制配置与资源、添加和更新订阅，编辑、选用或删除配置，以及加密备份、合并恢复。在线时可追加配置；推送不会覆盖当前选择。发送 YAML 和复制资源不带已保存的订阅链接，要在对方设备上持续更新请添加 HTTPS 订阅。配置正文和资源本身可能含凭据。备份口令只在操作备份的手机上使用。
@@ -135,7 +136,8 @@ python3 tools/dependency-notices.py --variant performance
 
 ```bash
 python3 tools/sources.py --check-archive-inputs
-python3 tools/sources.py --archive release/0.8.1/Kakushi-0.8.1-source.tar.gz
+version=$(awk -F'"' '/^[[:space:]]*versionName = / {print $2; exit}' app/build.gradle.kts)
+python3 tools/sources.py --archive "release/${version:?}/Kakushi-${version}-source.tar.gz"
 ```
 
 归档脚本收录应用源码、测试、Gradle Wrapper、适配脚本、许可和固定提交的构建输入。FlClash 只取 Android JNI、许可及必要元数据；Concord 排除 Windows 专用 Wintun DLL。分发前请在干净目录还原并重建，随 APK 提供匹配的完整对应源码、构建与安装说明及所需声明。
