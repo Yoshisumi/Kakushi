@@ -4,7 +4,9 @@
 
 برنامهٔ Kakushi یک کلاینت متن‌باز پروکسی برای اندروید و OpenWrt است و از هستهٔ `Concord` استفاده می‌کند.
 
-**نسخهٔ پیش‌انتشار OpenWrt (فقط برای `x86_64`)**: [دانلود 0.2.1-r1](https://github.com/Yoshisumi/Kakushi/releases/tag/openwrt-v0.2.1-r1) · [راهنمای نصب و استفاده](openwrt/README.md). بسته را بر اساس مدیر بستهٔ روتر انتخاب کنید: برای `opkg` بستهٔ IPK و برای `apk` بستهٔ APK.
+**نسخهٔ پیش‌انتشار OpenWrt**: [دانلود 0.2.1-r1](https://github.com/Yoshisumi/Kakushi/releases/tag/openwrt-v0.2.1-r1) · [راهنمای نصب و استفاده](openwrt/README.md). بسته را بر اساس مدیر بستهٔ روتر انتخاب کنید: برای `opkg` بستهٔ IPK و برای `apk` بستهٔ APK.
+
+معماری‌ها: `x86_64`، ARMv7 (`arm_cortex-a15_neon-vfpv4`) و ARMv8-A (`aarch64_generic`). هر دو نسخهٔ ARM فقط در حالت شبیه‌سازی فضای کاربر QEMU آزمایش شده‌اند و هنوز روی سخت‌افزار واقعی آزمایش نشده‌اند.
 
 ## اندروید
 

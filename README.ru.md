@@ -4,7 +4,9 @@
 
 Kakushi — прокси-клиент с открытым исходным кодом на базе ядра `Concord` для Android и OpenWrt.
 
-**OpenWrt (предварительный выпуск, только `x86_64`)**: [Скачать 0.2.1-r1](https://github.com/Yoshisumi/Kakushi/releases/tag/openwrt-v0.2.1-r1) · [Руководство по установке и использованию](openwrt/README.md). Выберите пакет для менеджера пакетов вашей прошивки: IPK для `opkg` или APK для `apk`.
+**OpenWrt (предварительный выпуск)**: [Скачать 0.2.1-r1](https://github.com/Yoshisumi/Kakushi/releases/tag/openwrt-v0.2.1-r1) · [Руководство по установке и использованию](openwrt/README.md). Выберите пакет для менеджера пакетов вашей прошивки: IPK для `opkg` или APK для `apk`.
+
+Архитектуры: `x86_64`, ARMv7 (`arm_cortex-a15_neon-vfpv4`) и ARMv8-A (`aarch64_generic`). Обе сборки для ARM проверены только в режиме пользовательской эмуляции QEMU. На реальных устройствах их пока не тестировали.
 
 ## Android
 

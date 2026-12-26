@@ -4,7 +4,9 @@
 
 Kakushi 是基于 `Concord` 的开源代理客户端，支持 Android 和 OpenWrt。
 
-**OpenWrt（预发布，仅限 `x86_64`）**：[下载 0.2.1-r1](https://github.com/Yoshisumi/Kakushi/releases/tag/openwrt-v0.2.1-r1) · [安装与使用](openwrt/README.md)。按固件的包管理器选择：`opkg` 选 IPK，`apk` 选 APK。
+**OpenWrt（预发布）**：[下载 0.2.1-r1](https://github.com/Yoshisumi/Kakushi/releases/tag/openwrt-v0.2.1-r1) · [安装与使用](openwrt/README.md)。按固件的包管理器选择：`opkg` 选 IPK，`apk` 选 APK。
+
+目标架构：`x86_64`、ARMv7（`arm_cortex-a15_neon-vfpv4`）、ARMv8-A（`aarch64_generic`）。两个 ARM 版本仅在 QEMU 用户态模拟下测试，尚未在真机上测试。
 
 ## Android
 

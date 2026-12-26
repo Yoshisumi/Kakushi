@@ -4,7 +4,9 @@
 
 ‏Kakushi عميل وكيل مفتوح المصدر لنظامي Android وOpenWrt، ويستخدم محرك `Concord`.
 
-**الإصدار التجريبي لنظام OpenWrt (لمعمارية `x86_64` فقط)**: [تنزيل 0.2.1-r1](https://github.com/Yoshisumi/Kakushi/releases/tag/openwrt-v0.2.1-r1) · [دليل التثبيت والاستخدام](openwrt/README.md). اختر الحزمة حسب مدير الحزم في جهاز التوجيه: حزمة IPK مع `opkg` أو حزمة APK مع `apk`.
+**الإصدار التجريبي لنظام OpenWrt**: [تنزيل 0.2.1-r1](https://github.com/Yoshisumi/Kakushi/releases/tag/openwrt-v0.2.1-r1) · [دليل التثبيت والاستخدام](openwrt/README.md). اختر الحزمة حسب مدير الحزم في جهاز التوجيه: حزمة IPK مع `opkg` أو حزمة APK مع `apk`.
+
+المعماريات: `x86_64` وARMv7 (`arm_cortex-a15_neon-vfpv4`) وARMv8-A (`aarch64_generic`). اختُبرت نسختا ARM في وضع محاكاة مساحة المستخدم في QEMU فقط، ولم تُختبرا بعد على أجهزة فعلية.
 
 ## Android
 
