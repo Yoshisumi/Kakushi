@@ -3,6 +3,7 @@
 set -euo pipefail
 umask 022
 src=$(cd -- "$(dirname -- "$0")" && pwd)
+source "$src/target.sh"
 : "${OUT:?absolute output directory}" "${CONCORD:?pinned Concord checkout}"
 [[ $OUT == /* && $OUT != / ]]
 mkdir -p "$OUT"
@@ -20,11 +21,11 @@ fi
 echo 'ffc390eec51f16b58506b1a42c99fe0cd9ffea1e3081aab443100fd8c20182d9  Zashboard.LICENSE' | sha256sum -c -
 bash "$src/build-core.sh"
 cd "$src/manager"
-export CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOAMD64=v1
+export CGO_ENABLED=0 GOOS=linux
 go build -mod=readonly -buildvcs=false -trimpath -ldflags="-s -w -buildid=" -o "$OUT/manager" .
 python3 -IB "$src/licenses.py"
 bash "$src/package.sh"
 cd "$OUT"
-for pkg in luci-app-kakushi-0.2.1-r1.apk luci-app-kakushi_0.2.1-r1_x86_64.ipk; do
+for pkg in luci-app-kakushi-0.2.1-r1.apk "luci-app-kakushi_0.2.1-r1_${arch}.ipk"; do
     sha256sum "$pkg" > "$pkg.sha256"
 done

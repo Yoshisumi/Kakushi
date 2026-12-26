@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Run with the OpenWrt x86/64 SDK and Rust 1.100.0 (including the musl stdlib).
+# Run with the matching OpenWrt SDK and Rust 1.100.0 (including the musl stdlib).
 set -euo pipefail
 : "${SDK:?OpenWrt SDK}" "${OUT:?absolute build directory}" "${CONCORD:?Concord checkout}"
 [[ "$OUT" == /* && "$OUT" != / && "$SDK" == /* && "$CONCORD" == /* ]]
 src=$(cd -- "$(dirname -- "$0")" && pwd)
+source "$src/target.sh"
 rev=1a5fa60285bc2a864a5cd539c55a81f13b31eba0
 [[ $(git -C "$CONCORD" rev-parse HEAD) == "$rev" ]]
 mkdir -p "$OUT"
@@ -18,10 +19,19 @@ python3 -IB "$src/source.py" --snapshot "$temp"
 cp ca.pem "$temp/assets/ca-certificates.crt"
 # Change the proxy session timer, not tun.udp-timeout. Only the disposable
 # OpenWrt source snapshot is patched; Android and the upstream tree stay clean.
-python3 -IB - "$temp/crates/tunnel/src/runtime.rs" <<'PY'
+python3 -IB - "$temp/crates/tunnel/src/runtime.rs" "$cpu" <<'PY'
 from pathlib import Path
 import sys
 p = Path(sys.argv[1])
+if sys.argv[2] == 'arm':
+    # rquickjs-sys 0.14 has no bundled armv7-unknown-linux-musleabihf
+    # bindings. Generate them from the target headers, as on Android.
+    manifest = p.parents[2] / 'mitm/Cargo.toml'
+    dep = 'rquickjs = { workspace = true, optional = true }'
+    cargo = manifest.read_text()
+    if cargo.count(dep) != 1:
+        sys.exit('Unexpected QuickJS dependency; review OpenWrt adaptation')
+    manifest.write_text(cargo.replace(dep, dep[:-2] + ', features = ["bindgen"] }'))
 text = p.read_text()
 old = 'pub const DEFAULT_UDP_TIMEOUT: Duration = Duration::from_secs(60);'
 if text.count(old) != 1:
@@ -86,21 +96,34 @@ else
     mv "$temp" core-pin
 fi
 export STAGING_DIR="$SDK/staging_dir"
-tc=("$STAGING_DIR"/toolchain-x86_64*musl*)
-prefix="$tc/bin/x86_64-openwrt-linux-musl"
-export CC_x86_64_unknown_linux_musl="$prefix-gcc" CXX_x86_64_unknown_linux_musl="$prefix-g++"
-export AR_x86_64_unknown_linux_musl="$prefix-ar" RANLIB_x86_64_unknown_linux_musl="$prefix-ranlib"
-export CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER="$prefix-gcc"
-export CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-C target-feature=+crt-static --remap-path-prefix=$OUT=."
+[[ -d $STAGING_DIR ]] || export STAGING_DIR="$SDK"
+compilers=("$STAGING_DIR"/toolchain-"$cpu"_*musl*/bin/"$cpu"-openwrt-linux-musl*-gcc)
+[[ ${#compilers[@]} == 1 && -x ${compilers[0]} ]] || { echo "Wrong SDK for $arch" >&2; exit 1; }
+prefix=${compilers[0]%-gcc}
+tc=${prefix%/bin/*}
+target=${triple//-/_}
+export "CC_$target=$prefix-gcc" "CXX_$target=$prefix-g++"
+export "AR_$target=$prefix-ar" "RANLIB_$target=$prefix-ranlib"
+export "CARGO_TARGET_${target^^}_LINKER=$prefix-gcc"
+rustflags="-C target-feature=+crt-static --remap-path-prefix=$OUT=."
+if [[ $cpu == arm ]]; then
+    # Match musl 1.2's 64-bit time_t in the OpenWrt headers and BoringSSL.
+    rustflags+=" --cfg=libc_unstable_musl_v1_2"
+fi
+export "CARGO_TARGET_${target^^}_RUSTFLAGS=$rustflags"
 export PATH="$tc/bin:$PATH"
-export BINDGEN_EXTRA_CLANG_ARGS_x86_64_unknown_linux_musl="--target=x86_64-unknown-linux-musl --sysroot=$tc -isystem $tc/include"
-export CFLAGS_x86_64_unknown_linux_musl=-DNDEBUG CXXFLAGS_x86_64_unknown_linux_musl=-DNDEBUG
+export "BINDGEN_EXTRA_CLANG_ARGS_$target=--target=$triple --sysroot=$tc -isystem $tc/include"
+flags=-DNDEBUG
+if [[ $cpu == arm ]]; then
+    flags+=" -mfpu=neon-vfpv4 -mfloat-abi=hard"
+fi
+export "CFLAGS_$target=$flags" "CXXFLAGS_$target=$flags"
 # Only build the target SSL libraries. Google Benchmark's configure probes
 # link standalone C++ executables without Rust's bundled static unwinder.
-export CMAKE_TOOLCHAIN_FILE_x86_64_unknown_linux_musl="$OUT/openwrt.cmake"
-cat > "$CMAKE_TOOLCHAIN_FILE_x86_64_unknown_linux_musl" <<EOF
+export "CMAKE_TOOLCHAIN_FILE_$target=$OUT/openwrt.cmake"
+cat > "$OUT/openwrt.cmake" <<EOF
 set(CMAKE_SYSTEM_NAME Linux)
-set(CMAKE_SYSTEM_PROCESSOR x86_64)
+set(CMAKE_SYSTEM_PROCESSOR $cpu)
 set(CMAKE_C_COMPILER "$prefix-gcc")
 set(CMAKE_CXX_COMPILER "$prefix-g++")
 set(CMAKE_ASM_COMPILER "$prefix-gcc")
@@ -111,8 +134,8 @@ export CARGO_TARGET_DIR="$OUT/target" SOURCE_DATE_EPOCH=1797328438
 # No dlopen of the optional Go/Tailscale sidecar in a static musl executable.
 export GO=/bin/false
 cd core-pin
-cargo build --release --locked --target x86_64-unknown-linux-musl -p concord-desktop
-bin="$CARGO_TARGET_DIR/x86_64-unknown-linux-musl/release/concord"
+cargo build --release --locked --target "$triple" -p concord-desktop
+bin="$CARGO_TARGET_DIR/$triple/release/concord"
 file "$bin"
 if readelf -lWd "$bin" | grep -E 'INTERP|NEEDED'; then exit 1; fi
 install -m 755 "$bin" "$OUT/concord"

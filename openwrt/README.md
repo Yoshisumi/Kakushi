@@ -1,21 +1,24 @@
 # Kakushi on OpenWrt（预发布版）
 
-在 LuCI「服务 → Kakushi」管理 Concord，用 Zashboard 选择节点。界面和接管脚本基于 OpenWrt-nikki 适配，沿用系统主题。两个安装包都只含 Concord，按固件的包管理器二选一。
+在 LuCI「服务 → Kakushi」管理 Concord，用 Zashboard 选择节点。界面和接管脚本基于 OpenWrt-nikki 适配，沿用系统主题。各架构均使用 Concord。
 
 **全新安装默认停用。启用后，默认策略同时覆盖路由器本机和 LAN，开启 IPv4、IPv6 代理及 DNS 劫持。** 从旧版或 Nikki 迁移时，先保留可直连的管理通道，按下文在暂停状态下试运行。
 
 ## 安装
 
-从 [OpenWrt 0.2.1-r1 预发布页](https://github.com/Yoshisumi/Kakushi/releases/tag/openwrt-v0.2.1-r1) 下载适用于 x86_64 的安装包。这里的 APK 是 OpenWrt 软件包，不是 Android 应用。
+从 [OpenWrt 0.2.1-r1 预发布页](https://github.com/Yoshisumi/Kakushi/releases/tag/openwrt-v0.2.1-r1) 下载一个与固件匹配的包。用 `opkg print-architecture` 或 `cat /etc/apk/arch` 核对包架构。这里的 APK 是 OpenWrt 软件包，不是 Android 应用。
 
-| 包管理器 | 本地安装包 | 隔离测试脚本接受的 x86/64 rootfs |
+| 包架构 | opkg（IPK） | apk（APK） |
 | --- | --- | --- |
-| opkg | `luci-app-kakushi_0.2.1-r1_x86_64.ipk` | OpenWrt 24.10.8 |
-| apk | `luci-app-kakushi-0.2.1-r1.apk` | OpenWrt 25.12.6 |
+| `x86_64` | `luci-app-kakushi_0.2.1-r1_x86_64.ipk` | `luci-app-kakushi-0.2.1-r1.apk` |
+| `arm_cortex-a15_neon-vfpv4` | `luci-app-kakushi_0.2.1-r1_arm_cortex-a15_neon-vfpv4.ipk` | `luci-app-kakushi-0.2.1-r1_arm_cortex-a15_neon-vfpv4.apk` |
+| `aarch64_generic` | `luci-app-kakushi_0.2.1-r1_aarch64_generic.ipk` | `luci-app-kakushi-0.2.1-r1_aarch64_generic.apk` |
+
+ARMv7 和 ARMv8-A 仅在 QEMU 用户态下测试过：OpenWrt 24.10.8 和 25.12.6 的离线包安装与卸载（跳过维护脚本）、HTTP 代理、SOCKS5 UDP 和 URL Test 选点。尚未在 ARM 真机验证启动、TUN、防火墙接管及吞吐。包架构不匹配时不要强制安装。
 
 要求 firewall4、可用的 LuCI 和匹配固件内核 ABI 的软件源。先检查架构、可写存储、临时空间及[依赖和模拟安装方法](packaging/README.md)。派生固件尤其需要核对内核模块和 `yq`，缺包时先修复软件源。安装前处理好尚未提交的防火墙改动。升级或重装前先按下节第 1 步备份，停用旧版 Kakushi 并确认接管已撤销。
 
-将安装包复制到路由器 `/tmp`，只执行对应的一组命令。两个包均未签名，以下命令先核对预发布包的 SHA-256，校验通过后再安装。
+将安装包复制到路由器 `/tmp`，只执行对应的一组命令。安装包均未签名。**以下示例为 x86_64；ARM 用户请同时替换文件名和预发布页列出的 SHA-256。**
 
 ```sh
 # opkg
@@ -126,6 +129,8 @@ ip -6 rule show
 ## 构建与测试
 
 在 Linux x86_64 构建机的源码包根目录执行。需要 Python 3.11+、Git、curl、Go 1.26、Rust 1.100.0（含 `x86_64-unknown-linux-musl` 标准库）、CMake、Clang/libclang、Perl、GNU 构建工具、`file`、`readelf` 和 [打包工具（含 po2lmo、apk.static）](packaging/README.md)。使用 [OpenWrt 25.12.6 工具链](https://downloads.openwrt.org/releases/25.12.6/targets/x86/64/) `openwrt-toolchain-25.12.6-x86-64_gcc-14.3.0_musl.Linux-x86_64.tar.zst`，SHA-256 `d918ba1e9c3c18637a0b2ff1e687d8bce7018f37b30214b1a8b22b8713c7d010`。
+
+以下以 x86_64 为例。ARM 构建需使用包含 `openwrt/target.sh` 的源码，按[目标架构](packaging/README.md#目标架构)选择工具链和 Rust 标准库，设置 `KAKUSHI_TARGET=armv7` 或 `KAKUSHI_TARGET=armv8`，并为各自指定独立的 `OUT` 目录。
 
 从 GitHub 克隆仓库或下载标签源码后，先在仓库根目录执行 `python3 -IB tools/sources.py --fetch` 获取固定的上游源码。已含 `upstream/concord.pack` 的离线源码包可跳过此步。
 

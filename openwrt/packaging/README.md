@@ -1,6 +1,30 @@
-# OpenWrt 0.2.1-r1 · x86_64 双格式打包
+# OpenWrt 0.2.1-r1 · 双格式打包
 
 从源码完整构建见 [使用说明](../README.md#构建与测试)。`build.sh` 构建静态 Concord 和 Go 管理器、准备 Zashboard 与许可文件，再调用 `package.sh` 并生成两个同名 `.sha256`。已有完整输入时可单独离线打包。
+
+## 目标架构
+
+`KAKUSHI_TARGET` 默认是 `x86_64`。为每个目标分别指定 `OUT`、`SDK`，避免覆盖不同架构的同名 APK。下载 OpenWrt 25.12.6 对应的独立工具链并核对官方 `sha256sums`，将 `SDK` 指向解压后含 `toolchain-*` 或 `staging_dir/toolchain-*` 的目录。使用 Rust 1.100.0 并安装对应目标的标准库。
+
+| KAKUSHI_TARGET | OpenWrt 目标 | 包架构 | Rust 目标 |
+| --- | --- | --- | --- |
+| `x86_64` | `x86/64` | `x86_64` | `x86_64-unknown-linux-musl` |
+| `armv7` | [armsr/armv7](https://downloads.openwrt.org/releases/25.12.6/targets/armsr/armv7/) | `arm_cortex-a15_neon-vfpv4` | `armv7-unknown-linux-musleabihf` |
+| `armv8` | [armsr/armv8](https://downloads.openwrt.org/releases/25.12.6/targets/armsr/armv8/) | `aarch64_generic` | `aarch64-unknown-linux-musl` |
+
+用 `opkg print-architecture` 或 `cat /etc/apk/arch` 核对固件接受的包架构。ARMv7 目标要求硬浮点、NEON 和 VFPv4；不要只按 ARM 位数选包或强制忽略架构。单独运行 `package.sh` 时也要指定相同的 `KAKUSHI_TARGET`，并安装 `readelf`。
+
+例如，完成[上游源码准备](../README.md#构建与测试)后，在源码包根目录执行：
+
+```sh
+export CONCORD="$PWD/FlClash/concord"
+export KAKUSHI_TARGET=armv7  # 或 armv8
+export OUT="$PWD/build/openwrt/0.2.1-r1/$KAKUSHI_TARGET"
+export SDK=/absolute/path/to/extracted-toolchain
+bash openwrt/build.sh
+```
+
+ARMv7 的 QuickJS 绑定由 libclang 根据目标工具链头文件生成，Rust `libc` 使用 musl 1.2 的 64 位 `time_t`。保留 `Cargo.lock`，不使用其他 ABI 的预生成绑定。
 
 ## 构建机与输入
 
@@ -55,6 +79,14 @@ luci-base rpcd rpcd-mod-ucode procd uci ca-bundle ip-full nftables-json kmod-nft
 ## 隔离测试
 
 `kakushi-pair` 由具备写权限的配对 RPC 按需启动，独立于核心服务，无开机监听。升级与卸载先停止该进程。配对测试使用隔离网络、临时 EC 身份和合成配置。可选 Android JVM 联调：使用 Android 0.8.3 debug 的 Kotlin 类目录、Kotlin 标准库、kotlinx-coroutines-core-jvm 与 org.json 组成类路径，执行 `javac -cp "$CP" -d "$CLASSES" openwrt/tests/AndroidPeer.java`，再设置 `KAKUSHI_ANDROID_CP="$CLASSES:$CP"`、`KAKUSHI_JAVA` 为 Java 21 可执行文件的绝对路径。所有类路径均须为绝对路径，测试程序只由下述脚本通过匿名管道调用。
+
+ARM 可先用 QEMU 用户态模拟测试管理器、控制器、HTTP 代理、SOCKS5 UDP 往返和 URL Test 固定策略。例如在仓库根目录运行：
+
+```sh
+unshare -Urn sh -ec 'ip link set lo up; python3 -IB openwrt/tests/core-smoke.py "$OUT" qemu-arm -cpu cortex-a15'
+```
+
+ARMv8-A 将 `qemu-arm -cpu cortex-a15` 换为 `qemu-aarch64 -cpu cortex-a53`。这项测试只使用回环网络，不加载路由器内核模块。
 
 使用普通 Linux 用户运行 [`full-router.py`](../tests/full-router.py)。宿主机需具备 Python 3、`unshare`、`nsenter`、`mount`、`chroot`、`ip`、`openssl`，允许非特权用户、挂载、PID 和网络命名空间，并提供 veth、nftables、策略路由、TUN 及可用的 `/dev/net/tun`。请使用专用测试环境和合成数据。
 

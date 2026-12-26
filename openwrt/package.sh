@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build OpenWrt opkg and APKv3 packages from one staged filesystem.
+# Build OpenWrt opkg and APKv3 packages from one staged filesystem per ABI.
 set -euo pipefail
 export LC_ALL=C
 umask 022
@@ -9,7 +9,7 @@ umask 022
 src=$(cd -- "$(dirname -- "$0")" && pwd)
 name=luci-app-kakushi
 version=0.2.1-r1
-arch=x86_64
+source "$src/target.sh"
 package=$name-$version.apk
 ipk=${name}_${version}_${arch}.ipk
 depends='luci-base rpcd rpcd-mod-ucode procd uci ca-bundle ip-full nftables-json kmod-nft-fib kmod-nft-tproxy kmod-nft-socket kmod-inet-diag kmod-tun kmod-dummy firewall4 curl yq'
@@ -22,6 +22,19 @@ export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1797328438}
 
 for file in concord manager zashboard.zip; do
     [[ -f $OUT/$file && -s $OUT/$file ]] || { echo "Missing or empty: $file" >&2; exit 1; }
+done
+case "$cpu" in
+    x86_64) machine='Advanced Micro Devices X86-64' ;;
+    aarch64) machine=AArch64 ;;
+    arm) machine=ARM ;;
+esac
+for file in concord manager; do
+    header=$(readelf -h "$OUT/$file")
+    [[ $(awk -F ': *' '/Machine:/ {print $2}' <<<"$header") == "$machine" ]] ||
+        { echo "$file: wrong machine for $arch" >&2; exit 1; }
+    if [[ $cpu == arm && $file == concord && $header != *hard-float* ]]; then
+        echo "Expected ARM hard-float Concord" >&2; exit 1
+    fi
 done
 licenses=$OUT/licenses
 [[ -d $licenses && -n $(find "$licenses" -type f -print -quit) ]] ||

@@ -15,12 +15,12 @@ sources.PREFIX = "Kakushi-OpenWrt-0.2.1-r1"
 sources.FILES = (
     "LICENSE", "tools/sources.py", "tools/dependency-notices.py", "docs/dependency-notices.json",
     *("openwrt/" + path for path in """
-        README.md NOTICE.md Nikki.LICENSE source.py licenses.py build.sh build-core.sh package.sh
+        README.md NOTICE.md Nikki.LICENSE source.py licenses.py build.sh build-core.sh package.sh target.sh
         manager/go.mod manager/go.sum packaging/README.md packaging/keep
         packaging/start packaging/stop packaging/removed root/etc/config/kakushi
         root/etc/init.d/kakushi root/usr/share/luci/menu.d/luci-app-kakushi.json
         root/usr/share/rpcd/acl.d/luci-app-kakushi.json
-        root/www/luci-static/resources/view/kakushi.js tests/router.py tests/ui.js tests/full-ui.js tests/devices-ui.js tests/full-router.py tests/AndroidPeer.java
+        root/www/luci-static/resources/view/kakushi.js tests/router.py tests/ui.js tests/full-ui.js tests/devices-ui.js tests/full-router.py tests/core-smoke.py tests/AndroidPeer.java
     """.split()),
 )
 sources.TREES = {"openwrt/manager": {".go"}, "openwrt/po": {".po"},

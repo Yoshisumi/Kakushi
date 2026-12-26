@@ -20,7 +20,7 @@ seed = json.loads((project / "docs/dependency-notices.json").read_text())
 registry = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo")) / "registry/src"
 locked = {(p["name"], p["version"]): p for p in tomllib.loads((core / "Cargo.lock").read_text())["package"]}
 lines = subprocess.check_output([
-    "cargo", "tree", "--locked", "--target", "x86_64-unknown-linux-musl",
+    "cargo", "tree", "--locked", "--target", os.environ.get("KAKUSHI_RUST_TARGET", "x86_64-unknown-linux-musl"),
     "--prefix", "none", "-p", "concord-desktop", "-e", "normal,no-proc-macro", "--format", "{p}",
 ], cwd=core, text=True)
 for name, version in sorted({tuple(line.split()[:2]) for line in lines.splitlines()}):
