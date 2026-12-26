@@ -74,7 +74,8 @@ if args.upgrade_from or args.replace_from:
         if old_version >= version:
             raise ValueError("Upgrade requires a strictly increasing versionCode")
         print(f"Upgrade signatures and package OK, versionCode {old_version} -> {version}")
-for field in ("package: name='app.yoshisumi.kakushi'", "versionCode='29'", "versionName='0.8.3'",
+for field in ("package: name='app.yoshisumi.kakushi'", "versionCode='30'", "versionName='0.8.4'",
+              "application-label:'Kakushi for Android'",
               "minSdkVersion:'24'", "targetSdkVersion:'37'",
               "leanback-launchable-activity: name='app.yoshisumi.kakushi.HomeActivity'",
               "uses-feature-not-required: name='android.hardware.touchscreen'",
@@ -289,9 +290,13 @@ if len(aliases) != 2:
 if '"app.yoshisumi.kakushi.HomeActivity"' not in tree.split("E: activity-alias ", 1)[0]:
     raise ValueError("The launcher target must be declared before its aliases")
 shortcuts = resource("xml/shortcuts")[0]
+launcher_label, short_names = resource("string/launcher_name")
+home = next(body for body in tree.split("E: activity ") if '"app.yoshisumi.kakushi.HomeActivity"' in body)
+if '() "Kakushi"' not in short_names or not re.search(rf":label\([^)]*\)=@{launcher_label}\b", home.split("E: ")[0]):
+    raise ValueError("Expected a short Kakushi label on the TV launcher")
 for name, active, icon in (("MainActivity", "true", launcher), ("DynamicLauncher", "false", dynamic)):
     alias = next((body for _, body in aliases if f'"app.yoshisumi.kakushi.{name}"' in body), "")
-    for attr, expected in (("enabled", active), ("exported", "true"),
+    for attr, expected in (("enabled", active), ("exported", "true"), ("label", "@" + launcher_label),
                            ("targetActivity", '"app.yoshisumi.kakushi.HomeActivity"'),
                            ("icon", "@" + resource(icon)[0]), ("roundIcon", "@" + resource(icon)[0])):
         if not re.search(rf":{attr}\([^)]*\)={re.escape(expected)}(?=\s|$)", alias):

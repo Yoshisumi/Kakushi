@@ -8,12 +8,12 @@ umask 022
 [[ $OUT == /* && $OUT != / && -d $OUT ]] || { echo "Invalid OUT" >&2; exit 1; }
 src=$(cd -- "$(dirname -- "$0")" && pwd)
 name=luci-app-kakushi
-version=0.2.1-r1
+version=0.2.2-r1
 source "$src/target.sh"
 package=$name-$version.apk
 ipk=${name}_${version}_${arch}.ipk
 depends='luci-base rpcd rpcd-mod-ucode procd uci ca-bundle ip-full nftables-json kmod-nft-fib kmod-nft-tproxy kmod-nft-socket kmod-inet-diag kmod-tun kmod-dummy firewall4 curl yq'
-description='Kakushi LuCI interface and Concord LAN proxy manager'
+description='Kakushi for OpenWrt: LuCI interface and Concord LAN proxy manager'
 maintainer='Yoshisumi Ao'
 license=GPL-3.0-only
 apk=${APK:-apk}

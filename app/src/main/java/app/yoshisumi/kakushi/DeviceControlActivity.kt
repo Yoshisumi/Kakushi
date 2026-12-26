@@ -36,6 +36,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class DeviceControlActivity : KakushiActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,15 +47,33 @@ class DeviceControlActivity : KakushiActivity() {
         val app = applicationContext
         setContent {
             KakushiTheme {
-                // The first status request also loads the store after process recreation.
+                var loaded by remember { mutableStateOf(false) }
+                LaunchedEffect(id) {
+                    try {
+                        withContext(Dispatchers.IO) { DeviceStore.load(app) }
+                        loaded = true
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        automationMessage(R.string.read_failed)
+                        finish()
+                    }
+                }
+                if (!loaded) return@KakushiTheme
                 val peers by DeviceStore.peers.collectAsState()
-                val peer = peers.firstOrNull { it.id == id }
-                val title = peer?.name ?: stringResource(R.string.device_control_title)
+                val peer = peers.firstOrNull { it.id == id && it.endpoint != null }
+                if (peer == null) {
+                    LaunchedEffect(id) { finish() }
+                    return@KakushiTheme
+                }
+                val title = peer.name
                 if (showLanPermission(peer, title)) return@KakushiTheme
-                val client = remember(id) { DeviceControlClient { app.sendDeviceCommand(id, it) } }
-                InspectWhileVisible(client) { client.observe() }
+                // A replacement record (including a manually edited route) must
+                // never inherit the previous record's picker or live actions.
+                val client = remember(peer) { DeviceControlClient { app.sendDeviceCommand(peer, it) } }
+                InspectWhileVisible(client) { client.observeRoutes(app.deviceRoutes(checkNotNull(peer.endpoint))) }
                 DeviceControlScreen(title, client, ::finish) { area ->
-                    if (peer?.endpoint != null && client.status?.management == true &&
+                    if (DeviceStore.peers.value.any { it === peer } && client.status?.management == true &&
                         !client.pending && !isFinishing && !restartOverlay.swiping) {
                         startActivity(Intent(this, RemoteManagementActivity::class.java)
                             .putExtra("device", id).putExtra("area", area.name))

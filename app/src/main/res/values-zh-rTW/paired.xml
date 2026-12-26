@@ -9,6 +9,7 @@
     <string name="pair_revoke_note">要撤銷 %1$s 控制本機的權限嗎？</string>
     <string name="pair_forget_note">要從清單移除 %1$s 嗎？若要撤銷控制權限，請同時在對方裝置取消連結。</string>
     <string name="pair_control">允許已連結的裝置控制本機</string>
+    <string name="pair_waiting_endpoint">正在等候網路或連接埠恢復</string>
     <string name="pair_listening">已開啟 Kakushi 遠端控制</string>
     <string name="pair_pending">有裝置請求連結</string>
     <string name="pair_temporary">正在等待連結，已連結的裝置暫時無法控制本機。取消邀請或 QR Code 到期後，會自動停止監聽。</string>

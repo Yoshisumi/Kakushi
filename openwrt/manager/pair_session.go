@@ -117,7 +117,7 @@ func (h *pairHost) receiveJoin(c net.Conn, b *pairBinding, pin string) {
 	if h.committing == p && h.bind == b {
 		h.committing = nil
 		if ack && h.change(peer.ID, &peer) {
-			h.enabled = true
+			h.enable()
 			granted = true
 		}
 		h.pairFailed = !granted
@@ -136,7 +136,7 @@ func (h *pairHost) accept(b *pairBinding) {
 		if err != nil {
 			h.mu.Lock()
 			if h.bind == b {
-				h.disable()
+				h.unbind()
 			}
 			h.mu.Unlock()
 			return

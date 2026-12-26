@@ -1367,3 +1367,6 @@ msgstr "Ожидание подтверждения сопряжения с др
 
 msgid "Waiting for a pairing request. Paired devices cannot control this device yet. Listening stops if you cancel the invitation or the code expires."
 msgstr "Ожидание сопряжения. Управление с ранее сопряжённых устройств отключено. Если отменить приглашение или дождаться истечения срока действия кода, порт закроется."
+
+msgid "Waiting for the network or listening port."
+msgstr "Ожидание доступной сети или порта для подключений."

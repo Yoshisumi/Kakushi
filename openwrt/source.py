@@ -11,7 +11,7 @@ import sources
 
 pin = "FlClash/concord"
 sources.PINS = {pin: sources.PINS[pin]}
-sources.PREFIX = "Kakushi-OpenWrt-0.2.1-r1"
+sources.PREFIX = "Kakushi-OpenWrt-0.2.2-r1"
 sources.FILES = (
     "LICENSE", "tools/sources.py", "tools/dependency-notices.py", "docs/dependency-notices.json",
     *("openwrt/" + path for path in """

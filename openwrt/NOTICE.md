@@ -1,4 +1,4 @@
-# Kakushi for OpenWrt 0.2.1
+# Kakushi for OpenWrt 0.2.2
 
 LuCI interface, integration and supervisor by 吉住あお (Yoshisumi Ao), GPL-3.0-only.
 Distributed without warranty. IPK and APK include the following:

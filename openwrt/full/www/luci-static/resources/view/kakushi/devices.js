@@ -288,7 +288,8 @@ function hostForm(submit) {
             temporary.hidden = committing || state.enabled || !state.invite || !!state.pending;
             config.hidden = active;
             const local = state.local ? 'LAN · ' + state.local : '';
-            const summary = [state.name, active ? local : '', active ? state.public : ''].filter(Boolean).join(' · ');
+            const waiting = state.enabled && !state.local;
+            const summary = [state.name, active ? local : '', active && !waiting ? state.public : ''].filter(Boolean).join(' · ');
             if (current.textContent !== summary) current.textContent = summary;
             if (!dirty && (port.value !== String(state.port) || published.value !== (state.public || ''))) {
                 port.value = String(state.port);
@@ -296,11 +297,12 @@ function hostForm(submit) {
                 usePublic.checked = !!state.public;
                 publicField.hidden = !usePublic.checked;
             }
-            const message = committing ? _('Waiting for pairing confirmation from the other device.') :
+            const message = waiting ? _('Waiting for the network or listening port.') :
+                committing ? _('Waiting for pairing confirmation from the other device.') :
                 state.pairFailed ? _('Pairing did not finish. Create a new pairing code and try again.') : '';
             if (receipt.textContent !== message) receipt.textContent = message;
             create.hidden = !committing && (!!state.invite || !!state.pending);
-            create.disabled = committing;
+            create.disabled = committing || waiting;
             showApproval(committing ? null : state.pending);
             showInvite(committing || state.pending ? null : state.invite);
         }
@@ -314,7 +316,7 @@ function remoteControl() {
     const panel = E('fieldset', { class: 'kp-panel' });
     const list = E('div');
     const ref = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
-    let peer, cancelRequest, busy = false, transient = false;
+    let peer, cancelRequest, busy = false, nextRead = Infinity, retry = 2000;
 
     // One deadline covers submission and every result read, including a stalled
     // RPC. Never replay a command after losing its receipt.
@@ -358,7 +360,10 @@ function remoteControl() {
         }
         catch (code) {
             if (peer === owner) {
-                transient = false;
+                // The existing LuCI poll may re-read status, never the command.
+                const lost = ['offline', 'timeout', 'expired', 'busy', 'failed'].includes(code);
+                nextRead = lost ? performance.now() + retry : Infinity;
+                if (lost) retry = Math.min(retry * 2, 30000);
                 panel.replaceChildren(note(failure(code, true)));
                 list.replaceChildren();
             }
@@ -407,6 +412,7 @@ function remoteControl() {
             choice.disabled = row.enabled !== true || row.checked !== false;
             return flow(choice, E('span', {}, [row.checked ? _('Selected') : row.detail || '']));
         });
+        nextRead = Infinity; // keep the picker snapshot until an explicit action
         list.replaceChildren(flow(...controls), E('div', { class: 'kp-choices' }, choices));
     }
 
@@ -419,7 +425,9 @@ function remoteControl() {
         if (!ref(view) || !Object.prototype.hasOwnProperty.call(phases, phase)) throw 'failed';
         const paused = phase === 'running' && state.paused;
         const actions = [];
-        transient = state.busy || phase === 'starting' || phase === 'stopping';
+        retry = 2000;
+        const transient = state.busy || phase === 'starting' || phase === 'stopping';
+        nextRead = performance.now() + (transient ? 0 : 8000);
         if (state.busy) actions.push(note(failure('busy')));
         else {
             if (phase === 'idle') {
@@ -454,7 +462,8 @@ function remoteControl() {
         cancelRequest?.();
         cancelRequest = null;
         peer = null;
-        transient = busy = panel.disabled = false;
+        nextRead = Infinity;
+        busy = panel.disabled = false;
         node.replaceChildren();
         panel.replaceChildren();
         list.replaceChildren();
@@ -465,6 +474,7 @@ function remoteControl() {
             if (busy) return;
             // A reopened panel owns a fresh session, even for the same row.
             peer = { ...target };
+            retry = 2000;
             panel.replaceChildren(note(_('Checking')));
             node.replaceChildren(flow(E('h4', {}, [peer.name, ' · ', peer.endpoint]),
                 button(_('Refresh'), () => run(refresh)), button(_('Close'), close)), panel);
@@ -472,7 +482,7 @@ function remoteControl() {
         },
         update(peers) {
             if (peer && !peers.some(p => p.id === peer.id && p.endpoint === peer.endpoint)) close();
-            if (peer && transient && !busy) return run(refresh);
+            if (peer && !busy && performance.now() >= nextRead) return run(refresh);
         }
     };
 }

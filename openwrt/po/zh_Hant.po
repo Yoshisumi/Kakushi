@@ -1367,3 +1367,6 @@ msgstr "正在等待對方裝置確認連結。"
 
 msgid "Waiting for a pairing request. Paired devices cannot control this device yet. Listening stops if you cancel the invitation or the code expires."
 msgstr "正在等待連結，已連結的裝置暫時無法控制本機。取消邀請或 QR Code 到期後，會自動停止監聽。"
+
+msgid "Waiting for the network or listening port."
+msgstr "正在等候網路或監聽連接埠恢復。"

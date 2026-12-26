@@ -1,6 +1,7 @@
 package app.yoshisumi.kakushi
 
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -379,10 +380,43 @@ class DeviceControlTest {
             }
         }
         try {
-            assertEquals(listOf(2_000L, 4_000L, 8_000L, 16_000L, 30_000L, 30_000L, 8_000L, 2_000L, 8_000L), waits)
+            assertEquals(listOf(2_000L, 4_000L, 8_000L, 8_000L, 8_000L, 8_000L, 8_000L, 2_000L, 8_000L), waits)
             assertTrue(checkNotNull(client.status).canStart)
             assertNull(client.message)
             assertFalse(client.pending)
+        } finally {
+            screen.cancelAndJoin()
+        }
+    }
+
+    @Test fun networkReplacementCancelsStaleCommandAndImmediatelyReadsStatusWithoutReplay() = runBlocking {
+        val routes = MutableStateFlow("wifi")
+        val commands = mutableListOf<String>()
+        var released = false
+        val client = DeviceControlClient { request ->
+            commands.add(request.getString("op"))
+            when (commands.size) {
+                1 -> status()
+                2 -> try { awaitCancellation() } finally { released = true }
+                3 -> { assertTrue(released); throw java.io.IOException() }
+                4 -> status().put("view", controlRef("new"))
+                else -> error("unexpected replay")
+            }
+        }
+        val screen = launch { client.observeRoutes(routes) }
+        try {
+            withTimeout(1_500) {
+                while (!client.actionsEnabled) yield()
+                client.apply(DeviceControlRequest("start", view))
+                assertTrue(client.pending)
+                routes.value = "offline"
+                while (commands.size < 3) yield()
+                assertNull(client.status)
+                routes.value = "ethernet"
+                while (!client.actionsEnabled) yield()
+                assertEquals(controlRef("new"), client.status?.view)
+                assertEquals(listOf("status", "start", "status", "status"), commands)
+            }
         } finally {
             screen.cancelAndJoin()
         }

@@ -9,6 +9,7 @@
     <string name="pair_revoke_note">Revoke access to this device for %1$s?</string>
     <string name="pair_forget_note">Remove %1$s from this list? To revoke access, also unpair on that device.</string>
     <string name="pair_control">Allow paired devices to control this device</string>
+    <string name="pair_waiting_endpoint">Waiting for network or port</string>
     <string name="pair_listening">Kakushi remote control is on</string>
     <string name="pair_pending">A device wants to pair</string>
     <string name="pair_temporary">Waiting for a pairing request. Paired devices cannot control this device yet. Listening stops if you cancel the invitation or the code expires.</string>

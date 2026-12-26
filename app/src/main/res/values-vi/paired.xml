@@ -9,6 +9,7 @@
     <string name="pair_revoke_note">Thu hồi quyền điều khiển máy này của %1$s?</string>
     <string name="pair_forget_note">Xóa %1$s khỏi danh sách? Để thu hồi quyền, hãy hủy ghép nối trên thiết bị kia.</string>
     <string name="pair_control">Cho phép thiết bị đã ghép nối điều khiển máy này</string>
+    <string name="pair_waiting_endpoint">Đang chờ mạng hoặc cổng khả dụng</string>
     <string name="pair_listening">Đã bật điều khiển Kakushi từ xa</string>
     <string name="pair_pending">Có thiết bị yêu cầu ghép nối</string>
     <string name="pair_temporary">Đang chờ yêu cầu ghép nối. Các thiết bị đã ghép nối tạm thời không thể điều khiển máy này. Máy sẽ ngừng lắng nghe khi bạn hủy lời mời hoặc mã hết hạn.</string>

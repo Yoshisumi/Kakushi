@@ -228,7 +228,7 @@ def paired_client():
         n, = struct.unpack(">I", exact(4))
         assert 2 <= n <= 384 * 1024
         return json.loads(exact(n))
-    with socket.create_connection((LAN, 42570), timeout=13) as sock:
+    with socket.create_connection((request.get("host", LAN), 42570), timeout=13) as sock:
         with tls.wrap_socket(sock) as conn, conn.makefile("rb") as stream:
             pub = run("openssl", "x509", "-inform", "DER", "-pubkey", "-noout", data=conn.getpeercert(True))
             key = run("openssl", "pkey", "-pubin", "-outform", "DER", data=pub)
@@ -241,7 +241,7 @@ def paired_client():
                     return struct.pack(">H", len(b)) + b
                 conn.sendall(struct.pack(">I", 0x4b500101) + utf(code) + utf(nonce) + utf("Kakushi 手机"))
                 assert exact(1) == b"\x01"
-                assert exact(int.from_bytes(exact(2), "big")) == b"Kakushi (OpenWrt)"
+                assert exact(int.from_bytes(exact(2), "big")) == b"Kakushi for OpenWrt"
                 if not request.get("disconnect"):
                     conn.sendall(b"\x01")
                     assert exact(1) == b"\x01"
@@ -343,6 +343,43 @@ def test_pair(root, inside, lan):
     assert offer.encode() not in (identities / "peers.json").read_bytes()
     status = command("status")
     assert status["management"] and status["phase"] == "idle"
+    # Keep the control UI closed during the outage. Recovery must not depend
+    # on a status RPC, a fresh invitation or a user toggling the service.
+    def listening(address):
+        with socket.socket() as s:
+            s.settimeout(0.3)
+            return s.connect_ex((address, 42570)) == 0
+    for old, new in ((LAN, "192.168.56.10"), ("192.168.56.10", LAN)):
+        run("ip", "addr", "del", old + "/24", "dev", "br-lan")
+        time.sleep(2.2)  # span two listener health checks
+        run("ip", "addr", "add", new + "/24", "dev", "br-lan")
+        wait_for(lambda: listening(new), "pair listener after LAN change")
+        reply = json.loads(run(*args, data=payload(host=new, command={"op": "status"})))
+        assert reply["management"] and reply["phase"] == "idle"
+    assert rpc("status")["enabled"]
+    print("PASS paired mTLS after LAN loss, renumbering and return, no LuCI or new invite", flush=True)
+    run("ip", "addr", "del", LAN + "/24", "dev", "br-lan")
+    with socket.socket() as occupied:
+        occupied.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        time.sleep(2.2)
+        occupied.bind(("0.0.0.0", 42570))
+        occupied.listen(1)
+        run("ip", "addr", "add", LAN + "/24", "dev", "br-lan")
+        time.sleep(1.2)
+        pending = rpc("status")
+        assert pending["enabled"] and not pending["local"]
+    wait_for(lambda: listening(LAN), "pair port released")
+    assert command("status")["management"]
+    print("PASS control stays enabled while the original port is busy and recovers on release", flush=True)
+    # Only the disposable router's daemon, in its own PID namespace.
+    daemon, = [path.parent for path in Path("/proc").glob("[0-9]*/cmdline")
+               if path.read_bytes().split(b"\0")[:2] == [MANAGER.encode(), b"pair-serve"]]
+    assert os.getpid() == 1 and (daemon / "exe").samefile(root / MANAGER[1:])
+    os.kill(int(daemon.name), 9)
+    wait_for(lambda: not daemon.exists() and listening(LAN), "pair procd respawn")
+    status = command("status")
+    assert status["management"] and status["phase"] == "idle"
+    print("PASS same-boot recovery after unexpected pairing daemon exit", flush=True)
     assert command("profiles", view=status["view"])["total"] == 0
     command("profiles.add", args={"name": "Mobile"}, bytes=len(PROFILE.encode()))
     profiles = command("profiles.list", args={}, bytes=0)["data"]

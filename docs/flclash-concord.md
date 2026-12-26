@@ -1,4 +1,4 @@
-# Kakushi 0.8.3（29）：Concord 与 mihomo YAML 兼容范围
+# Kakushi for Android 0.8.4（30）：Concord 与 mihomo YAML 兼容范围
 
 **代理服务只运行 Concord。** `ProxyService` 在独立进程 `:concord` 中启动引擎。导入 mihomo 格式的 YAML 后，应用会自动转换，保留来源文件。APK 不含 mihomo 内核，也没有切换或回退到其他内核的入口。
 

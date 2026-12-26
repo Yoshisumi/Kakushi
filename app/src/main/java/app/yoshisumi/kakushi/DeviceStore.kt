@@ -158,8 +158,13 @@ internal object DeviceStore {
     private fun prefs(context: Context) = context.getSharedPreferences("paired-devices", Context.MODE_PRIVATE)
     fun port(context: Context) = prefs(context).getInt("port", PAIR_PORT).takeIf { it in 1024..65535 } ?: PAIR_PORT
     fun published(context: Context) = prefs(context).getString("public", null).orEmpty()
-    fun saveHost(context: Context, port: Int, published: String?) =
-        prefs(context).edit { putInt("port", port); putString("public", published) }
+    fun preferredLan(context: Context) = prefs(context).getString("preferredLan", null)
+    fun saveHost(context: Context, port: Int, published: String?, preferredLan: String?) =
+        prefs(context).edit {
+            putInt("port", port)
+            putString("public", published)
+            putString("preferredLan", preferredLan)
+        }
 
     @Synchronized fun load(context: Context) {
         if (loaded != null) return

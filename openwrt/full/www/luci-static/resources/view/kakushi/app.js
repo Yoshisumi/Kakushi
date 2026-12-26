@@ -38,7 +38,7 @@ return view.extend({
 
         let m, s, o;
 
-        m = new form.Map('kakushi', _('Kakushi'), _('Enable the service, select a profile and use Save & Apply. After replacing the selected YAML, use Hot Reload to convert and apply it without restarting Concord.'));
+        m = new form.Map('kakushi', 'Kakushi for OpenWrt', _('Enable the service, select a profile and use Save & Apply. After replacing the selected YAML, use Hot Reload to convert and apply it without restarting Concord.'));
 
         s = m.section(form.TableSection, 'status', _('Status'));
         s.anonymous = true;

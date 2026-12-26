@@ -9,6 +9,7 @@
     <string name="pair_revoke_note">%1$s 기기의 제어 권한을 취소할까요?</string>
     <string name="pair_forget_note">목록에서 %1$s 기기를 지울까요? 제어 권한을 취소하려면 상대 기기에서도 페어링을 해제하세요.</string>
     <string name="pair_control">페어링된 기기에서 이 기기 제어 허용</string>
+    <string name="pair_waiting_endpoint">네트워크 또는 포트 대기 중</string>
     <string name="pair_listening">Kakushi 원격 제어 사용 중</string>
     <string name="pair_pending">기기에서 페어링을 요청했습니다</string>
     <string name="pair_temporary">페어링 요청을 기다리는 중입니다. 기존에 페어링된 기기는 현재 이 기기를 제어할 수 없습니다. 초대를 취소하거나 코드가 만료되면 연결 대기가 종료됩니다.</string>

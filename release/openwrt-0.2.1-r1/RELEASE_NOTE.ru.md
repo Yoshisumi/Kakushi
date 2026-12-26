@@ -1,4 +1,4 @@
-# Kakushi on OpenWrt 0.2.1-r1
+# Kakushi for OpenWrt 0.2.1-r1
 
 [简体中文](RELEASE_NOTE.md) · **Русский** · [فارسی](RELEASE_NOTE.fa.md) · [العربية](RELEASE_NOTE.ar.md)
 

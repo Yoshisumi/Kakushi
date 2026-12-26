@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/tls"
 	"encoding/base64"
 	"encoding/json"
@@ -35,7 +36,7 @@ const (
 	pairRun    = "/var/run/kakushi-pair"
 	pairSock   = pairRun + "/rpc"
 	pairPrefix = "kakushi://pair/#"
-	pairName   = "Kakushi (OpenWrt)"
+	pairName   = "Kakushi for OpenWrt"
 	pairLimit  = 32
 )
 
@@ -95,8 +96,10 @@ type pairHost struct {
 	cert       tls.Certificate
 	file       string
 	db         pairRecords
+	listenTCP  func(string, string) (net.Listener, error)
 	bind       *pairBinding
-	enabled    bool
+	enabled    bool // explicit control permission, even while the LAN is down
+	resumeFile string
 	offer      *pairOffer
 	committing *pairAttempt
 	join       string
@@ -164,7 +167,10 @@ func newPairHost(dir string) (*pairHost, error) {
 	if err != nil {
 		return nil, errPair
 	}
-	h := &pairHost{cert: cert, file: dir + "/peers.json", active: make(map[*pairOperation]bool), slots: make(chan struct{}, 6)}
+	h := &pairHost{
+		cert: cert, file: dir + "/peers.json", listenTCP: net.Listen,
+		active: make(map[*pairOperation]bool), slots: make(chan struct{}, 6),
+	}
 	h.db = pairRecords{Pin: pin, Port: 42570, Peers: []pairPeer{}}
 	if s, err := os.Lstat(h.file); err == nil {
 		if !s.Mode().IsRegular() || s.Mode().Perm()&0077 != 0 || s.Size() > 65536 {
@@ -193,6 +199,9 @@ func (h *pairHost) save(db pairRecords) bool {
 		return false
 	}
 	h.db = db
+	if h.enabled && h.hasInbound() {
+		h.rememberListener()
+	}
 	return true
 }
 
@@ -251,9 +260,64 @@ func (h *pairHost) cancelOffer() {
 	h.committing = nil
 }
 
-func (h *pairHost) disable() {
-	h.cancelOffer()
+// A procd respawn may resume control only in this boot, with exactly the
+// same identity, grants and endpoint. The marker lives in the locked 0700
+// runtime directory, never in the persistent peer database or a backup.
+func (h *pairHost) listenerStamp() [sha256.Size]byte {
+	b, _ := json.Marshal(h.db)
+	return sha256.Sum256(b)
+}
+
+func (h *pairHost) restoreListener(path string) error {
+	h.resumeFile = path
+	if st, err := os.Lstat(path); err == nil && st.Mode() == 0600 && st.Size() == sha256.Size && h.hasInbound() {
+		stamp := h.listenerStamp()
+		if data, err := os.ReadFile(path); err == nil && string(data) == string(stamp[:]) {
+			h.enabled = true
+			return nil
+		}
+	}
+	return h.forgetListener()
+}
+
+func (h *pairHost) rememberListener() {
+	if h.resumeFile != "" {
+		stamp := h.listenerStamp()
+		// Recovery is best effort. A failed runtime write must not undo
+		// an already committed approval or authorize a different database.
+		if atomicWrite(h.resumeFile, stamp[:]) != nil {
+			h.forgetListener()
+		}
+	}
+}
+
+func (h *pairHost) forgetListener() error {
+	if h.resumeFile != "" {
+		if err := os.Remove(h.resumeFile); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+	}
+	return nil
+}
+
+func (h *pairHost) enable() {
+	if !h.enabled {
+		h.enabled = true
+		h.rememberListener()
+	}
+}
+
+func (h *pairHost) disable() error {
 	h.enabled = false
+	err := h.forgetListener()
+	h.unbind()
+	return err
+}
+
+// Invitations, approvals and authenticated sockets belong to one binding.
+// Losing it never creates a new invitation or changes control permission.
+func (h *pairHost) unbind() {
+	h.cancelOffer()
 	if h.bind != nil {
 		h.bind.cancel()
 		h.bind.Close()
@@ -271,7 +335,7 @@ func (h *pairHost) expire(now time.Time) {
 		h.cancelOffer()
 	}
 	if h.bind != nil && h.offer == nil && h.committing == nil && !h.enabled {
-		h.disable()
+		h.unbind()
 	}
 }
 
@@ -280,7 +344,15 @@ func (h *pairHost) hasInbound() bool {
 }
 
 func pairLAN() netip.Prefix {
-	device := uciGet("device")
+	// A transient UCI failure must not move an enabled listener onto
+	// br-lan when the administrator selected another interface.
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	raw, err := exec.CommandContext(ctx, "uci", "-q", "get", "kakushi.main.device").Output()
+	if err != nil {
+		return netip.Prefix{}
+	}
+	device := strings.TrimSpace(string(raw))
 	if device == "" {
 		device = "br-lan"
 	}
@@ -291,25 +363,50 @@ func pairLAN() netip.Prefix {
 	if err != nil || ifc.Flags&net.FlagUp == 0 || ifc.Flags&net.FlagLoopback != 0 {
 		return netip.Prefix{}
 	}
-	addrs, _ := ifc.Addrs()
+	addrs, err := ifc.Addrs()
+	if err != nil {
+		return netip.Prefix{}
+	}
 	for _, a := range addrs {
 		p, e := netip.ParsePrefix(a.String())
-		if e == nil && p.Addr().Is4() && p.Addr().IsPrivate() && p.Bits() >= 8 && p.Bits() <= 30 {
+		if e == nil && pairPrivateLAN(p) {
 			return p
 		}
 	}
 	return netip.Prefix{}
 }
 
+func pairPrivateLAN(p netip.Prefix) bool {
+	return p.IsValid() && p.Addr().Is4() && p.Addr().IsPrivate() && p.Bits() >= 8 && p.Bits() <= 30
+}
+
+// Called under mu at most once per tick. Retry only an already enabled
+// endpoint; neither a failed first enable nor a saved peer starts a listener.
+func (h *pairHost) reconcile(network netip.Prefix) {
+	if h.closing {
+		return
+	}
+	if h.bind != nil && h.bind.network != network {
+		h.unbind()
+	}
+	if h.bind == nil && h.enabled && h.hasInbound() && pairPrivateLAN(network) {
+		h.listen(network, h.db.Port, h.db.Public, false)
+	}
+}
+
 func (h *pairHost) listen(network netip.Prefix, port int, public string, invite bool) string {
 	if h.committing != nil {
 		return "busy"
 	}
-	if !network.IsValid() || !pairPrefs(port, public) {
+	if !pairPrivateLAN(network) || !pairPrefs(port, public) {
 		return "invalid"
 	}
 	if !invite && !h.hasInbound() {
 		return "denied"
+	}
+	if h.bind != nil && h.bind.network != network ||
+		(h.bind != nil || h.enabled) && (h.db.Port != port || h.db.Public != public) {
+		return "busy" // Never change exposure while enabled, even between bindings.
 	}
 	local := net.JoinHostPort(network.Addr().String(), strconv.Itoa(port))
 	var offer *pairOffer
@@ -330,11 +427,8 @@ func (h *pairHost) listen(network netip.Prefix, port int, public string, invite 
 		}
 		offer.qr = base64.StdEncoding.EncodeToString(png)
 	}
-	if h.bind != nil && (h.bind.network != network || h.db.Port != port || h.db.Public != public) {
-		return "busy" // Do not move an existing grant to a public endpoint implicitly.
-	}
 	if h.bind == nil {
-		l, err := net.Listen("tcp4", local)
+		l, err := h.listenTCP("tcp4", local)
 		if err != nil {
 			return "busy"
 		}
@@ -356,7 +450,7 @@ func (h *pairHost) listen(network netip.Prefix, port int, public string, invite 
 		h.pairFailed = false
 		h.offer = offer
 	} else {
-		h.enabled = true
+		h.enable()
 	}
 	return ""
 }
@@ -411,7 +505,9 @@ func (h *pairHost) rpc(q pairQuery) map[string]any {
 		return job.reply
 	case "status":
 		local := ""
-		if network.IsValid() {
+		// While disabled, preview the intended address. Once enabled, never
+		// advertise a socket that is still waiting for the address or port.
+		if network.IsValid() && (!h.enabled || h.bind != nil && h.bind.network == network) {
 			local = net.JoinHostPort(network.Addr().String(), strconv.Itoa(h.db.Port))
 		}
 		r := map[string]any{"ok": true, "name": pairName, "pin": h.db.Pin, "local": local, "port": h.db.Port,
@@ -429,7 +525,9 @@ func (h *pairHost) rpc(q pairQuery) map[string]any {
 	case "cancel":
 		h.cancelOffer()
 	case "disable":
-		h.disable()
+		if h.disable() != nil {
+			return pairResult("failed")
+		}
 	case "approve", "reject":
 		if h.offer == nil || h.offer.pending == nil || h.offer.pending.id != a.ID {
 			return pairResult("expired")
@@ -475,6 +573,9 @@ func (h *pairHost) rpc(q pairQuery) map[string]any {
 		}
 		if !h.hasInbound() {
 			h.enabled = false
+			if h.forgetListener() != nil {
+				return pairResult("failed")
+			}
 		}
 	case "join":
 		return pairResult(h.startJoin(a))
@@ -546,6 +647,9 @@ func pairServe() error {
 	if err != nil {
 		return err
 	}
+	if h.restoreListener(pairRun+"/enabled") != nil {
+		return errPair
+	}
 	os.Remove(pairSock)
 	l, err := net.Listen("unix", pairSock)
 	if err != nil {
@@ -566,11 +670,13 @@ func pairServe() error {
 				h.mu.Lock()
 				h.expire(time.Now())
 				b := h.bind
+				check := b != nil || h.enabled
 				h.mu.Unlock()
-				if b != nil && b.network != pairLAN() {
+				if check {
+					network := pairLAN()
 					h.mu.Lock()
 					if h.bind == b {
-						h.disable()
+						h.reconcile(network)
 					}
 					h.mu.Unlock()
 				}
@@ -578,10 +684,15 @@ func pairServe() error {
 		}
 	})
 	defer func() {
+		stopping := ctx.Err() != nil
 		cancel()
 		h.mu.Lock()
 		h.closing = true
-		h.disable()
+		if stopping {
+			h.disable()
+		} else {
+			h.unbind() // Unexpected local RPC failure: let procd recover.
+		}
 		if h.joining != nil {
 			h.joining()
 		}

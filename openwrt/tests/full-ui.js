@@ -97,7 +97,11 @@ async function page(name, writable = true) {
 	}
 	const field = key => fields.find(f => f.key === key);
 	const form = { Map: class {
-		constructor(pkg) { assert.equal(pkg, 'kakushi'); this.readonly = !writable; }
+		constructor(pkg, title) {
+			assert.equal(pkg, 'kakushi');
+			this.title = title;
+			this.readonly = !writable;
+		}
 		section(type, id) { return new Section(id); }
 		lookupOption(key) { return [field(key)]; }
 		async render() {
@@ -116,10 +120,10 @@ async function page(name, writable = true) {
 	const load = file => new Function(...Object.keys(modules), js(file))(...Object.values(modules));
 	const tools = modules.kakushi = load('tools/kakushi');
 	const app = load(`view/kakushi/${name}`);
-	await app.render(await app.load());
+	const map = await app.render(await app.load());
 	const button = label => buttons.find(b => b.textContent === label);
 	return {
-		app, calls, handlers, state, windows, window, tools, tabs, field, messages, button,
+		app, map, calls, handlers, state, windows, window, tools, tabs, field, messages, button,
 		click: label => button(label).click(), tick: () => Promise.all(polls.map(fn => fn()))
 	};
 }
@@ -127,6 +131,8 @@ async function page(name, writable = true) {
 test('Kakushi 菜单挂载上游六页、保留 GPL 和固定源码出处', () => {
 	const menu = JSON.parse(read('usr/share/luci/menu.d/luci-app-kakushi.json'));
 	const base = 'admin/services/kakushi';
+	assert.equal(menu[base].title, 'Kakushi');
+	assert.equal(menu[`${base}/config`].title, 'App Config');
 	assert.equal(menu[base].action.type, 'firstchild');
 	assert.deepEqual(menu[base].depends, { acl: ['luci-app-kakushi'], uci: { kakushi: true } });
 	for (const [i, name] of pages.entries()) {
@@ -175,6 +181,7 @@ test('实际 RPC、ACL 和 init 命令与界面一致', () => {
 
 test('应用页加载本地文件、订阅与 procd 限制，区分暂停、热重载、服务重载和重启', async () => {
 	const p = await page('app');
+	assert.equal(p.map.title, 'Kakushi for OpenWrt');
 	assert.deepEqual(p.field('profile').choices, ['file:local.yaml', 'subscription:remote']);
 	assert.ok(p.field('rlimit_nofile_soft') && p.field('scheduled_restart') && p.field('core_only'));
 	assert.equal(p.field('device').validate('main', 'br-lan.3'), true);

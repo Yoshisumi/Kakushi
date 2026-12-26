@@ -216,7 +216,7 @@ private fun PairScreen(draft: PairDraft, external: Boolean, dispatch: (PairActio
     val controlling = key(active) { active?.controlling?.collectAsState()?.value == true }
     val hasControllers = peers.any { it.endpoint == null }
     fun stopListening() {
-        if (active != null && DeviceHost.endpoint.value === active) {
+        if (active != null && DeviceHost.endpoint.value?.controlling === active.controlling) {
             context.stopService(Intent(context, DeviceService::class.java))
         }
     }
@@ -266,7 +266,8 @@ private fun PairScreen(draft: PairDraft, external: Boolean, dispatch: (PairActio
                         }
                     }
                 } else if (hosting && active != null) {
-                    SettingRow(Icons.Rounded.Lock, stringResource(R.string.pair_control), active.local.text,
+                    SettingRow(Icons.Rounded.Lock, stringResource(R.string.pair_control),
+                        active.local?.text ?: stringResource(R.string.pair_waiting_endpoint),
                         checked = controlling, enabled = controlling || hasControllers && offer != null) {
                         if (controlling) stopListening()
                         else if (DeviceHost.endpoint.value === active && DeviceHost.gate.invite.value === offer &&
@@ -274,10 +275,12 @@ private fun PairScreen(draft: PairDraft, external: Boolean, dispatch: (PairActio
                             active.controlling.value = true
                         }
                     }
-                    if (active.published.proxy != null) Text(active.published.text, Modifier.padding(12.dp))
+                    if (active.published?.proxy != null) Text(active.published.text, Modifier.padding(12.dp))
                     if (!controlling && offer != null) PairNote(R.string.pair_temporary)
                     if (offer == null && pairFailed && !hostError) PairNote(R.string.pair_incomplete, true)
-                    if (offer != null) {
+                    if (active.local == null) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    } else if (offer != null) {
                         // Restart the entire QR state, including the matrix held by produceState.
                         key(offer) { InviteCode(active, offer) }
                     } else if (controlling) {

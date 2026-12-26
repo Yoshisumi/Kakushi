@@ -4,11 +4,11 @@
 
 Kakushi 是基于 `Concord` 的开源代理客户端，支持 Android 和 OpenWrt。
 
-**OpenWrt（预发布）**：[下载 0.2.1-r1](https://github.com/Yoshisumi/Kakushi/releases/tag/openwrt-v0.2.1-r1) · [安装与使用](openwrt/README.md)。按固件的包管理器选择：`opkg` 选 IPK，`apk` 选 APK。
+**Kakushi for OpenWrt（预发布）**：[下载 0.2.2-r1](https://github.com/Yoshisumi/Kakushi/releases/tag/openwrt-v0.2.2-r1) · [安装与使用](openwrt/README.md)。按固件的包管理器选择：`opkg` 选 IPK，`apk` 选 APK。
 
 目标架构：`x86_64`、ARMv7（`arm_cortex-a15_neon-vfpv4`）、ARMv8-A（`aarch64_generic`）。两个 ARM 版本仅在 QEMU 用户态模拟下测试，尚未在真机上测试。
 
-## Android
+## Kakushi for Android
 
 Android 版适用于手机、平板和电视，支持 mihomo 格式的 YAML、HTTPS 订阅和节点分享链接。配对局域网内的设备后，可以推送配置、切换节点。下文介绍 Android 版的安装、使用和构建。
 
@@ -79,7 +79,7 @@ Android 系统权限、Root 授权、界面模式和设备信任由被控设备�
 
 远程控制默认关闭。关闭时生成配对码只临时监听，取消或过期会自动停止。配对成功后，所有已授权设备都能控制本机。远程启动代理时，请保持被控端的设备服务运行。
 
-设备服务独立于代理，停止代理后仍可操作。点通知的「关闭」或关闭「允许已配对的设备控制本机」即可停止监听。断网或本机监听地址改变后须重新开启。地址变动时可在控制端编辑设备，身份不变。要撤销权限，请在**被控端**的设备列表中取消对应配对。
+设备服务独立于代理，停止代理后仍可操作。点通知的「关闭」或关闭「允许已配对的设备控制本机」即可停止监听。断网或切换网络时会保留开启状态，网络恢复后自动重试原端口。已配对设备在地址和端口可达后即可直接重连。地址变动时可在控制端编辑设备，身份不变。要撤销权限，请在**被控端**的设备列表中取消对应配对。
 
 ## 功能概览
 

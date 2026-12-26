@@ -2,6 +2,9 @@ package app.yoshisumi.kakushi
 
 import androidx.compose.runtime.*
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import org.json.JSONObject
 
 internal class DeviceControlStatus(reply: JSONObject) {
@@ -59,6 +62,10 @@ internal class DeviceControlClient(private val send: suspend (JSONObject) -> JSO
     private var owner: CoroutineScope? = null
     private var pickerMove: Job? = null
 
+    // collectLatest joins the old observer and its action jobs before a
+    // fresh status read. A route event never replays an in-flight mutation.
+    suspend fun observeRoutes(routes: Flow<*>) = routes.distinctUntilChanged().collectLatest { observe() }
+
     suspend fun observe(pause: suspend (Long) -> Unit = { delay(it) }) = coroutineScope {
         owner = this
         try {
@@ -73,7 +80,8 @@ internal class DeviceControlClient(private val send: suspend (JSONObject) -> JSO
                 val current = status
                 if (current == null) {
                     pause(retry)
-                    retry = (retry * 2).coerceAtMost(30_000L)
+                    // A remote-only outage has no local network event.
+                    retry = (retry * 2).coerceAtMost(8_000L)
                 } else {
                     retry = 2_000L
                     pause(if (current.busy || !current.idle && !current.running) 1_800L else 8_000L)

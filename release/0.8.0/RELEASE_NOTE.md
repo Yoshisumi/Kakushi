@@ -1,4 +1,4 @@
-# Kakushi 0.8.0
+# Kakushi for Android 0.8.0
 
 **简体中文** · [Русский](RELEASE_NOTE.ru.md) · [فارسی](RELEASE_NOTE.fa.md) · [العربية](RELEASE_NOTE.ar.md)
 

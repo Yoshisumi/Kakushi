@@ -1,4 +1,4 @@
-# Kakushi on OpenWrt（预发布版）
+# Kakushi for OpenWrt（预发布版）
 
 在 LuCI「服务 → Kakushi」管理 Concord，用 Zashboard 选择节点。界面和接管脚本基于 OpenWrt-nikki 适配，沿用系统主题。各架构均使用 Concord。
 
@@ -6,33 +6,33 @@
 
 ## 安装
 
-从 [OpenWrt 0.2.1-r1 预发布页](https://github.com/Yoshisumi/Kakushi/releases/tag/openwrt-v0.2.1-r1) 下载一个与固件匹配的包。用 `opkg print-architecture` 或 `cat /etc/apk/arch` 核对包架构。这里的 APK 是 OpenWrt 软件包，不是 Android 应用。
+从 [Kakushi for OpenWrt 0.2.2-r1 预发布页](https://github.com/Yoshisumi/Kakushi/releases/tag/openwrt-v0.2.2-r1) 选择与固件匹配的安装包。用 `opkg print-architecture` 或 `cat /etc/apk/arch` 核对包架构。这里的 APK 是 OpenWrt 软件包，不是 Android 应用。
 
 | 包架构 | opkg（IPK） | apk（APK） |
 | --- | --- | --- |
-| `x86_64` | `luci-app-kakushi_0.2.1-r1_x86_64.ipk` | `luci-app-kakushi-0.2.1-r1.apk` |
-| `arm_cortex-a15_neon-vfpv4` | `luci-app-kakushi_0.2.1-r1_arm_cortex-a15_neon-vfpv4.ipk` | `luci-app-kakushi-0.2.1-r1_arm_cortex-a15_neon-vfpv4.apk` |
-| `aarch64_generic` | `luci-app-kakushi_0.2.1-r1_aarch64_generic.ipk` | `luci-app-kakushi-0.2.1-r1_aarch64_generic.apk` |
+| `x86_64` | `luci-app-kakushi_0.2.2-r1_x86_64.ipk` | `luci-app-kakushi-0.2.2-r1.apk` |
+| `arm_cortex-a15_neon-vfpv4` | `luci-app-kakushi_0.2.2-r1_arm_cortex-a15_neon-vfpv4.ipk` | `luci-app-kakushi-0.2.2-r1_arm_cortex-a15_neon-vfpv4.apk` |
+| `aarch64_generic` | `luci-app-kakushi_0.2.2-r1_aarch64_generic.ipk` | `luci-app-kakushi-0.2.2-r1_aarch64_generic.apk` |
 
 ARMv7 和 ARMv8-A 仅在 QEMU 用户态下测试过：OpenWrt 24.10.8 和 25.12.6 的离线包安装与卸载（跳过维护脚本）、HTTP 代理、SOCKS5 UDP 和 URL Test 选点。尚未在 ARM 真机验证启动、TUN、防火墙接管及吞吐。包架构不匹配时不要强制安装。
 
 要求 firewall4、可用的 LuCI 和匹配固件内核 ABI 的软件源。先检查架构、可写存储、临时空间及[依赖和模拟安装方法](packaging/README.md)。派生固件尤其需要核对内核模块和 `yq`，缺包时先修复软件源。安装前处理好尚未提交的防火墙改动。升级或重装前先按下节第 1 步备份，停用旧版 Kakushi 并确认接管已撤销。
 
-将安装包复制到路由器 `/tmp`，只执行对应的一组命令。安装包均未签名。**以下示例为 x86_64；ARM 用户请同时替换文件名和预发布页列出的 SHA-256。**
+将安装包复制到路由器 `/tmp`，只执行对应的一组命令。安装包均未签名。**以下示例为 x86_64；ARM 用户请同时替换文件名和预发布页中对应的 SHA-256。**
 
 ```sh
 # opkg
 cd /tmp
-pkg=luci-app-kakushi_0.2.1-r1_x86_64.ipk
-echo "df241d0d61b69940dfcd2da144ed8f28a3c942634466c9b1104d824eb4815f04  $pkg" | sha256sum -c - &&
+pkg=luci-app-kakushi_0.2.2-r1_x86_64.ipk
+echo "4ab8d30eb4f4430699130b651233244032dbbf7a447d745a8c5a44b76d709b69  $pkg" | sha256sum -c - &&
     opkg update && opkg install "/tmp/$pkg"
 ```
 
 ```sh
 # apk：仅对本次安装的未签名本地包使用 --allow-untrusted
 cd /tmp
-pkg=luci-app-kakushi-0.2.1-r1.apk
-echo "65cd6788a3c403e26cedf1c5c290b682b17b6302b40d50e4bd62539f07f56bd4  $pkg" | sha256sum -c - &&
+pkg=luci-app-kakushi-0.2.2-r1.apk
+echo "58a4af133e73d05f19711c3faa545fc6a81b916d178ccb1728151a2e7ac2bef8  $pkg" | sha256sum -c - &&
     apk update && apk add --allow-untrusted "/tmp/$pkg"
 ```
 
@@ -73,7 +73,7 @@ echo "65cd6788a3c403e26cedf1c5c290b682b17b6302b40d50e4bd62539f07f56bd4  $pkg" | 
 - **控制本机**：点「生成配对码」，用 Android 版 Kakushi 扫码、粘贴一次性链接，或手动输入地址、指纹和 8 位验证码。邀请仅可使用一次，5 分钟有效，输错 5 次作废。收到请求后，在 60 秒内核对请求设备的指纹，确认后点「允许」。完整授权包含私密配置和备份，仅授予可信设备。
 - **控制其他设备**：在对方设备生成配对码，在 LuCI 粘贴一次性链接或手动输入，回到对方设备核对指纹并允许。可查看状态、连接、断开、恢复、切换模式、配置和节点。两个方向分别授权，最多保存 32 条记录。撤销控制权限时在**被控端**取消配对。
 - **局域网**：默认监听所选 LAN 接口的私有 IPv4 地址，TCP `42570`，仅接受同子网直连。**公网**：打开「使用公网地址」，填写 `https://example.org/kakushi`（反向代理需将该路径的 WebSocket Upgrade 转发至 `http://LAN地址:42570`，保留 Host，关闭缓存，留足超时）或 `tcp://example.org:42570`（原样透传 TCP）。两者都保留端到端双向 TLS。公网入口及防火墙由管理员配置，切勿将 LuCI、Zashboard 或控制器作为配对入口。
-- **配对后**：允许控制开关同时作用于所有已授权的控制端。暂停或停止代理时配对服务仍可用。关闭控制开关会中止本机入站会话；重启或升级后需重新开启。身份和授权在 `/etc/kakushi/devices/`，妥善保护系统备份，勿将同一设备身份复制给其他路由器。
+- **配对后**：允许控制开关同时作用于所有已授权的控制端。暂停或停止代理时配对服务仍可用。断网或 LAN 地址变化时保留开启状态，网络恢复后自动重试原端口，无需重新配对。直连地址变动时在控制端更新地址。同次开机中配对进程异常退出时，procd 可按原授权和端口恢复监听。关闭控制开关会中止本机入站会话；重启或升级后需重新开启。身份和授权在 `/etc/kakushi/devices/`，妥善保护系统备份，勿将同一设备身份复制给其他路由器。
 - **手机管理路由器**：运行中可追加独立 YAML，停止后可切换、编辑、备份和还原适用的配置。为保护路由器，上传仅接受受支持的代理和路由字段，不能包含脚本、本机文件路径、额外监听或私钥。涉及共享资源、订阅设置、系统权限和路由器特有选项时请在 LuCI 操作。
 
 ### 接管与兼容性
@@ -137,7 +137,7 @@ ip -6 rule show
 ```sh
 python3 -IB openwrt/source.py
 export CONCORD="$PWD/FlClash/concord"
-export OUT="$PWD/build/openwrt/0.2.1-r1"
+export OUT="$PWD/build/openwrt/0.2.2-r1"
 export SDK=/absolute/path/to/extracted-toolchain
 export APK=/absolute/path/to/apk.static
 command -v po2lmo && bash openwrt/build.sh

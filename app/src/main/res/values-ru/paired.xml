@@ -9,6 +9,7 @@
     <string name="pair_revoke_note">Запретить %1$s управлять этим устройством?</string>
     <string name="pair_forget_note">Удалить %1$s из списка? Чтобы отозвать доступ, разорвите пару и на другом устройстве.</string>
     <string name="pair_control">Разрешить управление с сопряжённых устройств</string>
+    <string name="pair_waiting_endpoint">Ожидание доступной сети или порта</string>
     <string name="pair_listening">Удалённое управление Kakushi включено</string>
     <string name="pair_pending">Устройство запрашивает сопряжение</string>
     <string name="pair_temporary">Ожидание сопряжения. Управление с ранее сопряжённых устройств отключено. Если отменить приглашение или дождаться истечения срока действия кода, порт закроется.</string>

@@ -1,4 +1,4 @@
-# OpenWrt 0.2.1-r1 · 双格式打包
+# OpenWrt 0.2.2-r1 · 双格式打包
 
 从源码完整构建见 [使用说明](../README.md#构建与测试)。`build.sh` 构建静态 Concord 和 Go 管理器、准备 Zashboard 与许可文件，再调用 `package.sh` 并生成两个同名 `.sha256`。已有完整输入时可单独离线打包。
 
@@ -19,7 +19,7 @@
 ```sh
 export CONCORD="$PWD/FlClash/concord"
 export KAKUSHI_TARGET=armv7  # 或 armv8
-export OUT="$PWD/build/openwrt/0.2.1-r1/$KAKUSHI_TARGET"
+export OUT="$PWD/build/openwrt/0.2.2-r1/$KAKUSHI_TARGET"
 export SDK=/absolute/path/to/extracted-toolchain
 bash openwrt/build.sh
 ```
@@ -53,8 +53,8 @@ bash openwrt/package.sh
 
 | 格式 | 未签名本地包 |
 | --- | --- |
-| opkg / IPK | `luci-app-kakushi_0.2.1-r1_x86_64.ipk` |
-| apk v3 | `luci-app-kakushi-0.2.1-r1.apk` |
+| opkg / IPK | `luci-app-kakushi_0.2.2-r1_x86_64.ipk` |
+| apk v3 | `luci-app-kakushi-0.2.2-r1.apk` |
 
 IPK 按 OpenWrt 24.10 的 [`scripts/ipkg-build`](https://github.com/openwrt/openwrt/blob/openwrt-24.10/scripts/ipkg-build) 使用 gzip 压缩的 GNU tar，依次包含 `./debian-binary`（`2.0`）、`./data.tar.gz`、`./control.tar.gz`。属主为 `0:0`，`Installed-Size` 按解压后的 data tar 字节数计算。APK 另含 `/lib/apk/packages/` 元数据。时间戳默认 `1797328438`，可用 `SOURCE_DATE_EPOCH` 指定。复现时还需统一输入及工具版本。
 
@@ -78,7 +78,7 @@ luci-base rpcd rpcd-mod-ucode procd uci ca-bundle ip-full nftables-json kmod-nft
 
 ## 隔离测试
 
-`kakushi-pair` 由具备写权限的配对 RPC 按需启动，独立于核心服务，无开机监听。升级与卸载先停止该进程。配对测试使用隔离网络、临时 EC 身份和合成配置。可选 Android JVM 联调：使用 Android 0.8.3 debug 的 Kotlin 类目录、Kotlin 标准库、kotlinx-coroutines-core-jvm 与 org.json 组成类路径，执行 `javac -cp "$CP" -d "$CLASSES" openwrt/tests/AndroidPeer.java`，再设置 `KAKUSHI_ANDROID_CP="$CLASSES:$CP"`、`KAKUSHI_JAVA` 为 Java 21 可执行文件的绝对路径。所有类路径均须为绝对路径，测试程序只由下述脚本通过匿名管道调用。
+`kakushi-pair` 由具备写权限的配对 RPC 按需启动，独立于核心服务，无开机监听。升级与卸载先停止该进程。配对测试使用隔离网络、临时 EC 身份和合成配置。可选 Android JVM 联调：使用 Android 0.8.4 debug 的 Kotlin 类目录、Kotlin 标准库、kotlinx-coroutines-core-jvm 与 org.json 组成类路径，执行 `javac -cp "$CP" -d "$CLASSES" openwrt/tests/AndroidPeer.java`，再设置 `KAKUSHI_ANDROID_CP="$CLASSES:$CP"`、`KAKUSHI_JAVA` 为 Java 21 可执行文件的绝对路径。所有类路径均须为绝对路径，测试程序只由下述脚本通过匿名管道调用。
 
 ARM 可先用 QEMU 用户态模拟测试管理器、控制器、HTTP 代理、SOCKS5 UDP 往返和 URL Test 固定策略。例如在仓库根目录运行：
 

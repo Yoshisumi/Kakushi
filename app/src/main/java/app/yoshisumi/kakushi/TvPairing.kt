@@ -169,8 +169,8 @@ internal fun HomeActivity.TvPairing(nav: TvNavigation, layout: TvLayout, draft: 
                 published?.let { add("${getString(R.string.pair_public)} · $it") }
             } else {
                 add(getString(if (controlling) R.string.pair_listening else R.string.pair_temporary))
-                add(binding.local.text)
-                if (binding.published.text != binding.local.text)
+                add(binding.local?.text ?: getString(R.string.pair_waiting_endpoint))
+                if (binding.published?.proxy != null)
                     add("${getString(R.string.pair_public)} · ${binding.published.text}")
                 add("${getString(R.string.pair_pin)} · ${binding.pin.displayPin()}")
             }
@@ -206,13 +206,14 @@ internal fun HomeActivity.TvPairing(nav: TvNavigation, layout: TvLayout, draft: 
                 if (DeviceHost.gate.invite.value === offer && DeviceHost.gate.active()) DeviceHost.invite(binding)
             }
             rows += TvItem("manual", code, address, locked = true, fullText = true, longClick = ::manualInfo)
-        } else if (controlling) {
+        } else if (controlling && binding.local != null) {
             rows += TvItem("invite", stringResource(R.string.pair_invite), longClick = ::invitationInfo) {
                 DeviceHost.invite(binding)
             }
         }
-        rows += TvItem("stop", stringResource(R.string.pair_disable), binding.published.text, longClick = ::listenerInfo) {
-            if (DeviceHost.endpoint.value === binding) {
+        rows += TvItem("stop", stringResource(R.string.pair_disable),
+            binding.published?.text ?: stringResource(R.string.pair_waiting_endpoint), longClick = ::listenerInfo) {
+            if (DeviceHost.endpoint.value?.controlling === binding.controlling) {
                 try { stopService(Intent(this, DeviceService::class.java)) }
                 catch (_: RuntimeException) { state.error = R.string.pair_failure }
             }

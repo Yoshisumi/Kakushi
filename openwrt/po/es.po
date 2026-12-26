@@ -1368,3 +1368,6 @@ msgstr "Esperando la confirmación de vinculación del otro dispositivo."
 
 msgid "Waiting for a pairing request. Paired devices cannot control this device yet. Listening stops if you cancel the invitation or the code expires."
 msgstr "Esperando una solicitud de vinculación. Los dispositivos vinculados aún no pueden controlar este dispositivo. La escucha se detiene al cancelar la invitación o al caducar el código."
+
+msgid "Waiting for the network or listening port."
+msgstr "Esperando a que estén disponibles la red y el puerto de escucha."

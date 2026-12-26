@@ -9,6 +9,7 @@
     <string name="pair_revoke_note">撤销 %1$s 对本机的控制权限？</string>
     <string name="pair_forget_note">从列表移除 %1$s？如需撤销控制权限，请同时在对方设备上取消配对。</string>
     <string name="pair_control">允许已配对的设备控制本机</string>
+    <string name="pair_waiting_endpoint">正在等待网络或端口恢复</string>
     <string name="pair_listening">Kakushi 远程控制已开启</string>
     <string name="pair_pending">有设备请求配对</string>
     <string name="pair_temporary">正在等待配对，已配对的设备暂时无法控制本机。取消邀请或配对码过期后，将自动停止监听。</string>

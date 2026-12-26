@@ -9,6 +9,7 @@
     <string name="pair_revoke_note">%1$s によるこの端末の操作を許可しないようにしますか？</string>
     <string name="pair_forget_note">%1$s を一覧から削除しますか？操作権限を取り消すには相手側でもペア設定を解除してください。</string>
     <string name="pair_control">ペア設定済みの端末からの操作を許可</string>
+    <string name="pair_waiting_endpoint">ネットワークまたはポートの復旧を待機中</string>
     <string name="pair_listening">Kakushi の遠隔操作が有効です</string>
     <string name="pair_pending">ペア設定のリクエストが届きました</string>
     <string name="pair_temporary">ペア設定の待機中です。ペア設定済みの端末からはまだ操作できません。招待を取り消すかコードの有効期限が切れると、待ち受けを終了します。</string>

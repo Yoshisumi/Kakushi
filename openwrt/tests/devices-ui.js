@@ -292,6 +292,49 @@ test('ticketed status and node selection serialize with polling, preserve the pi
     assert.equal(p.time.count(), 0);
 });
 
+test('an enabled host without a bound socket waits without offering a new code', async () => {
+    const p = await page();
+    Object.assign(p.state, { enabled: true, local: '' });
+    await p.tick();
+    assert.ok(p.root.textContent.includes('Waiting for the network or listening port.'));
+    assert.ok(p.btn('Create pairing code').disabled);
+    p.state.local = '192.168.1.9:42570';
+    await p.tick();
+    assert.ok(p.root.textContent.includes(p.state.local));
+    assert.ok(!p.btn('Create pairing code').disabled);
+    assert.equal(p.writes().length, 0);
+});
+
+test('remote status recovers after network loss without replaying writes or replacing a picker', async () => {
+    const p = await page([outgoing]);
+    let offline = false;
+    p.handlers.control = ({ request }) => {
+        if (request.op === 'stop') offline = true;
+        if (offline) return { ok: false, error: 'offline' };
+        if (request.op === 'groups') return { ok: true, membership: ref(6), offset: 0, total: 1,
+            rows: [{ id: ref(7), name: 'Test group', checked: false, enabled: true }] };
+        return { ok: true, phase: 'running', view: ref(5) };
+    };
+    const tick = async ms => { await p.time.advance(ms); await p.tick(); await p.time.advance(0); };
+    await p.click('Remote control');
+    await p.click('Disconnect');
+    await tick(1999);
+    assert.equal(p.requests().length, 2);
+    await tick(1);
+    offline = false;
+    await tick(3999);
+    assert.equal(p.requests().length, 3);
+    await tick(1);
+    assert.ok(p.btn('Disconnect'));
+    await tick(8000);
+    await p.click('Proxy groups');
+    await tick(60000);
+    assert.ok(p.btn('Test group'));
+    await p.click('Close');
+    await tick(60000);
+    assert.deepEqual(p.requests().map(q => q.op), ['status', 'stop', 'status', 'status', 'status', 'groups']);
+});
+
 test('timeout bounds the entire command, including stalled submission or result; never retry stop', async () => {
     for (const stall of ['control', 'result', 'pending']) {
         const p = await page([outgoing]);

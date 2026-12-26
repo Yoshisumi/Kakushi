@@ -1446,3 +1446,6 @@ msgstr "正在等待配对，已配对的设备暂时无法控制本机。取消
 
 msgid "Waiting for pairing confirmation from the other device."
 msgstr "正在等待对方设备确认配对。"
+
+msgid "Waiting for the network or listening port."
+msgstr "正在等待网络或监听端口恢复。"
