@@ -80,10 +80,12 @@ async function page(name, writable = true) {
 		}
 	};
 	class Section {
+		constructor(id) { this.id = id; }
 		tab(id) { tabs.push(id); }
 		taboption(tab, ...args) { return this.option(...args); }
-		option(type, key) {
+		option(type, key, title, description) {
 			const field = {
+				section: this.id, title, description,
 				key, type, choices: [], depends() {}, value(item) { this.choices.push(item); },
 				getUIElement() { return this; }, setValue(value) { this.content = value; },
 				formvalue() { return this.content; }
@@ -96,7 +98,7 @@ async function page(name, writable = true) {
 	const field = key => fields.find(f => f.key === key);
 	const form = { Map: class {
 		constructor(pkg) { assert.equal(pkg, 'kakushi'); this.readonly = !writable; }
-		section() { return new Section(); }
+		section(type, id) { return new Section(id); }
 		lookupOption(key) { return [field(key)]; }
 		async render() {
 			for (const option of fields) option.renderWidget?.();
@@ -136,6 +138,22 @@ test('Kakushi 菜单挂载上游六页、保留 GPL 和固定源码出处', () =
 		const code = js(file);
 		assert.match(code, /GPL-3\.0-only[\s\S]+Joseph Mory[\s\S]+OpenWrt-nikki\/blob\/2f47af55/);
 		assert.doesNotMatch(code, /luci\.nikki|tools\.nikki|\/etc\/nikki|console\.log|GOMAXPROCS|GOMEMLIMIT|env_disable_quic_go/);
+	}
+});
+
+test('URL Test 手选为全局开关，默认关闭且明确保存关闭值', async () => {
+	const pin = (await page('app')).field('urltest_pin');
+	assert.ok(pin);
+	assert.equal(pin.section, 'config');
+	assert.equal(pin.type, 'Flag');
+	assert.equal(pin.default, '0');
+	assert.equal(pin.rmempty, false);
+	const config = read('etc/config/kakushi').split(/^config /m).find(s => s.startsWith("config 'config'"));
+	assert.match(config, /^\s*option 'urltest_pin' '0'$/m);
+	for (const lang of ['zh_Hans', 'zh_Hant', 'ru', 'es']) {
+		const po = read(`../po/${lang}.po`);
+		for (const text of [pin.title, pin.description])
+			assert.ok(po.includes(`msgid "${text}"\nmsgstr "`) && !po.includes(`msgid "${text}"\nmsgstr ""`), lang);
 	}
 });
 

@@ -141,6 +141,12 @@ msgstr "常用端口"
 msgid "Core Log"
 msgstr "核心日志"
 
+msgid "Allow manual node selection in URL Test groups"
+msgstr "允许手动指定 URL Test 节点"
+
+msgid "Changing this setting restarts Kakushi on Save & Apply. Disabling this option restores automatic selection."
+msgstr "更改此选项并保存应用后，Kakushi 会自动重启。关闭后恢复自动选择节点。"
+
 #: applications/luci-app-kakushi/htdocs/luci-static/resources/view/kakushi/app.js:125
 msgid "Core Only"
 msgstr "仅核心"

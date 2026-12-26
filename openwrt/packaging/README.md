@@ -1,4 +1,4 @@
-# OpenWrt 0.2.0-r1 · x86_64 双格式打包
+# OpenWrt 0.2.1-r1 · x86_64 双格式打包
 
 从源码完整构建见 [使用说明](../README.md#构建与测试)。`build.sh` 构建静态 Concord 和 Go 管理器、准备 Zashboard 与许可文件，再调用 `package.sh` 并生成两个同名 `.sha256`。已有完整输入时可单独离线打包。
 
@@ -29,8 +29,8 @@ bash openwrt/package.sh
 
 | 格式 | 未签名本地包 |
 | --- | --- |
-| opkg / IPK | `luci-app-kakushi_0.2.0-r1_x86_64.ipk` |
-| apk v3 | `luci-app-kakushi-0.2.0-r1.apk` |
+| opkg / IPK | `luci-app-kakushi_0.2.1-r1_x86_64.ipk` |
+| apk v3 | `luci-app-kakushi-0.2.1-r1.apk` |
 
 IPK 按 OpenWrt 24.10 的 [`scripts/ipkg-build`](https://github.com/openwrt/openwrt/blob/openwrt-24.10/scripts/ipkg-build) 使用 gzip 压缩的 GNU tar，依次包含 `./debian-binary`（`2.0`）、`./data.tar.gz`、`./control.tar.gz`。属主为 `0:0`，`Installed-Size` 按解压后的 data tar 字节数计算。APK 另含 `/lib/apk/packages/` 元数据。时间戳默认 `1797328438`，可用 `SOURCE_DATE_EPOCH` 指定。复现时还需统一输入及工具版本。
 

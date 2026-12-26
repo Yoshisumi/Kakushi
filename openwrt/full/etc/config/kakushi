@@ -10,6 +10,7 @@ config config 'config'
 	option 'scheduled_restart' '0'
 	option 'scheduled_restart_cron' '0 3 * * *'
 	option 'test_profile' '1'
+	option 'urltest_pin' '0'
 	option 'core_only' '0'
 
 config procd 'procd'

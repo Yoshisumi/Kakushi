@@ -2,15 +2,21 @@
 
 **简体中文** · [Русский](README.ru.md) · [فارسی](README.fa.md) · [العربية](README.ar.md)
 
-Kakushi 是一款面向 Android 手机、平板和电视的开源代理客户端，使用 `Concord` 内核。兼容 mihomo 格式的 YAML、HTTPS 订阅或节点分享链接，支持配对局域网内的设备，可以进行推送配置、切换节点等操作。
+Kakushi 是基于 `Concord` 的开源代理客户端，支持 Android 和 OpenWrt。
 
-[版本说明](https://github.com/Yoshisumi/Kakushi/releases/latest) · [安装](#选择安装包) · [快速开始](#开始使用) · [地理数据库](#地理数据库) · [功能概览](#功能概览) · [从源码构建](#从源码构建) · [Kakushi on OpenWrt](openwrt/README.md)
+**OpenWrt（预发布，仅限 `x86_64`）**：[下载 0.2.1-r1](https://github.com/Yoshisumi/Kakushi/releases/tag/openwrt-v0.2.1-r1) · [安装与使用](openwrt/README.md)。按固件的包管理器选择：`opkg` 选 IPK，`apk` 选 APK。
+
+## Android
+
+Android 版适用于手机、平板和电视，支持 mihomo 格式的 YAML、HTTPS 订阅和节点分享链接。配对局域网内的设备后，可以推送配置、切换节点。下文介绍 Android 版的安装、使用和构建。
+
+[Android 最新版](https://github.com/Yoshisumi/Kakushi/releases/latest) · [安装](#选择安装包) · [快速开始](#开始使用) · [地理数据库](#地理数据库) · [功能概览](#功能概览) · [从源码构建](#从源码构建)
 
 ## 选择安装包
 
 大多数手机、平板和电视选 `ARM` 版，部分模拟器和电脑选 `x86` 版。不确定架构时选通用版。
 
-下表中的 `VersionName` 代表版本号。请到[最新发布页](https://github.com/Yoshisumi/Kakushi/releases/latest)查看文件大小并下载 APK。
+下表中的 `VersionName` 代表版本号。请到 [Android 最新发布页](https://github.com/Yoshisumi/Kakushi/releases/latest)查看文件大小并下载 APK。
 
 | 适用设备 | 安装包 | 支持的 ABI |
 |---|---|---|

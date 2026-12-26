@@ -280,7 +280,7 @@ func panelRoute(method, escaped string, websocket bool) bool {
 			return !websocket
 		}
 	}
-	if websocket || method != "PUT" {
+	if websocket || (method != "PUT" && method != "DELETE") {
 		return false
 	}
 	raw, ok := strings.CutPrefix(escaped, "/proxies/")
@@ -354,7 +354,7 @@ func panelClient(pid func() int) *http.Client {
 
 // The browser gets only a per-run panel credential. Concord accepts a Bearer
 // header even for WebSockets, so neither credential goes in its request URI.
-func newPanelHandler(host, key, secret, backend string, client *http.Client) http.Handler {
+func newPanelHandler(host, key, secret, backend string, client *http.Client, urlTestPin bool) http.Handler {
 	target := &url.URL{Scheme: "http", Host: backend}
 	singles, batches := make(chan struct{}, 16), make(chan struct{}, 2)
 	proxy := httputil.ReverseProxy{
@@ -447,6 +447,26 @@ func newPanelHandler(host, key, secret, backend string, client *http.Client) htt
 			w.WriteHeader(400)
 			return
 		}
+		if r.Method == "PUT" || r.Method == "DELETE" {
+			// Check the live group on every write. Older cores lack the pin
+			// switch, so gate URLTest PUT here too, but always allow unpin.
+			group := strings.TrimPrefix(r.URL.Path, "/proxies/")
+			var info struct{ Name, Type string }
+			c := panelGroupController{backend, secret, client}
+			status := c.get(r.Context(), "/group/"+url.PathEscape(group), 3*time.Second, panelGroupBodyLimit, &info)
+			if status != http.StatusOK {
+				w.WriteHeader(status)
+				return
+			}
+			allowed := (info.Type == "Selector" && r.Method == "PUT") ||
+				(info.Type == "URLTest" && (r.Method == "DELETE" || urlTestPin))
+			if info.Name != group || !allowed {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusForbidden)
+				io.WriteString(w, `{"message":"Selection change not allowed for this group"}`)
+				return
+			}
+		}
 		query := ""
 		if probe.kind != "" {
 			var ok bool
@@ -512,7 +532,7 @@ func servePanel(device, ip, secret string, pid func() int) (*http.Server, string
 	}
 	key := randomKey()
 	s := &http.Server{
-		Handler:           newPanelHandler(host, key, secret, controller, panelClient(pid)),
+		Handler:           newPanelHandler(host, key, secret, controller, panelClient(pid), os.Getenv("KAKUSHI_URLTEST_PIN") == "1"),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		MaxHeaderBytes:    32 << 10,

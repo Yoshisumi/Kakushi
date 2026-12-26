@@ -2,9 +2,15 @@
 
 [简体中文](README.md) · [Русский](README.ru.md) · [فارسی](README.fa.md) · **العربية**
 
-‏Kakushi عميل وكيل مفتوح المصدر للهواتف والأجهزة اللوحية وأجهزة التلفزيون التي تعمل بنظام Android. يستخدم محرك `Concord` ويدعم ملفات YAML بصيغة mihomo واشتراكات HTTPS وروابط مشاركة العُقد. يمكنك إقران أجهزة على الشبكة المحلية لإرسال ملفات التعريف إليها والتبديل بين العُقد وتنفيذ مهام أخرى.
+‏Kakushi عميل وكيل مفتوح المصدر لنظامي Android وOpenWrt، ويستخدم محرك `Concord`.
 
-[ملاحظات الإصدار](https://github.com/Yoshisumi/Kakushi/releases/latest) · [التثبيت](#installation) · [البدء السريع](#getting-started) · [قواعد البيانات الجغرافية](#geo-databases) · [نظرة عامة على الميزات](#features) · [البناء من المصدر](#build-from-source) · [Kakushi on OpenWrt](openwrt/README.md)
+**الإصدار التجريبي لنظام OpenWrt (لمعمارية `x86_64` فقط)**: [تنزيل 0.2.1-r1](https://github.com/Yoshisumi/Kakushi/releases/tag/openwrt-v0.2.1-r1) · [دليل التثبيت والاستخدام](openwrt/README.md). اختر الحزمة حسب مدير الحزم في جهاز التوجيه: حزمة IPK مع `opkg` أو حزمة APK مع `apk`.
+
+## Android
+
+يعمل إصدار Android على الهواتف والأجهزة اللوحية وأجهزة التلفزيون ويدعم ملفات YAML بصيغة mihomo واشتراكات HTTPS وروابط مشاركة العُقد. يمكنك إقران أجهزة على الشبكة المحلية لإرسال ملفات التعريف إليها والتبديل بين العُقد وتنفيذ مهام أخرى. تشرح الأقسام التالية كيفية تثبيت إصدار Android واستخدامه وبنائه من المصدر.
+
+[أحدث إصدار لنظام Android](https://github.com/Yoshisumi/Kakushi/releases/latest) · [التثبيت](#installation) · [البدء السريع](#getting-started) · [قواعد البيانات الجغرافية](#geo-databases) · [نظرة عامة على الميزات](#features) · [البناء من المصدر](#build-from-source)
 
 <a id="installation"></a>
 
@@ -12,7 +18,7 @@
 
 اختر إصدار `ARM` لمعظم الهواتف والأجهزة اللوحية وأجهزة التلفزيون، وإصدار `x86` لبعض المحاكيات وأجهزة الكمبيوتر.
 
-يرمز `VersionName` في الجدول إلى رقم الإصدار. يمكنك الاطّلاع على أحجام الملفات وتنزيل حزم APK من [صفحة أحدث إصدار](https://github.com/Yoshisumi/Kakushi/releases/latest).
+يرمز `VersionName` في الجدول إلى رقم الإصدار. يمكنك الاطّلاع على أحجام الملفات وتنزيل حزم APK من [صفحة أحدث إصدار لنظام Android](https://github.com/Yoshisumi/Kakushi/releases/latest).
 
 | الأجهزة المناسبة | حزمة التثبيت | واجهات ABI المدعومة |
 |---|---|---|

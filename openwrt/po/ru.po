@@ -141,6 +141,12 @@ msgstr "Часто используемые порты"
 msgid "Core Log"
 msgstr "Журнал ядра"
 
+msgid "Allow manual node selection in URL Test groups"
+msgstr "Разрешить ручной выбор узла в группах URL Test"
+
+msgid "Changing this setting restarts Kakushi on Save & Apply. Disabling this option restores automatic selection."
+msgstr "При сохранении и применении изменения Kakushi перезапустится. При отключении этой опции восстановится автоматический выбор узла."
+
 #: applications/luci-app-kakushi/htdocs/luci-static/resources/view/kakushi/app.js:125
 msgid "Core Only"
 msgstr "Только ядро"

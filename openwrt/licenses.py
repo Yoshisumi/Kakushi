@@ -12,7 +12,7 @@ import zipfile
 
 project = Path(__file__).resolve().parents[1]
 out = Path(os.environ["OUT"]).resolve()
-core = out / "core-300"
+core = out / "core-pin"
 dest = out / "licenses"
 dest.mkdir(exist_ok=True)
 inventory = runpy.run_path(str(project / "tools/dependency-notices.py"))["Inventory"]()

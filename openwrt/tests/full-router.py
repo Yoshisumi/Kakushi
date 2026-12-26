@@ -7,6 +7,7 @@ FIXTURES holds signed base and kmods/ indexes and their ip-full, TProxy dependen
 The outer process creates disposable user, mount, PID and network namespaces.
 """
 import base64
+from contextlib import closing
 import hashlib
 import http.client
 import http.server
@@ -128,28 +129,48 @@ def client():
     key = setup["secret"][0]
     assert len(key) == 64
 
-    def call(path, code, auth=True, body=None):
+    def call(path, code, auth=True, body=None, method="GET"):
         c = http.client.HTTPConnection(LAN, address.port, timeout=7)
         h = {"Authorization": "Bearer " + key} if auth else {}
         if body:
             h["Content-Type"] = "application/json"
-        c.request("PUT" if body else "GET", path, body, h)
+        c.request("PUT" if body else method, path, body, h)
         r = c.getresponse()
         data = r.read()
         c.close()
         if r.status != code:
             sys.exit(30)
         return data
+    def automatic(fixed=None):
+        group = json.loads(call("/proxies", 200))["proxies"]["Auto"]
+        assert group["now"] in group["all"]
+        if fixed is None:
+            assert not group.get("fixed")
+        else:
+            assert group["fixed"] == group["now"] == fixed
+
+    auto = "/proxies/Auto"
+    choice_body = json.dumps({"name": "Second"})
+    if "urltest_pin" in request:
+        automatic()
+        if request["urltest_pin"]:
+            call(auto, 204, body=choice_body)
+            automatic("Second")
+            call(auto, 204, method="DELETE")
+            automatic()
+            call(auto, 204, body=choice_body)
+            automatic("Second")
+        else:
+            call(auto, 403, body=choice_body)
+            automatic()
+        return
+
     assert b"<script" in call("/ui/", 200, False)
     call("/proxies", 401, False)
     assert "version" in json.loads(call("/version", 200))
     for choice in ("REJECT", "DIRECT"):
         call("/proxies/Route", 204, body=json.dumps({"name": choice}))
         assert json.loads(call("/proxies", 200))["proxies"]["Route"]["now"] == choice
-
-    def pinned():
-        group = json.loads(call("/proxies", 200))["proxies"]["Auto"]
-        assert group["fixed"] == group["now"] == "Second"
 
     def probe_query(url=PROBE_URL, timeout=5000):
         return "?" + urlencode({"url": url, "timeout": timeout})
@@ -159,8 +180,8 @@ def client():
     group = "/group/Auto/delay"
     provider = "/providers/proxies/Fixture/healthcheck"
     member = "/providers/proxies/Fixture/Third/healthcheck"
-    call("/proxies/Auto", 204, body=json.dumps({"name": "Second"}))
-    pinned()
+    call(auto, 403, body=choice_body)
+    automatic()
     for path in (node, group, member):
         call(path + query, 401, False)
         call(path + probe_query("http://127.0.0.1/generate_204"), 400)
@@ -172,11 +193,11 @@ def client():
     call(group + query + "&url=" + PROBE_URL, 400)
     call(provider, 401, False)
     call(provider + query, 400)
-    pinned()
+    automatic()
     assert json.loads(call(node + query, 200))["delay"] > 0
     delays = json.loads(call(group + query, 200))
     assert set(delays) == {"First", "Second"} and all(ms > 0 for ms in delays.values())
-    pinned()
+    automatic()
 
     def members():
         return json.loads(call("/providers/proxies", 200))["providers"]["Fixture"]["proxies"]
@@ -188,7 +209,7 @@ def client():
     assert members()[0]["extra"][PROBE_URL]["history"][-1]["delay"] > 0
     assert json.loads(call(member + query, 200))["delay"] > 0
     assert json.loads(call("/group/FromProvider/delay" + query, 200))["Third"] > 0
-    pinned()
+    automatic()
 
 
 def paired_client():
@@ -379,6 +400,18 @@ def router(root, fixtures, out, package, upgrade):
         return pids[0]
     def test_client(**payload):
         run(*lan, sys.executable, "-IB", SCRIPT, "client", data=json.dumps(payload).encode())
+    def controller_denies_pin():
+        config = json.loads((home / "config.yaml").read_bytes())
+        headers = {"Authorization": "Bearer " + config["secret"], "Content-Type": "application/json"}
+        with closing(http.client.HTTPConnection("127.0.0.1", 9090, timeout=7)) as conn:
+            conn.request("GET", "/proxies", headers=headers)
+            reply = conn.getresponse()
+            assert reply.status == 200
+            assert "Second" in json.loads(reply.read())["proxies"]["Auto"]["all"]
+            conn.request("PUT", "/proxies/Auto", json.dumps({"name": "Second"}), headers)
+            reply = conn.getresponse()
+            reply.read()
+            assert reply.status == 400, "expected Concord to reject manual selection"
     ip("link", "set", "lo", "up")
     Path("/proc/sys/net/ipv4/ip_forward").write_text("1\n")
     lan = link("br-lan", "lan-peer", LAN, CLIENT)
@@ -560,7 +593,8 @@ rules: ['MATCH,Route']""")
         paired("select", view=status["view"], group=group["id"], target=next(n["id"] for n in nodes["rows"] if n["name"] == "DIRECT"), membership=nodes["membership"])
         print("PASS authenticated status, group navigation and node switching", flush=True)
         url=wait_for(lambda: rpc('dashboard')['url'],'panel');test_client(url=url)
-        print('PASS panel node/group delays, fixed selection, provider checks and probe restrictions', flush=True)
+        controller_denies_pin()
+        print('PASS panel node/group delays, automatic pin denied, provider checks and probe restrictions', flush=True)
         test_client(traffic=CLIENT)
         tls = ssl.create_default_context(cafile=str(home / 'demo.crt'))
         with tls.wrap_socket(socket.create_connection((LAN,24443), timeout=4), server_hostname='localhost') as conn:
@@ -602,6 +636,22 @@ rules: ['MATCH,Route']""")
         service('pause')
         paired("start", view=paired("status")["view"])
         assert paired("status")["phase"] == "running"
+        # A second opt-in must not resurrect the pin from selected.bin.
+        for enabled in (True, False, True, False):
+            inside("uci", "set", f"kakushi.config.urltest_pin={int(enabled)}")
+            inside("uci", "commit", "kakushi")
+            previous = pid()
+            service("reload")
+            inside(MANAGER, "ready")
+            assert pid() != previous
+            assert rpc("state")["paused"]
+            test_client(url=wait_for(lambda: rpc("dashboard")["url"], "panel"), urltest_pin=enabled)
+            def saved():
+                return json.loads((home / "selected.bin").read_bytes())
+            wait_for(lambda: saved().get("Auto") == ("Second" if enabled else None), "pin cache")
+            assert saved().get("Route") == "DIRECT"
+        controller_denies_pin()
+        print("PASS URLTest pin opt-in, unpin, re-pin and reset on disable; controller denies by default", flush=True)
         service("stop")
         print("PASS remote resume, stop, start independent of pairing listener", flush=True)
         revoke()

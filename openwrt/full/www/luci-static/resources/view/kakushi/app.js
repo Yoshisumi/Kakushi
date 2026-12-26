@@ -155,6 +155,11 @@ return view.extend({
         o = s.option(form.Flag, 'test_profile', _('Test Profile'));
         o.rmempty = false;
 
+        o = s.option(form.Flag, 'urltest_pin', _('Allow manual node selection in URL Test groups'),
+            _('Changing this setting restarts Kakushi on Save & Apply. Disabling this option restores automatic selection.'));
+        o.default = '0';
+        o.rmempty = false;
+
         o = s.option(form.Flag, 'core_only', _('Core Only'));
         o.rmempty = false;
 

@@ -24,7 +24,7 @@ const testPanelHost = "192.168.1.1:9090"
 
 // The simulated controllers use random ports, separate from the netns test.
 func panelHandler(host, key, secret, backend string) http.Handler {
-	return newPanelHandler(host, key, secret, backend, &controllerClient)
+	return newPanelHandler(host, key, secret, backend, &controllerClient, false)
 }
 
 func panelRequest(method, path, key string) *http.Request {
@@ -80,7 +80,10 @@ func TestPanelBoundary(t *testing.T) {
 		{"GET", "/group/%2e%2e/delay", 403, nil},
 		{"GET", "/providers/proxies/%00/member/healthcheck", 403, nil},
 		{"GET", "/providers/proxies/provider/member/healthcheck/extra", 403, nil},
-		{"DELETE", "/proxies/group", 403, nil},
+		{"DELETE", "/proxies/group/node", 403, nil},
+		{"DELETE", "/proxies/group", 401, func(r *http.Request) { r.Header.Del("Authorization") }},
+		{"DELETE", "/proxies/group", 400, func(r *http.Request) { r.ContentLength = 1 }},
+		{"DELETE", "/proxies/group", 400, func(r *http.Request) { r.TransferEncoding = []string{"chunked"} }},
 		{"PUT", "/providers/proxies/provider", 403, nil},
 		{"GET", "/providers/proxies/provider/healthcheck", 401, func(r *http.Request) { r.Header.Del("Authorization") }},
 		{"PUT", "/proxies/", 403, nil},
@@ -226,7 +229,7 @@ func TestPanelListener(t *testing.T) {
 	for _, path := range []string{"/version", "/group/Auto/delay?" + groupTestQuery} {
 		key := randomKey()
 		w := httptest.NewRecorder()
-		newPanelHandler(testPanelHost, key, secret, controller, unowned).ServeHTTP(w, panelRequest("GET", path, key))
+		newPanelHandler(testPanelHost, key, secret, controller, unowned, false).ServeHTTP(w, panelRequest("GET", path, key))
 		if w.Code != http.StatusBadGateway {
 			t.Fatal("unowned controller accepted")
 		}
@@ -325,6 +328,9 @@ func TestPanelNodeSelection(t *testing.T) {
 		}
 		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Header().Set("Set-Cookie", "session=1")
+		if r.Method == "GET" && r.URL.EscapedPath() == "/group/"+url.PathEscape("组 A/测试") {
+			io.WriteString(w, `{"name":"组 A/测试","type":"Selector"}`)
+		}
 		if r.Method == "PUT" {
 			b, err := io.ReadAll(r.Body)
 			if err != nil || r.URL.EscapedPath() != path || string(b) != body {
@@ -354,6 +360,87 @@ func TestPanelNodeSelection(t *testing.T) {
 		if w.Code != want || w.Header().Get("Access-Control-Allow-Origin") != "" || w.Header().Get("Set-Cookie") != "" || w.Header().Get("Cache-Control") != "no-store" {
 			t.Errorf("unexpected response for %s, status %d", p, w.Code)
 		}
+	}
+}
+
+func TestPanelGroupWritePolicy(t *testing.T) {
+	key, secret := randomKey(), randomKey()
+	for _, tc := range []struct {
+		method string
+		pin    bool
+		body   string
+		want   int
+	}{
+		{"PUT", true, `{"name":"Auto","type":"Selector"}`, 204},
+		{"DELETE", true, `{"name":"Auto","type":"Selector"}`, 403},
+		{"PUT", false, `{"name":"Auto","type":"URLTest"}`, 403},
+		{"PUT", true, `{"name":"Auto","type":"URLTest"}`, 204},
+		{"DELETE", false, `{"name":"Auto","type":"URLTest"}`, 204},
+		{"DELETE", true, `{"name":"Auto","type":"URLTest"}`, 204},
+		{"PUT", true, `{"name":"Auto","type":"Fallback"}`, 403},
+		{"DELETE", true, `{"name":"Auto","type":"Fallback"}`, 403},
+		{"PUT", true, `{"name":"Auto","type":"Smart"}`, 403},
+		{"DELETE", true, `{"name":"Auto","type":"Smart"}`, 403},
+		{"PUT", true, `{"name":"Auto","type":"LoadBalance"}`, 403},
+		{"DELETE", true, `{"name":"Auto","type":"LoadBalance"}`, 403},
+		{"PUT", true, `{"name":"Other","type":"Selector"}`, 403},
+		{"DELETE", true, `{"name":"Other","type":"URLTest"}`, 403},
+		{"PUT", true, `{"name":"Auto"}`, 403},
+		{"PUT", true, `invalid`, 502},
+	} {
+		body := ""
+		if tc.method == "PUT" {
+			body = `{"name":"B","type":"Selector"}`
+		}
+		upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("Authorization") != "Bearer "+secret || r.URL.RawQuery != "" {
+				t.Error("unexpected controller authentication or query")
+			}
+			if r.Method == "GET" && r.URL.RequestURI() == "/group/Auto" {
+				io.WriteString(w, tc.body)
+				return
+			}
+			b, err := io.ReadAll(r.Body)
+			if tc.want != 204 || r.Method != tc.method || r.URL.Path != "/proxies/Auto" || err != nil || string(b) != body {
+				t.Error("unexpected upstream request or selection write")
+			}
+			w.WriteHeader(204)
+		}))
+		h := newPanelHandler(testPanelHost, key, secret, upstream.Listener.Addr().String(), &controllerClient, tc.pin)
+		r := panelRequest(tc.method, "/proxies/%41uto?type=Selector", key)
+		if body != "" {
+			r.Body = io.NopCloser(strings.NewReader(body))
+			r.ContentLength = int64(len(body))
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		upstream.Close()
+		if w.Code != tc.want {
+			t.Errorf("%s pin=%t %s: got %d, want %d", tc.method, tc.pin, tc.body, w.Code, tc.want)
+		}
+	}
+}
+
+func TestPanelURLTestCoreVeto(t *testing.T) {
+	key := randomKey()
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "GET" && r.URL.Path == "/group/Auto" {
+			io.WriteString(w, `{"name":"Auto","type":"URLTest"}`)
+			return
+		}
+		if r.Method != "PUT" || r.URL.Path != "/proxies/Auto" {
+			t.Error("unexpected controller request")
+		}
+		http.Error(w, "pin disabled by core", http.StatusForbidden)
+	}))
+	defer upstream.Close()
+	h := newPanelHandler(testPanelHost, key, randomKey(), upstream.Listener.Addr().String(), &controllerClient, true)
+	r := panelRequest("PUT", "/proxies/Auto", key)
+	r.Body = io.NopCloser(strings.NewReader(`{"name":"B"}`))
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	if w.Code != http.StatusForbidden || w.Body.String() != "pin disabled by core\n" {
+		t.Errorf("core rejection not forwarded: status %d", w.Code)
 	}
 }
 

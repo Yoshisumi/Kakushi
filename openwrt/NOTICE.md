@@ -1,4 +1,4 @@
-# Kakushi for OpenWrt 0.2.0
+# Kakushi for OpenWrt 0.2.1
 
 LuCI interface, integration and supervisor by 吉住あお (Yoshisumi Ao), GPL-3.0-only.
 Distributed without warranty. IPK and APK include the following:
@@ -14,6 +14,8 @@ Distributed without warranty. IPK and APK include the following:
   `concord-desktop`, GPL-3.0-or-later. See `Concord.LICENSE`, `Concord.NOTICES.md`
   and `rust-dependencies.json`. Kakushi's OpenWrt build changes the default
   UDP session idle timeout to 300 seconds (2026-12-23).
+  Manual proxy selection and cached pins follow the OpenWrt URL Test
+  opt-in policy (2026-12-26).
   The optional Go Tailscale sidecar is not bundled.
 - [Zashboard](https://github.com/Zephyruso/zashboard/releases/tag/v3.30.0)
   `dist-no-fonts.zip`, MIT, copyright 2024 Zephyruso. See `Zashboard.LICENSE`.

@@ -1,4 +1,4 @@
-# Kakushi on OpenWrt
+# Kakushi on OpenWrt（预发布版）
 
 在 LuCI「服务 → Kakushi」管理 Concord，用 Zashboard 选择节点。界面和接管脚本基于 OpenWrt-nikki 适配，沿用系统主题。两个安装包都只含 Concord，按固件的包管理器二选一。
 
@@ -6,12 +6,12 @@
 
 ## 安装
 
-从 [OpenWrt 预发布页](https://github.com/Yoshisumi/Kakushi/releases/tag/openwrt-v0.2.0-r1) 下载适用于 x86_64 的安装包。这里的 APK 是 OpenWrt 软件包，不是 Android 应用。
+从 [OpenWrt 0.2.1-r1 预发布页](https://github.com/Yoshisumi/Kakushi/releases/tag/openwrt-v0.2.1-r1) 下载适用于 x86_64 的安装包。这里的 APK 是 OpenWrt 软件包，不是 Android 应用。
 
 | 包管理器 | 本地安装包 | 隔离测试脚本接受的 x86/64 rootfs |
 | --- | --- | --- |
-| opkg | `luci-app-kakushi_0.2.0-r1_x86_64.ipk` | OpenWrt 24.10.8 |
-| apk | `luci-app-kakushi-0.2.0-r1.apk` | OpenWrt 25.12.6 |
+| opkg | `luci-app-kakushi_0.2.1-r1_x86_64.ipk` | OpenWrt 24.10.8 |
+| apk | `luci-app-kakushi-0.2.1-r1.apk` | OpenWrt 25.12.6 |
 
 要求 firewall4、可用的 LuCI 和匹配固件内核 ABI 的软件源。先检查架构、可写存储、临时空间及[依赖和模拟安装方法](packaging/README.md)。派生固件尤其需要核对内核模块和 `yq`，缺包时先修复软件源。安装前处理好尚未提交的防火墙改动。升级或重装前先按下节第 1 步备份，停用旧版 Kakushi 并确认接管已撤销。
 
@@ -20,16 +20,16 @@
 ```sh
 # opkg
 cd /tmp
-pkg=luci-app-kakushi_0.2.0-r1_x86_64.ipk
-echo "be2842ff978f965516556bc4be35f420faa64b263d6a45271f32134f2470770d  $pkg" | sha256sum -c - &&
+pkg=luci-app-kakushi_0.2.1-r1_x86_64.ipk
+echo "df241d0d61b69940dfcd2da144ed8f28a3c942634466c9b1104d824eb4815f04  $pkg" | sha256sum -c - &&
     opkg update && opkg install "/tmp/$pkg"
 ```
 
 ```sh
 # apk：仅对本次安装的未签名本地包使用 --allow-untrusted
 cd /tmp
-pkg=luci-app-kakushi-0.2.0-r1.apk
-echo "32ffe37d217d125d723b07a06f57f9791dda391d259702f9d55664bda241526b  $pkg" | sha256sum -c - &&
+pkg=luci-app-kakushi-0.2.1-r1.apk
+echo "65cd6788a3c403e26cedf1c5c290b682b17b6302b40d50e4bd62539f07f56bd4  $pkg" | sha256sum -c - &&
     apk update && apk add --allow-untrusted "/tmp/$pkg"
 ```
 
@@ -94,7 +94,7 @@ echo "32ffe37d217d125d723b07a06f57f9791dda391d259702f9d55664bda241526b  $pkg" | 
 
 自 r6 起新装和升级均使用 TCP `9090`。面板只绑定所选 LAN 的 IPv4 地址，Concord 控制器只绑定 `127.0.0.1:9090`，两者各自认证。升级前确认端口空闲，升级后刷新 LuCI，再点「打开面板」。仅在可信局域网使用，勿分享带授权信息的链接。面板可查看状态、连接、流量和日志，选择代理组节点并测速。内核升级和控制器配置修改接口仍受限。
 
-节点和组测速支持 Zashboard 默认的 `https://www.gstatic.com/generate_204`、IPv6 测试地址和 `http://cp.cloudflare.com/generate_204` 等[固定地址](manager/panel_probe.go)，超时范围为 1–32767 毫秒。其他自定义地址会返回 HTTP 400。测整组时由面板逐个测试成员，不主动解除固定选择；Fallback 组仍按内核健康状态切换失效节点。跨订阅同名且无法确定归属的成员会跳过，可在对应提供者下单独测速。整个订阅提供者的健康检查沿用该提供者的配置。
+默认仅手动选择组（Selector）可选节点。在 LuCI「服务 → Kakushi → 插件配置」中开启「允许手动指定 URL Test 节点」后，可在面板固定或解除固定。更改开关并保存应用会重启 Kakushi，关闭后 URL Test 恢复自动选择。节点和组测速支持 Zashboard 默认的 `https://www.gstatic.com/generate_204`、IPv6 测试地址和 `http://cp.cloudflare.com/generate_204` 等[固定地址](manager/panel_probe.go)，超时范围为 1–32767 毫秒。其他自定义地址会返回 HTTP 400。测整组时由面板逐个测试成员；Fallback 组仍按内核健康状态切换失效节点。跨订阅同名且无法确定归属的成员会跳过，可在对应提供者下单独测速。整个订阅提供者的健康检查沿用该提供者的配置。
 
 内置 `v3.30.0`。LuCI「更新面板」从 Zashboard 官方 GitHub 最新发行获取 `dist-no-fonts.zip`，核对摘要和目录结构后替换 `/etc/kakushi/zashboard.bundle`，通知 procd 重启面板。随后从 LuCI 重新打开。也可在核验来源后离线安装含 `dist/index.html` 的兼容 ZIP：
 
@@ -132,13 +132,13 @@ ip -6 rule show
 ```sh
 python3 -IB openwrt/source.py
 export CONCORD="$PWD/FlClash/concord"
-export OUT="$PWD/build/openwrt/0.2.0-r1"
+export OUT="$PWD/build/openwrt/0.2.1-r1"
 export SDK=/absolute/path/to/extracted-toolchain
 export APK=/absolute/path/to/apk.static
 command -v po2lmo && bash openwrt/build.sh
 ```
 
-`SDK` 下应有 `staging_dir/toolchain-x86_64_gcc-14.3.0_musl`。首次构建需要下载 Cargo、Go 模块、CA 证书和面板等输入。构建脚本在临时快照上应用 UDP 补丁，`core-300/` 缓存不匹配时请换新 `OUT`。`build.sh` 生成两个包和各自的 `.sha256`。许可见 [NOTICE](NOTICE.md) 和 `/usr/share/kakushi/licenses/`。
+`SDK` 下应有 `staging_dir/toolchain-x86_64_gcc-14.3.0_musl`。首次构建需要下载 Cargo、Go 模块、CA 证书和面板等输入。构建脚本在临时快照上应用 UDP 和选点策略补丁，`core-pin/` 缓存不匹配时请换新 `OUT`。`build.sh` 生成两个包和各自的 `.sha256`。许可见 [NOTICE](NOTICE.md) 和 `/usr/share/kakushi/licenses/`。
 
 ```sh
 node openwrt/tests/full-ui.js

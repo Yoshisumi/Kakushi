@@ -8,7 +8,7 @@ umask 022
 [[ $OUT == /* && $OUT != / && -d $OUT ]] || { echo "Invalid OUT" >&2; exit 1; }
 src=$(cd -- "$(dirname -- "$0")" && pwd)
 name=luci-app-kakushi
-version=0.2.0-r1
+version=0.2.1-r1
 arch=x86_64
 package=$name-$version.apk
 ipk=${name}_${version}_${arch}.ipk

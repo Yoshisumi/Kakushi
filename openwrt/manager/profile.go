@@ -78,7 +78,7 @@ func download(ctx context.Context, raw string, limit int64) ([]byte, error) {
 	if err != nil {
 		return nil, fail
 	}
-	req.Header.Set("User-Agent", "Kakushi-OpenWrt/0.2.0 (Clash)")
+	req.Header.Set("User-Agent", "Kakushi-OpenWrt/0.2.1 (Clash)")
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, fail

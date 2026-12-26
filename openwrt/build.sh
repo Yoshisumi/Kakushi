@@ -25,6 +25,6 @@ go build -mod=readonly -buildvcs=false -trimpath -ldflags="-s -w -buildid=" -o "
 python3 -IB "$src/licenses.py"
 bash "$src/package.sh"
 cd "$OUT"
-for pkg in luci-app-kakushi-0.2.0-r1.apk luci-app-kakushi_0.2.0-r1_x86_64.ipk; do
+for pkg in luci-app-kakushi-0.2.1-r1.apk luci-app-kakushi_0.2.1-r1_x86_64.ipk; do
     sha256sum "$pkg" > "$pkg.sha256"
 done

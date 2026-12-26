@@ -142,6 +142,12 @@ msgstr "Puertos habituales"
 msgid "Core Log"
 msgstr "Registro del núcleo"
 
+msgid "Allow manual node selection in URL Test groups"
+msgstr "Permitir la selección manual de nodos en grupos URL Test"
+
+msgid "Changing this setting restarts Kakushi on Save & Apply. Disabling this option restores automatic selection."
+msgstr "Kakushi se reiniciará al guardar y aplicar este cambio. Al desactivar esta opción se restablece la selección automática."
+
 #: applications/luci-app-kakushi/htdocs/luci-static/resources/view/kakushi/app.js:125
 msgid "Core Only"
 msgstr "Solo núcleo"
