@@ -1,5 +1,7 @@
 # Kakushi on OpenWrt 0.2.0-r1
 
+**简体中文** · [Русский](RELEASE_NOTE.ru.md) · [فارسی](RELEASE_NOTE.fa.md) · [العربية](RELEASE_NOTE.ar.md)
+
 这是 Kakushi 的首个 OpenWrt 公开预发布版，适用于使用 **firewall4 的 x86_64 路由器**。在 LuCI「服务 → Kakushi」中管理代理，通过 Zashboard 查看连接、测速和切换节点。
 
 ## 下载安装
@@ -33,4 +35,4 @@ be2842ff978f965516556bc4be35f420faa64b263d6a45271f32134f2470770d  luci-app-kakus
 
 [查看源码](https://github.com/Yoshisumi/Kakushi/tree/openwrt-v0.2.0-r1/openwrt) · [构建与测试](https://github.com/Yoshisumi/Kakushi/blob/openwrt-v0.2.0-r1/openwrt/README.md#构建与测试) · [第三方许可](https://github.com/Yoshisumi/Kakushi/blob/openwrt-v0.2.0-r1/openwrt/NOTICE.md)
 
-下载本页的 Source code 后，在仓库根目录执行 `python3 -IB tools/sources.py --fetch` 获取固定版本的上游源码，再按构建说明操作。
+下载发布页的 Source code 后，在仓库根目录执行 `python3 -IB tools/sources.py --fetch` 获取固定版本的上游源码，再按构建说明操作。
