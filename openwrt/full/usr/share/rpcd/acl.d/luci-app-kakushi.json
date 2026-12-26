@@ -1,0 +1,54 @@
+{
+    "luci-app-kakushi": {
+        "description": "Grant access to Kakushi procedures",
+        "read": {
+            "uci": [ "kakushi" ],
+            "ubus": {
+                "rc": [ "list" ],
+                "luci.kakushi": [ "version", "state", "profile", "get_identifiers" ],
+                "file": [ "list", "stat", "lstat", "read" ]
+            },
+            "file": {
+                "/etc/kakushi/profiles": [ "list" ],
+                "/etc/kakushi/profiles/*.yaml": [ "list", "read" ],
+                "/etc/kakushi/profiles/*.yml": [ "list", "read" ],
+                "/etc/kakushi/subscriptions/*.yaml": [ "read" ],
+                "/etc/kakushi/subscriptions/*.yml": [ "read" ],
+                "/etc/kakushi/mixin.yaml": [ "read" ],
+                "/etc/kakushi/run/config.yaml": [ "read" ],
+                "/etc/kakushi/run/providers/rule": [ "list" ],
+                "/etc/kakushi/run/providers/proxy": [ "list" ],
+                "/etc/kakushi/run/providers/rule/*": [ "list", "read" ],
+                "/etc/kakushi/run/providers/proxy/*": [ "list", "read" ],
+                "/var/log/kakushi/*.log": [ "read" ],
+                "/tmp/log/kakushi/*.log": [ "read" ]
+            }
+        },
+        "write": {
+            "uci": [ "kakushi" ],
+            "ubus": {
+                "rc": [ "init" ],
+                "luci.kakushi": [ "dashboard", "api", "import_nikki", "update_subscription", "debug", "edit_chunk", "pair" ],
+                "file": [ "write", "remove", "exec" ]
+            },
+            "file": {
+                "/etc/init.d/kakushi pause": [ "exec" ],
+                "/etc/init.d/kakushi resume": [ "exec" ],
+                "/etc/init.d/kakushi hot_reload": [ "exec" ],
+                "/etc/init.d/kakushi update_panel": [ "exec" ],
+                "/etc/kakushi/profiles/*.yaml": [ "write" ],
+                "/etc/kakushi/profiles/*.yml": [ "write" ],
+                "/etc/kakushi/subscriptions/*.yaml": [ "write" ],
+                "/etc/kakushi/subscriptions/*.yml": [ "write" ],
+                "/etc/kakushi/mixin.yaml": [ "write" ],
+                "/etc/kakushi/run/config.yaml": [ "write" ],
+                "/etc/kakushi/run/providers/rule/*": [ "write" ],
+                "/etc/kakushi/run/providers/proxy/*": [ "write" ],
+                "/var/log/kakushi/app.log": [ "write" ],
+                "/var/log/kakushi/core.log": [ "write" ],
+                "/tmp/log/kakushi/app.log": [ "write" ],
+                "/tmp/log/kakushi/core.log": [ "write" ]
+            }
+        }
+    }
+}

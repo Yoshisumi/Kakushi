@@ -1,0 +1,186 @@
+#!/bin/sh /etc/rc.common
+# OpenWrt-nikki 2f47af5, GPL-3.0-or-later. Kakushi / Concord port 2026-12-23.
+START=99
+STOP=10
+USE_PROCD=1
+umask 077
+PROG=/usr/libexec/kakushi/concord
+MANAGER=/usr/libexec/kakushi/manager
+. "$IPKG_INSTROOT/etc/kakushi/scripts/include.sh"
+. "$IPKG_INSTROOT/etc/kakushi/scripts/subscription.sh"
+. "$IPKG_INSTROOT/etc/kakushi/scripts/profile.sh"
+. "$IPKG_INSTROOT/etc/kakushi/scripts/network.sh"
+extra_command pause 'Detach network only'
+extra_command resume 'Restore network capture'
+extra_command hot_reload 'Validate and apply profile without restarting Concord'
+extra_command check_profile 'Prepare and validate a candidate without switching'
+extra_command update_panel 'Update Zashboard'
+extra_command update_subscription 'Update subscription by section id'
+extra_command clear_logs 'Rotate oversized logs'
+
+prepare() {
+	mkdir -p "$TEMP_DIR" "$RUN_DIR" "$PROFILES_DIR" "$SUBSCRIPTIONS_DIR" "$RULE_PROVIDERS_DIR" "$PROXY_PROVIDERS_DIR" || return 1
+	prepare_files
+	chmod 700 "$TEMP_DIR" "$HOME_DIR" "$RUN_DIR" "$LOG_DIR"
+	chmod 600 "$APP_LOG_PATH" "$CORE_LOG_PATH" /etc/config/kakushi
+}
+
+check_profile() {
+	procd_lock
+	prepare || return 1
+	local rc=0
+	render_profile >/dev/null 2>&1 || rc=1
+	rm -f "$TEMP_DIR/source.yaml" "$TEMP_DIR/mixin.json"
+	if [ "$rc" != 0 ]; then
+		rm -f "$RUN_DIR/candidate.yaml"
+		log Profile 'Conversion or validation failed; keeping previous profile.'
+	fi
+	return "$rc"
+}
+
+wait_ready() {
+	local count=45
+	while [ "$count" -gt 0 ]; do
+		"$MANAGER" ready && return 0
+		count=$((count-1)); sleep 1
+	done
+	log Core 'Controller not ready; capture disabled.'
+	return 1
+}
+
+pause() {
+	procd_lock
+	prepare || return 1
+	network_stop || return 1
+	touch "$TEMP_DIR/paused"
+	log Proxy 'Paused.'
+}
+
+resume() {
+	procd_lock
+	"$MANAGER" ready || return 1
+	if [ ! -f "$HIJACKED_FLAG_PATH" ]; then network_start || return 1; fi
+	rm -f "$TEMP_DIR/paused"
+}
+
+hot_reload() {
+	procd_lock
+	"$MANAGER" ready && check_profile || return 1
+	# Keep the previous policy installed while Concord validates the replacement.
+	"$MANAGER" hot-reload || { log Core 'Reload refused.'; return 1; }
+	wait_ready || { pause; return 1; }
+	rm -f "$RUN_DIR/candidate.yaml"
+	if [ ! -f "$TEMP_DIR/paused" ]; then
+		network_refresh || { pause; return 1; }
+	fi
+	sync_schedule || return 1
+	log Core 'Hot reload complete.'
+}
+
+update_panel() {
+	procd_lock
+	"$MANAGER" update-panel || return 1
+	procd_send_signal kakushi panel TERM
+}
+
+schedule() {
+	local plan="$1" task="$2"
+	[ -n "$plan" ] && echo "$plan" | grep -Eq '^([0-9*/,-]+ +){4}[0-9*/,-]+$' || return 0
+	case "$plan" in *[!0-9*/,\ -]*) return 1;; esac
+	echo "$plan /etc/init.d/kakushi $task #kakushi"
+}
+
+sync_schedule() (
+	local file=/etc/crontabs/root tmp
+	mkdir -p /etc/crontabs || exit 1
+	[ -f "$file" ] || [ "$1" != stop ] || exit 0
+	tmp=$(mktemp /etc/crontabs/.kakushi.XXXXXX) || exit 1
+	trap 'rm -f "$tmp"' EXIT
+	if [ -f "$file" ]; then
+		sed '/\/etc\/init.d\/kakushi .* #kakushi$/d' "$file" > "$tmp" || exit 1
+	fi
+	if [ "$1" != stop ]; then
+		if [ "$(uci -q get kakushi.config.scheduled_restart)" = 1 ]; then
+			schedule "$(uci -q get kakushi.config.scheduled_restart_cron)" restart >> "$tmp" || exit 1
+		fi
+		if [ "$(uci -q get kakushi.log.scheduled_clear)" = 1 ]; then
+			schedule "$(uci -q get kakushi.log.scheduled_clear_cron)" clear_logs >> "$tmp" || exit 1
+		fi
+	fi
+	cmp -s "$tmp" "$file" || mv -f "$tmp" "$file"
+)
+
+unschedule() {
+	sync_schedule stop
+}
+
+boot() {
+	local delay=$(uci -q get kakushi.config.start_delay)
+	case "$delay" in ''|*[!0-9]*) delay=0;; esac
+	( sleep "$delay"; start ) </dev/null >/dev/null 2>&1 &
+}
+
+start_service() {
+	prepare || return 1
+	[ "$(uci -q get kakushi.config.enabled)" = 1 ] || return 0
+	check_profile || return 1
+	mv -f "$RUN_DIR/candidate.yaml" "$RUN_PROFILE_PATH" || return 1
+	procd_open_instance core
+	procd_set_param command /bin/sh "$SH_DIR/core.sh"
+	procd_set_param pidfile "$PID_FILE_PATH"
+	procd_set_param respawn 3600 3 5
+	procd_set_param term_timeout 15
+	local limit soft hard
+	for limit in nproc as data stack nofile; do
+		[ "$limit" = as ] && opt=address_space || opt=$limit
+		config_get soft procd "rlimit_${opt}_soft"
+		config_get hard procd "rlimit_${opt}_hard"
+		[ -z "$soft$hard" ] || procd_append_param limits "$limit=${soft:-unlimited} ${hard:-unlimited}"
+	done
+	procd_close_instance
+	if yq -e 'has("x-kakushi-tls")' "$RUN_PROFILE_PATH" >/dev/null 2>&1; then
+		procd_open_instance tls
+		procd_set_param command "$MANAGER" serve-tls
+		procd_set_param pidfile "$TEMP_DIR/tls.pid"
+		procd_set_param respawn 3600 3 5
+		procd_close_instance
+	fi
+	procd_open_instance panel
+	procd_set_param command "$MANAGER" panel-serve
+	procd_set_param respawn 3600 5 12
+	procd_close_instance
+	touch "$STARTED_FLAG_PATH"
+	sync_schedule
+}
+
+service_started() {
+	[ -f "$STARTED_FLAG_PATH" ] || return 0
+	wait_ready || return 1
+	log Core 'Concord is ready.'
+	[ -f "$TEMP_DIR/paused" ] || resume
+}
+
+stop_service() {
+	network_stop || return 1
+	rm -f "$STARTED_FLAG_PATH"
+	unschedule
+}
+
+service_stopped() {
+	local n=20
+	while [ -e "$PID_FILE_PATH" ]; do
+		[ "$n" -gt 0 ] || return 1
+		sleep 1; n=$((n-1))
+	done
+	if [ "$(uci -q get kakushi.log.clear_at_stop)" = 1 ]; then
+		: >"$CORE_LOG_PATH"; : >"$APP_LOG_PATH"
+	fi
+}
+
+reload_service() {
+	if [ "$(uci -q get kakushi.config.enabled)" != 1 ]; then stop; return; fi
+	if ! "$MANAGER" ready; then start; return; fi
+	if [ "$(uci -q get kakushi.procd.fast_reload)" = 1 ]; then hot_reload; else check_profile && stop && start; fi
+}
+
+service_triggers() { procd_add_reload_trigger kakushi; }

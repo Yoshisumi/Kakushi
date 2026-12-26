@@ -1,0 +1,226 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: GPL-3.0-only
+// Adapted from luci-app-nikki 1.27.0, Joseph Mory and OpenWrt-nikki contributors.
+// Modified for Kakushi / Concord by 吉住あお, 2026-12-23.
+
+'use strict';
+
+import { access, lstat, mkstemp, open, popen, readfile, realpath, rename, unlink } from 'fs';
+import { cursor } from 'uci';
+import { get_users, get_groups, get_cgroups } from '/etc/kakushi/ucode/include.uc';
+
+const runtime = '/var/run/kakushi';
+
+// A transfer interrupted between ubus calls must not truncate the profile.
+// One private staging file per target, with an inode check for competing saves.
+function edit_chunk(q) {
+	const path = q.path;
+	if (type(path) != 'string' ||
+	    !match(path, /^\/etc\/kakushi\/((profiles|subscriptions)\/[^.\/][^\/]*\.ya?ml|run\/providers\/(proxy|rule)\/[^.\/][^\/]*|mixin\.yaml|run\/config\.yaml)$/) ||
+	    match(path, /[[:cntrl:]]/) || realpath(path) != path || lstat(path)?.type != 'file' ||
+	    type(q.data) != 'string' || length(q.data) > 16384 || q.offset < 0 ||
+	    q.offset + length(q.data) > 16777216)
+		return {};
+	const tmp = replace(path, /([^\/]+)$/, '.kakushi-$1.part');
+	const first = q.offset == 0;
+	const info = lstat(tmp);
+	if (info && (info.type != 'file' || realpath(tmp) != tmp))
+		return {};
+	if (!first && (!info || info.size != q.offset || `${info.inode}` != q.id)) {
+		return {};
+	}
+	// Allocate before replacing an abandoned transfer, so the filesystem
+	// cannot immediately recycle its inode for the competing writer.
+	const stage = first ? tmp + '.new' : tmp;
+	if (first && lstat(stage) && !unlink(stage))
+		return {};
+	const file = open(stage, first ? 'wx' : 'a', 0o600);
+	if (!file)
+		return {};
+	// 24.10's ucode flush() returns null, even on success. Check close
+	// and the byte count on disk instead.
+	const ok = file.write(q.data) == length(q.data);
+	const closed = file.close();
+	const saved = lstat(stage);
+	if (!ok || !closed || !saved || saved.size != q.offset + length(q.data) ||
+	    (first && !rename(stage, tmp)) || (q.last && !rename(tmp, path))) {
+		unlink(stage);
+		return {};
+	}
+	return { success: true, id: `${saved.inode}`, offset: saved.size };
+}
+
+// Copy only Nikki's selected original profile. Never import a generated
+// controller configuration, arbitrary caller-supplied paths, or links.
+function import_nikki() {
+	const selected = cursor().get('nikki', 'config', 'profile');
+	if (type(selected) != 'string')
+		return false;
+
+	let source;
+	if (match(selected, /^file:[^/]+[.]ya?ml$/i))
+		source = '/etc/nikki/profiles/' + substr(selected, 5);
+	else if (match(selected, /^subscription:[A-Za-z0-9_]+$/))
+		source = '/etc/nikki/subscriptions/' + substr(selected, 13) + '.yaml';
+	else
+		return false;
+
+	const info = lstat(source);
+	const dir = '/etc/kakushi/profiles';
+	if (info?.type != 'file' || !info.size || info.size > 16777216 ||
+	    realpath(source) != source || realpath(dir) != dir)
+		return false;
+
+	const data = readfile(source, info.size + 1);
+	if (!data || length(data) != info.size)
+		return false;
+	const tmp = `${dir}/.nikki-import`;
+	const file = open(tmp, 'wx', 0o600);
+	if (!file)
+		return false;
+	const ok = file.write(data) == info.size && file.seek(0);
+	file.close();
+	if (ok && rename(tmp, `${dir}/nikki-import.yaml`))
+		return true;
+	unlink(tmp);
+	return false;
+}
+
+// fs.mkstemp creates a 0600 file and unlinks it immediately. Only its numeric
+// descriptor goes into the command; both consumers read JSON from stdin.
+function request_json(command, input) {
+	const file = mkstemp();
+	if (!file)
+		return {};
+
+	const data = sprintf('%J', input);
+	if (file.write(data) != length(data) || !file.seek(0)) {
+		file.close();
+		return {};
+	}
+
+	const process = popen(`${command} 2>/dev/null < /proc/self/fd/${file.fileno()}`);
+	file.close();
+	if (!process)
+		return {};
+
+	const result = process.read('all');
+	if (process.close() != 0 || !result)
+		return {};
+
+	try {
+		return json(result) ?? {};
+	} catch (e) {
+		return {};
+	}
+}
+
+const methods = {
+	pair: {
+		args: { op: '', data: '' },
+		call: function(req) {
+			const data = req.args?.data ?? '';
+			if (length(data) > 8192)
+				return { ok: false, error: 'invalid' };
+			return request_json('/usr/libexec/kakushi/manager pair-rpc', {
+				op: req.args?.op ?? '', data: data
+			});
+		}
+	},
+	edit_chunk: {
+		args: { path: '', data: '', id: '', offset: 0, last: false },
+		call: function(req) { return edit_chunk(req.args); }
+	},
+	version: {
+		call: function() {
+			let app = '';
+			const process = popen(`if command -v opkg >/dev/null; then
+				opkg list-installed luci-app-kakushi | cut -d ' ' -f 3
+			elif command -v apk >/dev/null; then
+				apk list -I luci-app-kakushi | cut -d ' ' -f 1 | sed 's/^luci-app-kakushi-//'
+			fi`);
+			if (process) {
+				app = trim(process.read('all') ?? '');
+				process.close();
+			}
+			return { app: replace(app, /-r[0-9]+$/, ''), core: 'Concord 1a5fa60' };
+		}
+	},
+	state: {
+		call: function() {
+			const pid = trim(readfile(`${runtime}/kakushi.pid`, 32) ?? '');
+			const running = !!match(pid, /^[1-9][0-9]*$/) && !!access(`/proc/${pid}`);
+			const paused = !!access(`${runtime}/paused`);
+			return {
+				paused: paused,
+				running: running,
+				active: running && !paused && !!access(`${runtime}/hijacked.flag`)
+			};
+		}
+	},
+	dashboard: {
+		call: function() {
+			return { url: trim(readfile(`${runtime}/dashboard`, 4096) ?? '') };
+		}
+	},
+	import_nikki: {
+		call: function() {
+			return { success: import_nikki() };
+		}
+	},
+	profile: {
+		args: { defaults: {} },
+		call: function(req) {
+			const filepath = '/etc/kakushi/run/config.yaml';
+			if (!access(filepath, 'r'))
+				return {};
+			// Only expose non-secret status fields through this legacy API.
+			// The panel has a separate, write-authorized dashboard() call.
+			const defaults = {};
+			for (let key in ['external-ui-name', 'external-controller', 'external-controller-tls',
+			                 'mode', 'log-level', 'ipv6', 'allow-lan', 'mixed-port', 'port',
+			                 'socks-port', 'redir-port', 'tproxy-port']) {
+				if (exists(req.args?.defaults ?? {}, key))
+					defaults[key] = req.args.defaults[key];
+			}
+			const command = `yq -M -p yaml -o json eval-all 'select(fi == 0) *? select(fi == 1)' - ${filepath}`;
+			return request_json(command, defaults);
+		}
+	},
+	update_subscription: {
+		args: { section_id: 'section_id' },
+		call: function(req) {
+			const id = req.args?.section_id ?? '';
+			const success = !!match(id, /^[A-Za-z0-9_]+$/) &&
+				system(['/etc/init.d/kakushi', 'update_subscription', id]) == 0;
+			return { success: success };
+		}
+	},
+	api: {
+		args: { method: 'method', path: 'path', query: 'query', body: 'body' },
+		call: function(req) {
+			return request_json('/usr/libexec/kakushi/manager api', {
+				method: req.args?.method ?? '',
+				path: req.args?.path ?? '',
+				query: req.args?.query ?? '',
+				body: req.args?.body ?? ''
+			});
+		}
+	},
+	get_identifiers: {
+		call: function() {
+			const users = filter(get_users(), (x) => x != '');
+			const groups = filter(get_groups(), (x) => x != '');
+			const cgroups = filter(get_cgroups(), (x) => x != '' && index(x, 'services/kakushi') < 0);
+			return { users: users, groups: groups, cgroups: cgroups };
+		}
+	},
+	debug: {
+		call: function() {
+			const success = system('umask 077; mkdir -p /var/log/kakushi && /bin/sh /etc/kakushi/scripts/debug.sh > /var/log/kakushi/debug.log 2>/dev/null') == 0;
+			return { success: success };
+		}
+	}
+};
+
+return { 'luci.kakushi': methods };

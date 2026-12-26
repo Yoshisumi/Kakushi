@@ -1,0 +1,12 @@
+#!/bin/sh
+[ "$IPKG_NO_SCRIPT" = 1 ] && exit 0
+[ -z "$IPKG_INSTROOT" ] || exit 0
+# opkg also runs old postrm during upgrades. Reload only after new postinst.
+[ "$1" = upgrade ] && exit 0
+if [ -z "$(uci -q changes firewall)" ] && [ "$(uci -q get firewall.kakushi.path)" = /etc/kakushi/scripts/firewall_include.sh ]; then
+	uci -q delete firewall.kakushi && uci -q commit firewall
+fi
+rm -f /tmp/luci-indexcache.*
+if [ -x /etc/init.d/rpcd ]; then
+	/etc/init.d/rpcd reload
+fi

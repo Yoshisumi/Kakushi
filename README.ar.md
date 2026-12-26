@@ -4,7 +4,7 @@
 
 ‏Kakushi عميل وكيل مفتوح المصدر للهواتف والأجهزة اللوحية وأجهزة التلفزيون التي تعمل بنظام Android. يستخدم محرك `Concord` ويدعم ملفات YAML بصيغة mihomo واشتراكات HTTPS وروابط مشاركة العُقد. يمكنك إقران أجهزة على الشبكة المحلية لإرسال ملفات التعريف إليها والتبديل بين العُقد وتنفيذ مهام أخرى.
 
-[ملاحظات الإصدار](https://github.com/Yoshisumi/Kakushi/releases/latest) · [التثبيت](#installation) · [البدء السريع](#getting-started) · [قواعد البيانات الجغرافية](#geo-databases) · [نظرة عامة على الميزات](#features) · [البناء من المصدر](#build-from-source)
+[ملاحظات الإصدار](https://github.com/Yoshisumi/Kakushi/releases/latest) · [التثبيت](#installation) · [البدء السريع](#getting-started) · [قواعد البيانات الجغرافية](#geo-databases) · [نظرة عامة على الميزات](#features) · [البناء من المصدر](#build-from-source) · [Kakushi on OpenWrt](openwrt/README.md)
 
 <a id="installation"></a>
 

@@ -1,0 +1,32 @@
+Selected dependencies of Zashboard v3.30.0 (dist-no-fonts.zip)
+
+Release archive:
+https://github.com/Zephyruso/zashboard/releases/download/v3.30.0/dist-no-fonts.zip
+SHA-256: ec794e7c4daf4c839ecbc0a1292fdaf7bc7a6e3e4a4ce284db2b32379145c278
+
+Dependency versions and npm integrity values:
+https://raw.githubusercontent.com/Zephyruso/zashboard/v3.30.0/pnpm-lock.yaml
+SHA-256: 12d90fcbd6462a824548321fa3ddce06e83c66ad19b416e90b20f7a932f7694a
+
+Each npm archive was checked against the lockfile's SHA-512 integrity
+value. The files below are byte-for-byte copies of the indicated members.
+
+Three.js (three@0.185.1) - MIT
+https://registry.npmjs.org/three/-/three-0.185.1.tgz
+SHA-256: a2143f5bf978bd3470a51024b2b6bdd581913ba8f36ff1538d433f3a95adf2df
+package/LICENSE -> three.LICENSE.txt
+SHA-256: 8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc
+
+Vue (vue@3.5.43) - MIT
+https://registry.npmjs.org/vue/-/vue-3.5.43.tgz
+SHA-256: 9ab4d3b320a0ef7f0174039a622bb3a81c2c59d8808824250723b3b3f94511c6
+package/LICENSE -> vue.LICENSE.txt
+SHA-256: 1bb85cc9b13b81ef41c81c51866172fc345e0503c86726a6755b796590b70175
+
+Apache ECharts (echarts@6.1.0) - Apache-2.0
+https://registry.npmjs.org/echarts/-/echarts-6.1.0.tgz
+SHA-256: 681aff88cc1038c3fa941a3a53d1b177a52250b05335efc607d6105ae13be481
+package/LICENSE -> echarts.LICENSE.txt
+SHA-256: 634293835b43a6dd2094fa39182a3d9a6b9ca43b7fdb9ac354e8037af2a3093a
+package/NOTICE -> echarts.NOTICE.txt
+SHA-256: d491d358344f842685c1b1585970999db65fe30ecf7ef3867af8814f4016c016

@@ -1,0 +1,57 @@
+#!/bin/sh
+[ "$IPKG_NO_SCRIPT" = 1 ] && exit 0
+# apk passes two versions on upgrade. opkg calls postinst configure in both
+# cases and indicates upgrades in the environment.
+upgrade=${PKG_UPGRADE:-0}
+[ "$#" -eq 2 ] && upgrade=1
+# Preserve an administrator's explicit init.d disable across upgrades.
+if [ -n "$IPKG_INSTROOT" ]; then
+	[ "$upgrade" = 1 ] && exit 0
+	exec /bin/sh "$IPKG_INSTROOT/etc/rc.common" "$IPKG_INSTROOT/etc/init.d/kakushi" enable
+fi
+umask 077
+mkdir -p /etc/kakushi/profiles /etc/kakushi/subscriptions /etc/kakushi/run/providers/rule /etc/kakushi/run/providers/proxy || exit 1
+chmod 700 /etc/kakushi
+# Older releases used a two-option UCI file. Preserve it, the old YAML and
+# dashboard. Do not turn a LAN-only installation into a router-wide proxy on upgrade.
+if ! uci -q get kakushi.config >/dev/null; then
+	[ -s /usr/share/kakushi/defaults ] || exit 1
+	cp -p /etc/config/kakushi /etc/kakushi/legacy-uci || exit 1
+	cp /usr/share/kakushi/defaults /etc/config/kakushi || exit 1
+	if [ -s /etc/kakushi/profile.yaml ] && [ ! -e /etc/kakushi/profiles/legacy.yaml ]; then
+		cp /etc/kakushi/profile.yaml /etc/kakushi/profiles/legacy.yaml || exit 1
+		uci set kakushi.config.profile=file:legacy.yaml
+	fi
+fi
+chmod 600 /etc/config/kakushi
+# Move only the previous read-only API default; never commit pending LuCI edits.
+if [ "$(uci -q get kakushi.mixin.api_listen)" = '127.0.0.1:19090' ] &&
+   [ -z "$(uci -q changes kakushi)" ]; then
+	uci set kakushi.mixin.api_listen='127.0.0.1:9090' && uci commit kakushi || exit 1
+fi
+if [ "$(uci -q get kakushi.config.init)" = 1 ]; then
+	# No default shared passwords. Generate directly into the UCI input pipe.
+	{
+		printf "set kakushi.mixin.api_secret='%s'\n" "$(cat /proc/sys/kernel/random/uuid)"
+		printf "set kakushi.@authentication[0].password='%s'\n" "$(cat /proc/sys/kernel/random/uuid)"
+		echo 'delete kakushi.config.init'
+		echo 'commit kakushi'
+	} | uci -q batch || exit 1
+fi
+if [ "$upgrade" != 1 ]; then
+	/etc/init.d/kakushi enable || exit 1
+fi
+if [ -z "$(uci -q changes firewall)" ] && ! uci -q get firewall.kakushi >/dev/null; then
+	uci -q batch <<'FW' || exit 1
+set firewall.kakushi=include
+set firewall.kakushi.type=script
+set firewall.kakushi.path=/etc/kakushi/scripts/firewall_include.sh
+set firewall.kakushi.fw4_compatible=1
+commit firewall
+FW
+fi
+rm -f /tmp/luci-indexcache.*
+/etc/init.d/rpcd reload || exit 1
+if /etc/init.d/kakushi enabled; then
+	/etc/init.d/kakushi start
+fi

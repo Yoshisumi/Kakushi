@@ -1,0 +1,3 @@
+config kakushi 'main'
+	option enabled '0'
+	option device 'br-lan'

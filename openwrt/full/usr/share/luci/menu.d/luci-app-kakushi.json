@@ -1,0 +1,68 @@
+{
+    "admin/services/kakushi": {
+        "title": "Kakushi",
+        "action": {
+            "type": "firstchild"
+        },
+        "depends": {
+            "acl": [ "luci-app-kakushi" ],
+            "uci": { "kakushi": true }
+        }
+    },
+    "admin/services/kakushi/config": {
+        "title": "App Config",
+        "order": 10,
+        "action": {
+            "type": "view",
+            "path": "kakushi/app"
+        }
+    },
+    "admin/services/kakushi/profile": {
+        "title": "Profile",
+        "order": 20,
+        "action": {
+            "type": "view",
+            "path": "kakushi/profile"
+        }
+    },
+    "admin/services/kakushi/mixin": {
+        "title": "Mixin Config",
+        "order": 30,
+        "action": {
+            "type": "view",
+            "path": "kakushi/mixin"
+        }
+    },
+    "admin/services/kakushi/proxy": {
+        "title": "Proxy Config",
+        "order": 40,
+        "action": {
+            "type": "view",
+            "path": "kakushi/proxy"
+        }
+    },
+    "admin/services/kakushi/editor": {
+        "title": "Editor",
+        "order": 50,
+        "action": {
+            "type": "view",
+            "path": "kakushi/editor"
+        }
+    },
+    "admin/services/kakushi/devices": {
+        "title": "Paired devices",
+        "order": 55,
+        "action": {
+            "type": "view",
+            "path": "kakushi/devices"
+        }
+    },
+    "admin/services/kakushi/log": {
+        "title": "Log",
+        "order": 60,
+        "action": {
+            "type": "view",
+            "path": "kakushi/log"
+        }
+    }
+}

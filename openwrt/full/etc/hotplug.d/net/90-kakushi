@@ -1,0 +1,15 @@
+#!/bin/sh
+# hotplug-call sources every handler. Keep variables and exits local.
+(
+	[ "$ACTION" = add ] || exit 0
+	. "$IPKG_INSTROOT/etc/kakushi/scripts/include.sh"
+	[ -f "$HIJACKED_FLAG_PATH" ] || exit 0
+	. "$IPKG_INSTROOT/lib/functions.sh"
+	. "$SH_DIR/network.sh"
+	_kn_owner && read -r device < "$_kn_dir/device" || exit 0
+	[ "$device" != - ] && [ "$INTERFACE" = "$device" ] || exit 0
+	(
+		_kn_locked _kn_repair "$owner" "$device" ||
+			log Proxy 'Unable to restore TUN routes.'
+	) </dev/null >/dev/null 2>&1 &
+)

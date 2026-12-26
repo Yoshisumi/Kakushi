@@ -4,7 +4,7 @@
 
 برنامهٔ Kakushi یک کلاینت متن‌باز پروکسی برای گوشی‌ها، تبلت‌ها و تلویزیون‌های اندرویدی است و از هستهٔ `Concord` استفاده می‌کند. این برنامه از فایل‌های YAML با قالب mihomo، اشتراک‌های HTTPS و پیوندهای اشتراک‌گذاری گره‌ها پشتیبانی می‌کند. با جفت‌سازی دستگاه‌ها در شبکهٔ محلی می‌توانید برای آن‌ها پیکربندی بفرستید، گره را تغییر دهید و کارهای دیگری انجام دهید.
 
-[یادداشت‌های انتشار](https://github.com/Yoshisumi/Kakushi/releases/latest) · [نصب](#installation) · [شروع سریع](#getting-started) · [پایگاه‌های دادهٔ جغرافیایی](#geodata) · [مروری بر امکانات](#features) · [ساخت از کد منبع](#build-from-source)
+[یادداشت‌های انتشار](https://github.com/Yoshisumi/Kakushi/releases/latest) · [نصب](#installation) · [شروع سریع](#getting-started) · [پایگاه‌های دادهٔ جغرافیایی](#geodata) · [مروری بر امکانات](#features) · [ساخت از کد منبع](#build-from-source) · [Kakushi on OpenWrt](openwrt/README.md)
 
 <a id="installation"></a>
 ## انتخاب بستهٔ نصب

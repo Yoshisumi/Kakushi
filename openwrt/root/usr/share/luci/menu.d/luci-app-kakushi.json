@@ -1,0 +1,12 @@
+{
+	"admin/services/kakushi": {
+		"title": "Kakushi",
+		"action": {
+			"type": "view",
+			"path": "kakushi"
+		},
+		"depends": {
+			"acl": [ "luci-app-kakushi" ]
+		}
+	}
+}

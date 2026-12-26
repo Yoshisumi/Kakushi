@@ -1,0 +1,15 @@
+{
+	"luci-app-kakushi": {
+		"description": "管理 Kakushi 代理服务",
+		"read": {
+			"ubus": {
+				"kakushi": [ "status" ]
+			}
+		},
+		"write": {
+			"ubus": {
+				"kakushi": [ "action", "save", "import", "upload", "dashboard" ]
+			}
+		}
+	}
+}

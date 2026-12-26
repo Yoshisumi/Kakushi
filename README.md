@@ -4,7 +4,7 @@
 
 Kakushi 是一款面向 Android 手机、平板和电视的开源代理客户端，使用 `Concord` 内核。兼容 mihomo 格式的 YAML、HTTPS 订阅或节点分享链接，支持配对局域网内的设备，可以进行推送配置、切换节点等操作。
 
-[版本说明](https://github.com/Yoshisumi/Kakushi/releases/latest) · [安装](#选择安装包) · [快速开始](#开始使用) · [地理数据库](#地理数据库) · [功能概览](#功能概览) · [从源码构建](#从源码构建)
+[版本说明](https://github.com/Yoshisumi/Kakushi/releases/latest) · [安装](#选择安装包) · [快速开始](#开始使用) · [地理数据库](#地理数据库) · [功能概览](#功能概览) · [从源码构建](#从源码构建) · [Kakushi on OpenWrt](openwrt/README.md)
 
 ## 选择安装包
 
