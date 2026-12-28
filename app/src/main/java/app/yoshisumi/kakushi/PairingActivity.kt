@@ -62,6 +62,20 @@ internal class PairDraft : ViewModel() {
     var receiptMissing by mutableStateOf(false)
     var done by mutableStateOf(false)
 
+    fun acceptScan(raw: String): Boolean {
+        val text = raw.trim()
+        val target = parseGeoLink(text)
+        if (target != null) {
+            geo = target
+            return true
+        }
+        if (PairTarget.parse(text) == null) return false
+        manual = false
+        link = text
+        failed = false
+        return true
+    }
+
     fun submit(app: Context, target: PairTarget) {
         if (waiting || done) return
         failed = false
@@ -229,14 +243,7 @@ private fun PairScreen(draft: PairDraft, external: Boolean, dispatch: (PairActio
     val scan = if (!external && !hosting && !waiting) key(manual) {
         rememberQrScan { raw ->
             if (draft.hosting == true || draft.waiting || draft.manual != manual) return@rememberQrScan
-            val geo = parseGeoLink(raw.trim())
-            if (geo != null) draft.geo = geo
-            else if (PairTarget.parse(raw.trim()) == null) context.automationMessage(R.string.pair_invalid)
-            else {
-                draft.manual = false
-                draft.link = raw.trim()
-                draft.failed = false
-            }
+            if (!draft.acceptScan(raw)) context.automationMessage(R.string.pair_invalid)
         }
     } else null
     // Keep the animation outside the lazy items. An invitation replacement

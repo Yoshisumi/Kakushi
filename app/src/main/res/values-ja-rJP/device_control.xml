@@ -6,6 +6,7 @@
     <string name="remote_send_backup">設定の送信、サブスクリプションとバックアップの管理</string>
     <string name="remote_on_device">相手の端末で選択中の設定とアプリの権限を確認してください。</string>
     <string name="device_control_title">リモート操作</string>
+    <string name="device_control_group_number">プロキシグループ %1$d</string>
     <string name="device_control_resume">相手の端末でルーティングを再開</string>
     <string name="device_control_offline">アドレス、ネットワーク接続、相手側の遠隔操作設定を確認してください。</string>
     <string name="device_control_failed">操作に失敗しました。相手の端末で Kakushi を確認してください。</string>

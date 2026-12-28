@@ -6,6 +6,7 @@
     <string name="remote_send_backup">Send profiles, manage subscriptions and backups</string>
     <string name="remote_on_device">Check the selected profile and permissions on the other device.</string>
     <string name="device_control_title">Remote control</string>
+    <string name="device_control_group_number">Proxy group %1$d</string>
     <string name="device_control_resume">Resume routing on the other device</string>
     <string name="device_control_offline">Check the address, network connection and remote control setting on the other device.</string>
     <string name="device_control_failed">Operation failed. Check Kakushi on the other device.</string>

@@ -120,6 +120,15 @@ class RemoteToolsTest {
         assertTrue(SearchTerms("group selector tokyo").matchesToolRow(group))
     }
 
+    @Test fun hiddenGroupSearchUsesTheSameAbsoluteNumberAsThePicker() {
+        val numbered: (Int) -> String = { "Proxy 群組 $it" }
+        val group = JSONObject().put("name", "[…]").put("kind", "Group").put("position", 67).put("now", "DIRECT")
+        assertEquals("Proxy 群組 68", groupDisplayName("[…]", 64 + 3, numbered))
+        assertTrue(SearchTerms("群組 68 DIRECT").matchesToolRow(group, numbered))
+        assertFalse(SearchTerms("群組 4").matchesToolRow(group, numbered))
+        assertFalse(SearchTerms("群組 68").matchesToolRow(group.put("name", "News"), numbered))
+    }
+
     @Test fun cancelledUpdatesKeepReceiptsThroughFullReadbackUntilIndependentRefresh() = runBlocking {
         val cancelled = ToolBatchFeedback(planned = 2, completed = 1, cancelled = true)
         val reading = cancelled.forRead(afterWrite = true)
@@ -189,6 +198,30 @@ class RemoteToolsTest {
         val row = table.inspectRows().single { SearchTerms("two").matches(it.getString("name")) }
         assertEquals(1, row.getInt("position"))
         assertEquals("c".repeat(64), row.getString("owner"))
+    }
+
+    @Test fun onlyGroupTitlesAcceptDisplaySeparatorsInRuntimeTables() = runBlocking {
+        suspend fun read(kind: String, name: String): JSONObject {
+            val raw = JSONObject().put("owner", ref).put("kind", kind).put("update", false)
+                .put("name", name).put("now", name)
+            val op = if (kind == "Group") "tools.groups" else "tools.providers"
+            return toolTable(op, 0, page(1, 1, raw), { _, _ -> true }) { _, _ -> error("extra page") }
+                .inspectRows().single()
+        }
+        val title = "Music & Radio"
+        val group = read("Group", title)
+        assertEquals(title, group.getString("name"))
+        assertEquals("[…]", group.getString("now"))
+        assertEquals("[…]", read("Proxy", title).getString("name"))
+        assertEquals("[…]", read("Group", "example.invalid/data").getString("name"))
+        val media = "\uD83D\uDCFA 爱奇艺（国际）　&　\uD83C\uDFAC 哔哩哔哩"
+        val result = read("Group", media)
+        assertEquals(media, result.getString("name"))
+        assertTrue(SearchTerms("爱奇艺 哔哩哔哩").matchesToolRow(result) { "Proxy 群組 $it" })
+        assertEquals("[…]", result.getString("now"))
+        assertEquals("[…]", read("Proxy", media).getString("name"))
+        assertEquals("[…]", read("Group", "爱奇艺 & \uD83C\uDFAC accessToken").getString("name"))
+        assertEquals("[…]", read("Group", "爱奇艺 & \u200F哔哩哔哩").getString("name"))
     }
 
     @Test fun refuseMixedSessionsReorderingAndNonAdvancingPages() {

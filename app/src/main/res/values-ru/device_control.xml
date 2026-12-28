@@ -6,6 +6,7 @@
     <string name="remote_send_backup">Отправка профилей, управление подписками и резервными копиями</string>
     <string name="remote_on_device">Проверьте выбранный профиль и разрешения на другом устройстве.</string>
     <string name="device_control_title">Удалённое управление</string>
+    <string name="device_control_group_number">Группа прокси %1$d</string>
     <string name="device_control_resume">Возобновить маршрутизацию на другом устройстве</string>
     <string name="device_control_offline">Проверьте адрес, подключение к сети и настройки удалённого управления на другом устройстве.</string>
     <string name="device_control_failed">Ошибка операции. Проверьте Kakushi на другом устройстве.</string>

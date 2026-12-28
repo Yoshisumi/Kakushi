@@ -113,6 +113,74 @@ class DeviceControlTest {
         assertNotEquals(controlRef("A", "BC"), controlRef("AB", "C"))
     }
 
+    @Test fun groupSeparatorsSurviveBothEndsWithoutChangingTheSelectionReference() {
+        val names = listOf("Music & Video", "音樂/影片", "RCS / VoWiFi", "\uD83D\uDE80 TV&Radio", "路線 #2",
+            "Disney+ & Hulu", "香港 / 日本 · 自动")
+        val groups = names.map { Group(it, "DIRECT") }
+        val request = DeviceControlRequest("groups", view)
+        val payload = request.groups(groups).json()
+        val page = DeviceControlPage.read(JSONObject(payload.toString()), request)
+        assertEquals(names, page.rows.map { it.name })
+        assertEquals(groups.map { it.controlId() }, page.rows.map { it.id })
+        assertTrue(page.rows.all { it.detail == "DIRECT" })
+        assertEquals(GroupLabel("\uD83D\uDE80", "TV&Radio"), groupLabel(page.rows[3].name))
+        for (name in names) assertEquals("[…]", controlLabel(name))
+    }
+
+    @Test fun combinedMediaGroupRetainsOriginalTitleAtAnyPosition() {
+        val titles = listOf("爱奇艺&哔哩哔哩", "愛奇藝　&　嗶哩嗶哩", "iQIYI\u00a0/\u00a0Bilibili",
+            "爱奇艺（国际） & 哔哩哔哩", "\uD83D\uDCFA 爱奇艺 & \uD83C\uDFAC 哔哩哔哩",
+            "\uD83D\uDCFA 愛奇藝 / \uD83C\uDFAC 嗶哩嗶哩 #2", "\u203C\uFE0F 爱奇艺 & 哔哩哔哩")
+        val request = DeviceControlRequest("groups", view)
+        for (title in titles) {
+            val entry = Group(title, "DIRECT")
+            val others = List(3) { Group("Group $it", "DIRECT") }
+            for (groups in listOf(others + entry, listOf(entry) + others)) {
+                val payload = request.groups(groups).json()
+                val index = groups.indexOf(entry)
+                val row = DeviceControlPage.read(JSONObject(payload.toString()), request).rows[index]
+                assertEquals(title, groupDisplayName(row.name, index) { "Proxy 群組 $it" })
+                assertEquals(entry.controlId(), row.id)
+                assertEquals("DIRECT", row.detail)
+                // 0.8.5 used the strict non-group filter before sending any name.
+                payload.inspectRows()[index].put("name", controlLabel(title))
+                val old = DeviceControlPage.read(payload, request).rows[index]
+                assertEquals("Proxy 群組 ${index + 1}", groupDisplayName(old.name, index) { "Proxy 群組 $it" })
+                assertEquals(row.id, old.id)
+            }
+        }
+    }
+
+    @Test fun decoratedGroupPartsCannotHideSensitiveFieldsOrPaths() {
+        assertHiddenGroups(listOf("爱奇艺 & \uD83C\uDFAC accessToken", "iQIYI\u00a0&\u00a0client_secret",
+            "爱奇艺（国际） & https://example.invalid/list", "爱奇艺 / \uD83D\uDCFA ../file",
+            "爱奇艺 & \uD83C\uDFAC", "爱奇艺 & \uD83C\uDFAC /demo", "video & Ｔｏｋｅｎ", "video＆clientSecret",
+            "example.invalid／path", "a／b／c", "a / b / c", "a & /b", "a & pass\u200Bword",
+            "\u2139password & Video", "爱奇艺 & \u200F哔哩哔哩", "爱奇艺 & \uD83C\uDFAC\u200E哔哩哔哩"))
+    }
+
+    @Test fun groupSeparatorsDoNotExemptUrlsPathsOrSecretsOnEitherPeer() {
+        val names = listOf("https://example.invalid/a", "example.invalid/path", "//example", "/etc/file",
+            "../file", "a/b/c", "a#fragment", "a&key=value", "A&token", "A / Bearer example", "A & a@b",
+            "a\u202E&b", "a/\nb", "a&" + "x".repeat(32), "a/" + "字".repeat(128))
+        assertHiddenGroups(names)
+    }
+
+    @Test fun groupTitlesStillMaskCompoundCredentialFieldsAndInvisibleNames() {
+        assertHiddenGroups(listOf("access_token/demo", "client_secret/demo", "accessToken/demo", "clientSecret & demo",
+            "refresh_token #1", "app_password/test", "\u200B\uFEFF"))
+    }
+
+    private fun assertHiddenGroups(titles: List<String>) {
+        val request = DeviceControlRequest("groups", view)
+        val payload = request.groups(titles.map { Group(it, "DIRECT") }).json()
+        payload.inspectRows().forEachIndexed { index, row ->
+            assertEquals("[…]", row.getString("name"))
+            row.put("name", titles[index])
+        }
+        assertTrue(DeviceControlPage.read(payload, request).rows.all { it.name == "[…]" })
+    }
+
     @Test fun profileSelectionResolvesDuplicateLabelsByRevisionAndDisablesEncryptedFiles() {
         val first = profile("first-id", "same", active = true)
         val second = profile("second-id", "same")

@@ -77,11 +77,16 @@ private fun JSONObject.numbers(vararg fields: String) = JSONObject().also { out 
     fields.forEach { field -> (opt(field) as? Number)?.let { out.put(field, it) } }
 }
 
-private fun JSONObject.labels(raw: JSONObject, vararg fields: String) = apply {
+private fun JSONObject.labels(raw: JSONObject, vararg fields: String, group: Boolean = false) = apply {
     fields.forEach { key ->
-        (raw.opt(key) as? String)?.takeIf(String::isNotBlank)?.let { put(key, controlLabel(it)) }
+        (raw.opt(key) as? String)?.takeIf(String::isNotBlank)?.let {
+            put(key, controlName(it, group && key == "name"))
+        }
     }
 }
+
+private fun JSONObject.ownerLabels(group: Boolean) = numbers("count", "updated")
+    .labels(this, "name", "type", "now", "vehicle", "behavior", group = group)
 
 private fun JSONObject.page(transform: (JSONObject) -> JSONObject): JSONObject {
     val rows = JSONArray()
@@ -112,10 +117,15 @@ private fun nodeRef(membership: String, row: JSONObject) =
 
 internal data class ProbeBatch(val offset: Int, val targets: List<String>)
 
-internal fun SearchTerms.matchesToolRow(row: JSONObject) = isEmpty || matches(
-    row.optString("name"), row.optString("type"), row.optString("kind"),
-    row.optString("vehicle"), row.optString("behavior"), row.optString("now"),
-)
+internal fun SearchTerms.matchesToolRow(row: JSONObject, numberedGroup: ((Int) -> String)? = null): Boolean {
+    if (isEmpty) return true
+    val name = row.optString("name")
+    val kind = row.optString("kind")
+    val title = if (kind == "Group" && numberedGroup != null)
+        groupDisplayName(name, row.getInt("position"), numberedGroup) else name
+    return matches(title, row.optString("type"), kind, row.optString("vehicle"),
+        row.optString("behavior"), row.optString("now"))
+}
 
 internal data class ToolBatchFeedback(
     val planned: Int = 0, val completed: Int = 0, val cancelled: Boolean = false,
@@ -214,7 +224,7 @@ internal suspend fun toolTable(
                         controlCheck(owner.matches(referencePattern) && owners.add(owner))
                         controlCheck(raw.opt("update") is Boolean && if (providers)
                             raw.opt("kind") in setOf("Rule", "Proxy") else raw.opt("kind") == "Group")
-                        raw.numbers("count", "updated").labels(raw, "name", "type", "now", "vehicle", "behavior")
+                        raw.ownerLabels(group = op == "tools.groups")
                             .put("owner", owner).put("kind", raw.getString("kind"))
                             .put("update", providers && raw.getBoolean("update")).put("position", position)
                     }
@@ -421,7 +431,7 @@ private suspend fun KakushiApp.liveTools(op: String, args: JSONObject): JSONObje
             val raw = inspect(if (op == "tools.groups") "inspectGroups" else "inspectProviders", paging())
             withContext(Dispatchers.Default) {
                 val table = raw.page {
-                    it.numbers("count", "updated").labels(it, "name", "type", "now", "vehicle", "behavior")
+                    it.ownerLabels(group = op == "tools.groups")
                         .put("kind", it.optString("kind", "Group")).put("owner", ownerRef(view, it))
                         .put("update", it.optBoolean("update"))
                 }

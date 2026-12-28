@@ -25,10 +25,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -224,7 +222,7 @@ private fun DeviceControlScreen(
             }
         }
         item {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(if (LocalNothing.current) 1.dp else 2.dp)) {
                 Section(stringResource(if (state.management) R.string.remote_complete else R.string.remote_basic))
                 if (state.management) {
                     SettingRow(Icons.AutoMirrored.Rounded.List, stringResource(R.string.p_profiles),
@@ -257,8 +255,12 @@ private fun DeviceControlScreen(
                 key(state.view, row.id) {
                     val info = if (row.enabled) row.detail else listOf(row.detail, stringResource(R.string.inspect_readonly))
                         .filter { it.isNotEmpty() }.joinToString(" · ")
-                    SettingRow(ImageVector.vectorResource(R.drawable.network), row.displayName(groups.page.offset + index),
+                    val title = remoteGroupTitle(row.name, groups.page.offset + index)
+                    val label = remember(title) { groupLabel(title) }
+                    val emoji = label.emoji
+                    SettingRow(null, label.text,
                         info.takeIf { it.isNotEmpty() }, first = index == 0, last = index == groups.page.rows.lastIndex,
+                        leading = if (emoji != null) ({ GroupEmoji(emoji) }) else null,
                         enabled = enabled && row.enabled, onClick = if (row.enabled) ({
                             haptics.step()
                             client.open(state, row)
@@ -273,14 +275,16 @@ private fun DeviceControlScreen(
         val index = page?.rows?.indexOfFirst { it.id == choices.request.group } ?: -1
         val label = when {
             choices.request.group == null -> stringResource(R.string.profile)
-            page != null && index >= 0 -> page.rows[index].displayName(page.offset + index)
+            page != null && index >= 0 -> remoteGroupTitle(page.rows[index].name, page.offset + index)
             else -> stringResource(R.string.inspect_proxies)
         }
         ControlPicker(label, choices, client)
     }
 }
 
-private fun DeviceControlRow.displayName(index: Int) = if (name == "[…]") "$name ${index + 1}" else name
+@Composable
+internal fun remoteGroupTitle(name: String, index: Int) =
+    groupDisplayName(name, index) { stringResource(R.string.device_control_group_number, it) }
 
 @Composable
 private fun ControlPager(list: DeviceControlList, client: DeviceControlClient, enabled: Boolean) {
@@ -319,7 +323,9 @@ private fun ControlPicker(title: String, list: DeviceControlList, client: Device
                 if (list.page.rows.isEmpty()) Text(stringResource(R.string.inspect_empty), Modifier.padding(8.dp))
                 val entrance = Modifier.contentEntrance(list.page.offset)
                 key(list.page.offset) {
-                    LazyColumn(Modifier.weight(1f, fill = false).then(entrance).selectableGroup()) {
+                    val initial = list.page.rows.indexOfFirst { it.checked }.coerceAtLeast(0)
+                    LazyColumn(Modifier.weight(1f, fill = false).then(entrance).selectableGroup(),
+                        state = rememberLazyListState(initial)) {
                         itemsIndexed(list.page.rows) { index, item ->
                             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).roundedInput()
                                 .selectable(item.checked, enabled = item.enabled && enabled,
@@ -329,7 +335,11 @@ private fun ControlPicker(title: String, list: DeviceControlList, client: Device
                                     if (command != null) haptics.step()
                                     motion.close { if (command != null) client.apply(command) }
                                 }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(item.displayName(list.page.offset + index), Modifier.weight(1f))
+                                val name = if (item.name != "[…]") item.name else {
+                                    val type = if (list.request.group == null) R.string.profile else R.string.session_usage_node
+                                    "${stringResource(type)} ${list.page.offset + index + 1}"
+                                }
+                                Text(name, Modifier.weight(1f))
                                 if (item.checked) Icon(Icons.Rounded.Check, null)
                                 if (!item.enabled) Icon(Icons.Rounded.Lock, stringResource(R.string.inspect_readonly))
                             }

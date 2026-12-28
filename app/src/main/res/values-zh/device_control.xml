@@ -6,6 +6,7 @@
     <string name="remote_send_backup">推送配置、管理订阅和备份</string>
     <string name="remote_on_device">请检查对方设备选用的配置和应用权限。</string>
     <string name="device_control_title">远程控制</string>
+    <string name="device_control_group_number">代理组 %1$d</string>
     <string name="device_control_resume">恢复对方设备的流量接管</string>
     <string name="device_control_offline">请检查设备地址、网络连接和对方的远程控制开关。</string>
     <string name="device_control_failed">操作失败，请在对方设备上检查 Kakushi。</string>

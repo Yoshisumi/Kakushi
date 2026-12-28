@@ -154,7 +154,7 @@ internal fun GeoChooser(refresh: Boolean = false, finish: (Boolean) -> Unit) {
     } else KakushiAlertDialog(dismiss, title = { Text(title) }, scrollBody = true, text = {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             body()
-            choices.forEach { SettingRow(null, it.title, it.detail, onClick = it.click) }
+            choices.forEach { SettingRow(title = it.title, summary = it.detail, onClick = it.click) }
         }
     }, confirmButton = { TextButton(dismiss) { Text(cancel) } })
 }
@@ -196,7 +196,7 @@ internal fun GeoSendDialog(target: PairTarget, close: () -> Unit) {
                 Text(status)
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             } else for (name in geoFiles) {
-                SettingRow(null, geoTitle(name), stringResource(when (name) {
+                SettingRow(title = geoTitle(name), summary = stringResource(when (name) {
                     in files -> R.string.geo_selected
                     in available -> R.string.geo_existing
                     else -> R.string.geo_file_pick

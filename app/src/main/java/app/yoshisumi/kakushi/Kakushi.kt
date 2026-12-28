@@ -193,11 +193,16 @@ private fun GroupRow(
             if (emoji == null) {
                 Icon(ImageVector.vectorResource(R.drawable.network), null,
                     tint = if (LocalNothing.current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary)
-            } else Box(Modifier.sizeIn(minWidth = 24.dp, minHeight = 24.dp, maxWidth = 48.dp),
-                contentAlignment = Alignment.Center) {
-                Text(emoji, fontSize = 20.sp, lineHeight = 24.sp, maxLines = 1, softWrap = false)
-            }
+            } else GroupEmoji(emoji)
         }) { open(group.title) }
+}
+
+@Composable
+internal fun GroupEmoji(emoji: String) {
+    Box(Modifier.sizeIn(minWidth = 24.dp, minHeight = 24.dp, maxWidth = 48.dp),
+        contentAlignment = Alignment.Center) {
+        Text(emoji, fontSize = 20.sp, lineHeight = 24.sp, maxLines = 1, softWrap = false)
+    }
 }
 
 // Only the outgoing window retains a snapshot. A recreated Activity reads

@@ -93,6 +93,27 @@ class QrImportTest {
         }
     }
 
+    @Test fun tvDatabaseScanOpensOnlyTheGeoDialogAndLeavesThePairingFormIntact() {
+        val target = PairTarget.issue(PairAddress.local("192.168.1.2", 42571), ByteArray(32) { it.toByte() }.hexText())
+        val matrix = QRCodeWriter().encode(target.geoLink(), BarcodeFormat.QR_CODE, 0, 0)
+        val draft = PairDraft().apply { manual = true }
+        for (width in listOf(212, 424)) {
+            val pixels = qrPixels(matrix, width, width, 0xff161616.toInt())
+            val decoded = checkNotNull(decodeQr(width, width, pixels))
+            val live = QrLive()
+            assertTrue(live.begin() && live.accept(decoded))
+            assertTrue(draft.acceptScan(checkNotNull(live.take()).text))
+            assertNull(live.take())
+            assertTrue(draft.geo?.geoLink() == target.geoLink())
+            assertTrue(draft.manual && draft.link.isEmpty() && !draft.waiting && !draft.done)
+            draft.geo = null
+        }
+        assertFalse(draft.acceptScan("invalid"))
+        assertTrue(draft.acceptScan(target.link()))
+        assertNull(draft.geo)
+        assertTrue(!draft.manual && draft.link == target.link())
+    }
+
     @Test fun typedSubscriptionBatchesAppendLikePastedBatchesAndKeepTheOriginalOnMismatch() = runBlocking {
         val draft = BatchImportDraft(this)
         val first = "https://a.invalid/1 https://a.invalid/2"

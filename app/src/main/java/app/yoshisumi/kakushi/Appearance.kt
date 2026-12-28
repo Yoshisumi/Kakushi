@@ -220,9 +220,10 @@ internal fun SettingsRadioOption(label: String, selected: Boolean, select: () ->
 }
 
 // Nothing OS 5 spacing, grouping and thumb geometry follow uTashiori's SettingsStyle.
+// Text-only rows (including the phone's geo dialogs) need no leading slot.
 @Composable
 internal fun SettingRow(
-    icon: ImageVector?, title: String, summary: String? = null,
+    icon: ImageVector? = null, title: String, summary: String? = null,
     first: Boolean = true, last: Boolean = true, enabled: Boolean = true,
     checked: Boolean? = null, animateSummary: Boolean = false,
     multilineSummary: Boolean = checked != null,
@@ -255,7 +256,7 @@ internal fun SettingRow(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         if (leading != null) Box(Modifier.alpha(emphasis)) { leading() }
-        else Icon(requireNotNull(icon), null, Modifier.alpha(emphasis),
+        else if (icon != null) Icon(icon, null, Modifier.alpha(emphasis),
             tint = if (nothing) colors.onSurface else colors.primary)
         Column(Modifier.weight(1f).alpha(emphasis)) {
             if (title.isNotEmpty()) Text(title, style = MaterialTheme.typography.bodyLarge,

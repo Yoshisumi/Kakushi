@@ -1,6 +1,7 @@
 package app.yoshisumi.kakushi
 
 import java.security.MessageDigest
+import java.text.Normalizer
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
@@ -80,11 +81,40 @@ private val sensitiveLabel = Regex(
         """\b(?:authorization|bearer|password|passwd|secret|token|uuid|api[-_ ]?key|private[-_ ]?key)\b)"""
 )
 
-internal fun controlLabel(raw: String): String = if (
-    raw.length !in 1..128 || raw.isBlank() || raw.any {
-        it.isISOControl() || it in "@?#\\=&{}<>:/\u2028\u2029" || it in '\u202a'..'\u202e' || it in '\u2066'..'\u2069'
-    } || sensitiveLabel.containsMatchIn(raw)
-) "[…]" else raw
+private val groupPart = Regex("""[\p{L}\p{N}][\p{L}\p{M}\p{N} _()+·-]*""")
+private val groupNumber = Regex("""#[0-9]{1,4}$""")
+private val fieldBoundary = Regex("""_|(?<=[a-z])(?=[A-Z])""")
+
+// Each half of a combined title can have its own icon. Fold widths and spaces
+// only for validation; display, selection and references keep the original.
+private fun safeGroupTitle(raw: String): Boolean {
+    val parts = raw.split('&', '/', '＆', '／', limit = 3)
+    if (parts.size > 2) return false
+    for ((index, part) in parts.withIndex()) {
+        // Recognize the icon before normalization can turn it into text. Only
+        // skip real spaces around it, not arbitrary invisible format marks.
+        val title = part.trim()
+        val body = title.removePrefix(groupLabel(title).emoji.orEmpty()).trimStart()
+        val normalized = Normalizer.normalize(body, Normalizer.Form.NFKC)
+        val text = if (index == parts.lastIndex) normalized.replace(groupNumber, "") else normalized
+        if (!groupPart.matches(text) || sensitiveLabel.containsMatchIn(text.replace(fieldBoundary, " "))) return false
+    }
+    return !sensitiveLabel.containsMatchIn(Normalizer.normalize(raw, Normalizer.Form.NFKC))
+}
+
+internal fun controlLabel(raw: String): String = controlName(raw, group = false)
+
+internal fun controlName(raw: String, group: Boolean): String {
+    if (raw.length !in 1..128 || raw.isBlank() || raw.any {
+        it.isISOControl() || it in "@?\\={}<>:\u2028\u2029" ||
+            it in '\u202a'..'\u202e' || it in '\u2066'..'\u2069'
+    } || sensitiveLabel.containsMatchIn(raw)) return "[…]"
+    if (!group) return if (raw.any { it in "#&/" }) "[…]" else raw
+    if (raw.any { it in "#&/＃＆／" }) return if (safeGroupTitle(raw)) raw else "[…]"
+    val label = groupLabel(raw)
+    if (label.emoji == null && label.text.isEmpty()) return "[…]"
+    return raw
+}
 
 internal fun ProfileInfo.controlId() = controlRef("profile", id, revision)
 internal fun Group.controlId() = controlRef("group", title, type)
@@ -97,7 +127,7 @@ internal fun controlCheck(ok: Boolean, code: String = "stale") {
 internal data class DeviceControlRow(
     val id: String, val name: String, val checked: Boolean, val enabled: Boolean, val detail: String = "",
 ) {
-    fun json() = JSONObject().put("id", id).put("name", controlLabel(name))
+    fun json(group: Boolean) = JSONObject().put("id", id).put("name", controlName(name, group))
         .put("checked", checked).put("enabled", enabled).also {
             if (detail.isNotEmpty()) it.put("detail", controlLabel(detail))
         }
@@ -105,6 +135,7 @@ internal data class DeviceControlRow(
 
 internal class DeviceControlPage(
     val rows: List<DeviceControlRow>, val offset: Int, val total: Int, val membership: String,
+    private val groups: Boolean = false,
 ) {
     val next get() = offset + rows.size
 
@@ -113,7 +144,7 @@ internal class DeviceControlPage(
             rows.size <= total - offset && (rows.isNotEmpty() || total == 0) && reference.matches(membership))
     }
 
-    fun json() = JSONObject().put("ok", true).put("rows", JSONArray(rows.map { it.json() }))
+    fun json() = JSONObject().put("ok", true).put("rows", JSONArray(rows.map { it.json(groups) }))
         .put("offset", offset).put("total", total).put("membership", membership)
 
     companion object {
@@ -122,15 +153,16 @@ internal class DeviceControlPage(
             val stamp = reply.getString("membership")
             controlCheck(data.length() <= IPC_ROWS && reply.getInt("offset") == request.offset &&
                 (request.membership == null || request.membership == stamp))
+            val groups = request.op == "groups"
             val rows = List(data.length()) { index ->
                 val row = data.getJSONObject(index)
                 val id = row.getString("id")
                 controlCheck(reference.matches(id))
-                DeviceControlRow(id, controlLabel(row.getString("name")), row.getBoolean("checked"),
+                DeviceControlRow(id, controlName(row.getString("name"), groups), row.getBoolean("checked"),
                     row.getBoolean("enabled"), row.optString("detail").takeIf { it.isNotEmpty() }
                         ?.let(::controlLabel).orEmpty())
             }
-            return DeviceControlPage(rows, request.offset, reply.getInt("total"), stamp)
+            return DeviceControlPage(rows, request.offset, reply.getInt("total"), stamp, groups)
         }
     }
 }
@@ -139,7 +171,8 @@ internal class DeviceControlPage(
 private fun DeviceControlRequest.slice(rows: List<DeviceControlRow>): DeviceControlPage {
     val stamp = controlRef(op, rows.joinToString("") { it.id })
     controlCheck(offset <= rows.size && (membership == null || membership == stamp))
-    return DeviceControlPage(rows.subList(offset, minOf(rows.size, offset + PAGE_SIZE)), offset, rows.size, stamp)
+    return DeviceControlPage(rows.subList(offset, minOf(rows.size, offset + PAGE_SIZE)), offset, rows.size, stamp,
+        groups = op == "groups")
 }
 
 internal fun DeviceControlRequest.profiles(profiles: List<ProfileInfo>) = slice(profiles.map {

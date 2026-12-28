@@ -6,6 +6,7 @@
     <string name="remote_send_backup">Gửi hồ sơ, quản lý đăng ký và bản sao lưu</string>
     <string name="remote_on_device">Kiểm tra hồ sơ đang chọn và quyền của ứng dụng trên thiết bị kia.</string>
     <string name="device_control_title">Điều khiển từ xa</string>
+    <string name="device_control_group_number">Nhóm proxy %1$d</string>
     <string name="device_control_resume">Tiếp tục định tuyến trên thiết bị kia</string>
     <string name="device_control_offline">Kiểm tra địa chỉ, kết nối mạng và cài đặt điều khiển từ xa trên thiết bị kia.</string>
     <string name="device_control_failed">Thao tác thất bại. Hãy kiểm tra Kakushi trên thiết bị kia.</string>

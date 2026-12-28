@@ -146,7 +146,7 @@ def apply_concord(binary, root):
                     raise RuntimeError("Invalid IPC proof")
                 calls = [
                     ("core.hello", {"protocol": {"min": 1, "max": 1},
-                                    "client": {"name": "app.yoshisumi.kakushi", "version": "0.8.5"}}),
+                                    "client": {"name": "app.yoshisumi.kakushi", "version": "0.8.6"}}),
                     ("core.init", {"home": str(root)}),
                     ("config.apply", {}),
                 ]

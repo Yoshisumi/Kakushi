@@ -6,6 +6,7 @@
     <string name="remote_send_backup">프로필 전송, 구독 및 백업 관리</string>
     <string name="remote_on_device">상대 기기에서 선택한 프로필과 앱 권한을 확인하세요.</string>
     <string name="device_control_title">원격 제어</string>
+    <string name="device_control_group_number">프록시 그룹 %1$d</string>
     <string name="device_control_resume">상대 기기의 라우팅 재개</string>
     <string name="device_control_offline">기기 주소, 네트워크 연결과 상대 기기의 원격 제어 설정을 확인하세요.</string>
     <string name="device_control_failed">작업에 실패했습니다. 상대 기기에서 Kakushi를 확인하세요.</string>

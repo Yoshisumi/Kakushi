@@ -8,6 +8,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -23,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
@@ -343,13 +346,15 @@ internal fun RemoteToolsPage(remote: RemoteDevice, back: () -> Unit) {
                         screen.show(screen.browser.firstPage(query))
                 }
             }
-            val matches = remember(data, query, page) { mutableStateOf<List<JSONObject>?>(null) }
-            LaunchedEffect(data, query, page) {
+            val resources = LocalResources.current
+            val matches = remember(data, query, page, resources) { mutableStateOf<List<JSONObject>?>(null) }
+            LaunchedEffect(data, query, page, resources) {
                 if (data != null && page.table) matches.value = withContext(Dispatchers.Default) {
                     val terms = SearchTerms(query)
+                    val numbered: (Int) -> String = { resources.getString(R.string.device_control_group_number, it) }
                     data.inspectRows().filter {
                         ensureActive()
-                        terms.matchesToolRow(it)
+                        terms.matchesToolRow(it, numbered)
                     }
                 }
             }
@@ -385,13 +390,22 @@ internal fun RemoteToolsPage(remote: RemoteDevice, back: () -> Unit) {
             }) {
                 item {
                     Section(remote.name)
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val activeChip = remember { BringIntoViewRequester() }
+                    val strip = rememberScrollState()
+                    Row(Modifier.horizontalScroll(strip), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Tool.entries.forEach { tab ->
-                            FilterChip(page.tool == tab, {
+                            val selected = page.tool == tab
+                            FilterChip(selected, {
                                 haptic.step()
                                 screen.show(screen.browser.select(tab))
-                            }, { Text(stringResource(tab.title)) }, enabled = !screen.writing)
+                            }, { Text(stringResource(tab.title)) },
+                                modifier = if (selected) Modifier.bringIntoViewRequester(activeChip) else Modifier,
+                                enabled = !screen.writing)
                         }
+                    }
+                    // Overview shortcuts can open a tab beyond the visible chips.
+                    LaunchedEffect(page.tool, strip.viewportSize) {
+                        if (strip.viewportSize > 0) activeChip.bringIntoView()
                     }
                     AnimatedContent(page.tool, label = "Runtime filters") { tab ->
                         if (tab == page.tool) ToolFilters(screen, page)
@@ -492,7 +506,8 @@ private fun ToolPager(screen: ToolScreen, page: Browser, data: JSONObject) {
 @Composable
 private fun ToolHeader(screen: ToolScreen, page: Browser, data: JSONObject, rows: List<JSONObject>) {
     val enabled = !screen.busy && !screen.writing
-    Column {
+    val gap = if (page.tool == Tool.Overview || page.tool == Tool.History) 6.dp else 0.dp
+    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
         if (page.table) {
             if (data.has("next")) Section(stringResource(R.string.rt_page_only, rows.size, data.getInt("total")))
             else Section("${rows.size} / ${data.getInt("total")}")
@@ -516,16 +531,19 @@ private fun ToolHeader(screen: ToolScreen, page: Browser, data: JSONObject, rows
                 else {
                     val uptime = android.text.format.DateUtils.formatElapsedTime(data.optLong("uptime") / 1000)
                     Section("${stringResource(R.string.inspect_uptime)} · $uptime")
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {
                         for ((key, label) in listOf("up" to R.string.upload, "down" to R.string.download)) {
                             InspectRow(stringResource(label), speedText(data.optLong(key + "Rate")) + "\n" +
-                                size(data.optLong(key)), Modifier.weight(1f))
+                                size(data.optLong(key)), Modifier.weight(1f).fillMaxHeight())
                         }
                     }
                     if (data.has("rss")) InspectRow(stringResource(R.string.home_widget_rss), size(data.optLong("rss")))
                     for (tool in listOf(Tool.Connections, Tool.Rules, Tool.Providers)) {
                         InspectRow(stringResource(tool.title), data.optInt(tool.key).toString(),
-                            Modifier.roundedInput().clickable { screen.show(Browser(tool)) })
+                            contentModifier = Modifier.roundedInput().clickable { screen.show(Browser(tool)) }) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.padding(end = 10.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }
@@ -615,8 +633,9 @@ private fun amounts(row: JSONObject) = "↑ ${size(row.optLong("up"))}    ↓ ${
 
 @Composable
 private fun ToolRow(screen: ToolScreen, page: Browser, row: JSONObject) {
-    val name = row.optString("name")
     val kind = row.optString("kind")
+    val name = if (page.tool == Tool.Groups && page.source == null)
+        remoteGroupTitle(row.optString("name"), row.getInt("position")) else row.optString("name")
     val enabled = !screen.busy && !screen.writing
     val date = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM) }
     when {

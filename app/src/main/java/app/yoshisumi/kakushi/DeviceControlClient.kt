@@ -7,6 +7,11 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.json.JSONObject
 
+// A legacy peer may already have replaced the original name. Use the absolute
+// position from its unfiltered page for the list, picker and local search.
+internal inline fun groupDisplayName(name: String, index: Int, numbered: (Int) -> String) =
+    if (name == "[…]" || name.isBlank()) numbered(index + 1) else name
+
 internal class DeviceControlStatus(reply: JSONObject) {
     val view = reply.getString("view")
     val phase = reply.getString("phase")
