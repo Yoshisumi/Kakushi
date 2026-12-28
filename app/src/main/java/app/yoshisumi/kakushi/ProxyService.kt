@@ -251,6 +251,7 @@ class ProxyService : VpnService() {
                     if (!session.promote { foreground(activeText) }) return@post
                     observeSession()
                     report()
+                    if (!bypassed) GeoUpdates.onConnected(this@ProxyService)
                 }
             }
         }
@@ -276,6 +277,7 @@ class ProxyService : VpnService() {
             main.post {
                 if (phase == "running" && worker.isActive) {
                     if (updateNotification && !session.promote { foreground(activeText) }) return@post
+                    if (updateNotification && !bypassed) GeoUpdates.onConnected(this)
                     report()
                 }
             }
@@ -372,6 +374,7 @@ class ProxyService : VpnService() {
                 applied = settings.stamp(store.launchInputs(), Build.VERSION.SDK_INT)
                 selections = CoreSelections(noBackupFilesDir, dir, sources)
                 JSONObject().put("directory", dir.path)
+                    .put("geoSource", readGeoSource(noBackupFilesDir)?.id ?: "manual")
                     .put("resourceDirectory", store.globalGeoStore().directory.path)
                     .put("rules", JSONArray(rules)).put("args", overrides)
             } catch (e: CoreFailure) { throw e }

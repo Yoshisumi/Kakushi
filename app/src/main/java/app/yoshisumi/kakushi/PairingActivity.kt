@@ -45,6 +45,7 @@ internal sealed interface PairAction {
 }
 
 internal class PairDraft : ViewModel() {
+    var geo by mutableStateOf<PairTarget?>(null)
     var hosting by mutableStateOf<Boolean?>(null)
     var port by mutableStateOf("")
     var published by mutableStateOf("")
@@ -221,11 +222,16 @@ private fun PairScreen(draft: PairDraft, external: Boolean, dispatch: (PairActio
         }
     }
     val manual = draft.manual
+    draft.geo?.let { target ->
+        GeoSendDialog(target) { draft.geo = null }
+    }
     // Scope the scanner to the current form, independently of list recycling.
     val scan = if (!external && !hosting && !waiting) key(manual) {
         rememberQrScan { raw ->
             if (draft.hosting == true || draft.waiting || draft.manual != manual) return@rememberQrScan
-            if (PairTarget.parse(raw.trim()) == null) context.automationMessage(R.string.pair_invalid)
+            val geo = parseGeoLink(raw.trim())
+            if (geo != null) draft.geo = geo
+            else if (PairTarget.parse(raw.trim()) == null) context.automationMessage(R.string.pair_invalid)
             else {
                 draft.manual = false
                 draft.link = raw.trim()

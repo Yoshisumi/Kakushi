@@ -30,5 +30,12 @@
     <string name="geo_manual_section">Текущий профиль · %1$s</string>
     <string name="local_access">Доступ к локальной сети</string>
     <string name="local_access_summary">Для сопряжения и управления устройствами, доступа к прокси и DNS-серверам в локальной сети</string>
-    <string name="geo_unmetered">Автообновление выполняется только в безлимитных сетях.</string>
+    <string name="geo_source_pick">Источник геобаз</string>
+    <string name="geo_phone">Импорт с телефона</string>
+    <string name="geo_file_pick">Импорт из файла</string>
+    <string name="geo_expiry">Подключитесь к одной локальной сети. Одноразовый QR-код действует 5 минут.</string>
+    <string name="geo_send">Отправить 3 базы</string>
+    <string name="geo_existing">Использовать базу на устройстве</string>
+    <string name="geo_selected">Файл выбран</string>
+    <string name="geo_unmetered">Автообновление выполняется только при подключении к прокси в безлимитной сети.</string>
 </resources>

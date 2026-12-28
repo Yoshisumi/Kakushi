@@ -9,6 +9,7 @@ func main() {}
 type command struct {
 	Action, Directory, Operation, Runtime string
 	ResourceDirectory                     string
+	GeoSource                             string
 	TransparentPort, ResolverPort         int
 	PreviewRootDNS                        bool
 	Subscription                          bool

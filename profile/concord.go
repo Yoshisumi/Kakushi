@@ -139,6 +139,11 @@ func prepareProfile(r command) response {
 			setField(overrideChild(root, "dns"), "listen", scalar(fmt.Sprintf("127.0.0.1:%d", r.ResolverPort)))
 		}
 	}
+	if r.GeoSource != "" {
+		if err := androidGeoSource(root, r.GeoSource); err != nil {
+			return response{"error": "profile"}
+		}
+	}
 	out, err := yaml.Marshal(root)
 	if err != nil || len(out) > 32<<20 {
 		return response{"error": "profile"}
@@ -254,7 +259,34 @@ func concordSources(root *yaml.Node, dir string) (map[string]concordSource, erro
 	return sources, nil
 }
 
-var globalGeoPointer = regexp.MustCompile(`^[01]:(github|mirror)$`)
+// Only the Android runtime request selects these endpoints. Never modify the
+// stored subscription. Periodic updates belong to the connected Android job.
+func androidGeoSource(root *yaml.Node, source string) error {
+	base := ""
+	switch source {
+	case "github":
+		base = "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/"
+	case "mirror":
+		base = "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/"
+	case "manual":
+		// Empty URLs leave local files usable but cannot initiate an HTTP request.
+	default:
+		return errGeoFile
+	}
+	urls := mapping()
+	for _, item := range [][2]string{{"geosite", "geosite.dat"}, {"mmdb", "geoip.metadb"}, {"asn", "GeoLite2-ASN.mmdb"}} {
+		url := ""
+		if base != "" {
+			url = base + item[1]
+		}
+		setField(urls, item[0], scalar(url))
+	}
+	setField(root, "geox-url", urls)
+	setField(root, "geo-auto-update", &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: "false"})
+	return nil
+}
+
+var globalGeoPointer = regexp.MustCompile(`^[01]:(github|mirror|manual)$`)
 
 // ProfileStore.snapshot pins the selected slots until startup completes.
 // A marker may select only one of two fixed basenames, never a provider path.

@@ -30,5 +30,12 @@
     <string name="geo_manual_section">현재 프로필 · %1$s</string>
     <string name="local_access">로컬 네트워크 권한</string>
     <string name="local_access_summary">로컬 네트워크에서 기기를 페어링하고 제어하거나 프록시 및 DNS 서버에 연결할 때 사용</string>
-    <string name="geo_unmetered">데이터 요금이 부과되지 않는 네트워크에서만 자동으로 업데이트합니다.</string>
+    <string name="geo_source_pick">지리 데이터베이스 출처</string>
+    <string name="geo_phone">휴대전화에서 가져오기</string>
+    <string name="geo_file_pick">파일에서 가져오기</string>
+    <string name="geo_expiry">같은 LAN에서 5분 이내에 스캔하세요. QR 코드는 한 번만 사용할 수 있습니다.</string>
+    <string name="geo_send">데이터베이스 3개 전송</string>
+    <string name="geo_existing">기기의 데이터베이스 사용</string>
+    <string name="geo_selected">파일 선택됨</string>
+    <string name="geo_unmetered">프록시에 연결되어 있고 데이터 요금이 부과되지 않는 네트워크에서만 자동으로 업데이트합니다.</string>
 </resources>

@@ -30,5 +30,12 @@
     <string name="geo_manual_section">現在のプロファイル · %1$s</string>
     <string name="local_access">ローカルネットワークの権限</string>
     <string name="local_access_summary">LAN 内の端末とのペア設定や遠隔操作、プロキシや DNS サーバーへのアクセスに使用</string>
-    <string name="geo_unmetered">自動更新は従量制課金でないネットワークでのみ行います。</string>
+    <string name="geo_source_pick">地理データベースの取得元</string>
+    <string name="geo_phone">スマートフォンから読み込む</string>
+    <string name="geo_file_pick">ファイルから読み込む</string>
+    <string name="geo_expiry">同じ LAN 内で 5 分以内にスキャンしてください。QR コードは 1 回限り有効です。</string>
+    <string name="geo_send">データベースを 3 件送信</string>
+    <string name="geo_existing">端末のデータベースを使用</string>
+    <string name="geo_selected">ファイルを選択済み</string>
+    <string name="geo_unmetered">プロキシに接続中で、従量制でないネットワークの場合のみ自動更新します。</string>
 </resources>

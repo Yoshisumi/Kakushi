@@ -9,6 +9,29 @@ import kotlinx.coroutines.flow.asStateFlow
 
 private const val GITHUB = "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/"
 private const val MIRROR = "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/"
+internal enum class GeoSource(val id: String, val root: String?) {
+    GitHub("github", GITHUB), JsDelivr("mirror", MIRROR), Manual("manual", null)
+}
+
+// The service is a separate process. Publish only the fixed identifier.
+internal fun readGeoSource(base: File): GeoSource? {
+    val file = base.resolve("geo-source")
+    if (!file.isFile || file.length() != 6L) return null
+    val id = file.readText()
+    return GeoSource.entries.singleOrNull { it.id == id }
+}
+
+internal fun saveGeoSource(base: File, source: GeoSource) {
+    val tmp = File.createTempFile("geo-source-", ".tmp", base)
+    try {
+        tmp.outputStream().use { it.write(source.id.encodeToByteArray()); it.fd.sync() }
+        check(tmp.renameTo(base.resolve("geo-source")))
+    } finally {
+        tmp.delete()
+    }
+}
+
+internal data class GeoProgress(val name: String, val bytes: Long, val total: Long)
 private const val GEO_DOWNLOAD_LIMIT = 128 * 1024 * 1024
 private const val TEMP_PREFIX = "geo-download-"
 private val downloadTemp = Regex("""${TEMP_PREFIX}[0-9]{1,20}\.tmp""")
@@ -28,7 +51,7 @@ internal class GeoBatch {
     val running = busy.asStateFlow()
     val revision = changes.asStateFlow()
 
-    suspend fun run(download: suspend () -> Int): Int {
+    suspend fun run(exclusive: Boolean = false, download: suspend () -> Int): Int {
         currentCoroutineContext().ensureActive()
         val mine = CompletableDeferred<Int>()
         val existing = synchronized(this) {
@@ -39,7 +62,10 @@ internal class GeoBatch {
                 }
             }
         }
-        if (existing != null) return existing.await()
+        if (existing != null) {
+            check(!exclusive)
+            return existing.await()
+        }
         var result = 0
         try {
             result = withContext(Dispatchers.IO) { download() }
@@ -63,7 +89,7 @@ private fun cleanGeoDownloads(directory: File) {
     }
 }
 
-// Invoked for every hop, including redirects and a new source after failure.
+// Invoked for every hop, including redirects.
 // Loss of eligibility aborts the batch; the JobService retries on a later network.
 internal fun unmeteredGeoOpener(
     isUnmetered: () -> Boolean, connect: (URL) -> HttpsURLConnection,
@@ -75,40 +101,41 @@ internal fun unmeteredGeoOpener(
 internal suspend fun downloadGeoAssets(
     base: File,
     install: (String, File, String) -> Unit,
+    source: GeoSource,
+    requested: Set<String> = geoFiles.toSet(),
+    progress: (GeoProgress) -> Unit = {},
     open: (URL) -> HttpsURLConnection,
 ): Int {
+    val root = source.root ?: return 0
     val directory = base.canonicalFile
     cleanGeoDownloads(directory)
     var installed = 0
     for ((name, asset) in geoAssets) {
-        for ((source, root) in listOf("github" to GITHUB, "mirror" to MIRROR)) {
-            currentCoroutineContext().ensureActive()
+        if (name !in requested) continue
+        currentCoroutineContext().ensureActive()
+        progress(GeoProgress(name, 0, -1))
+        try {
+            val staged = File.createTempFile(TEMP_PREFIX, ".tmp", directory)
             try {
-                val staged = File.createTempFile(TEMP_PREFIX, ".tmp", directory)
-                try {
-                    require(staged.canonicalFile == staged && staged.parentFile == directory)
-                    // Limit even a slow trickle. Only the transfer has a timeout:
-                    // an atomic publication already underway must finish normally.
-                    withTimeoutOrNull(120_000L) {
-                        val task = currentCoroutineContext()
-                        withRemoteDownload { cancellation ->
-                            fetchGeo(URL(root + asset), staged, cancellation, open) { task.ensureActive() }
-                        }
-                    } ?: continue
-                    currentCoroutineContext().ensureActive()
-                    install(name, staged, source)
-                    installed++
-                    break
-                } finally {
-                    staged.delete()
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // Socket cancellation may surface as an IOException. Never log
-                // exception messages or a GitHub redirect's signed query.
+                require(staged.canonicalFile == staged && staged.parentFile == directory)
+                withTimeoutOrNull(120_000L) {
+                    val task = currentCoroutineContext()
+                    withRemoteDownload { cancellation ->
+                        fetchGeo(URL(root + asset), staged, cancellation, open, { bytes, total ->
+                            progress(GeoProgress(name, bytes, total))
+                        }) { task.ensureActive() }
+                    }
+                } ?: continue
                 currentCoroutineContext().ensureActive()
+                install(name, staged, source.id)
+                installed++
+            } finally {
+                staged.delete()
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            currentCoroutineContext().ensureActive()
         }
     }
     return installed
@@ -116,7 +143,7 @@ internal suspend fun downloadGeoAssets(
 
 private fun fetchGeo(
     start: URL, staged: File, cancellation: SubscriptionCancellation,
-    open: (URL) -> HttpsURLConnection, checkActive: () -> Unit,
+    open: (URL) -> HttpsURLConnection, progress: (Long, Long) -> Unit, checkActive: () -> Unit,
 ) {
     var address = start
     repeat(4) {
@@ -144,7 +171,18 @@ private fun fetchGeo(
                     val length = request.contentLengthLong
                     require(length == -1L || length in 1L..GEO_DOWNLOAD_LIMIT.toLong())
                     request.inputStream.use { input ->
-                        staged.outputStream().use { input.copyBounded(it, GEO_DOWNLOAD_LIMIT, checkActive) }
+                        staged.outputStream().use { output ->
+                            var next = 0L
+                            input.copyBounded(output, GEO_DOWNLOAD_LIMIT) {
+                                checkActive()
+                                if (output.channel.position() >= next) {
+                                    val bytes = output.channel.position()
+                                    progress(bytes, length)
+                                    next = bytes + 128 * 1024
+                                }
+                            }
+                            progress(output.channel.position(), length)
+                        }
                     }
                     require(length == -1L || length == staged.length())
                     return

@@ -16,7 +16,14 @@
     <string name="geo_download_all">Download all</string>
     <string name="geo_update_all">Update all</string>
     <string name="geo_auto_update">Automatic updates</string>
-    <string name="geo_unmetered">Automatic updates run only on unmetered networks.</string>
+    <string name="geo_source_pick">Geographic database source</string>
+    <string name="geo_phone">Import from phone</string>
+    <string name="geo_file_pick">Import from file</string>
+    <string name="geo_expiry">Scan within 5 minutes on the same LAN. Single use only.</string>
+    <string name="geo_send">Send 3 databases</string>
+    <string name="geo_existing">Use installed database</string>
+    <string name="geo_selected">File selected</string>
+    <string name="geo_unmetered">Updates require an active proxy connection and an unmetered network.</string>
     <string name="geo_never">Off</string>
     <string name="geo_daily">Daily</string>
     <string name="geo_weekly">Weekly</string>

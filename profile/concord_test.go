@@ -363,6 +363,25 @@ func TestConcordGeoCache(t *testing.T) {
 	}
 }
 
+func TestAndroidGeoSource(t *testing.T) {
+	for source, prefix := range map[string]string{"github": "https://github.com/", "mirror": "https://cdn.jsdelivr.net/", "manual": ""} {
+		root := mapping()
+		setField(root, "geox-url", scalar("ignored"))
+		if androidGeoSource(root, source) != nil || fieldValue(root, "geo-auto-update") != "false" {
+			t.Fatal(source)
+		}
+		for _, key := range []string{"mmdb", "geosite", "asn"} {
+			url := fieldValue(overrideChild(root, "geox-url"), key)
+			if !strings.HasPrefix(url, prefix) || (source == "manual") != (url == "") {
+				t.Fatal(source, key)
+			}
+		}
+	}
+	if androidGeoSource(mapping(), "other") == nil || !globalGeoPointer.MatchString("0:manual") {
+		t.Fatal("source validation")
+	}
+}
+
 func TestConcordGlobalGeo(t *testing.T) {
 	for _, name := range []string{"GeoSite.dat", "GEOSITE.DAT"} {
 		t.Run(name, func(t *testing.T) {

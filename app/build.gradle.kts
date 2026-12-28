@@ -124,8 +124,8 @@ android {
         applicationId = "app.yoshisumi.kakushi"
         minSdk = 24
         targetSdk = 37
-        versionCode = 30
-        versionName = "0.8.4"
+        versionCode = 31
+        versionName = "0.8.5"
         buildConfigField("String", "CONCORD_REVISION", "\"$concordRevision\"")
         ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }

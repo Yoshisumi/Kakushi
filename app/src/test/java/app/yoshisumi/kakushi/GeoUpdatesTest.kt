@@ -15,6 +15,59 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class GeoUpdatesTest {
+    @Test fun scheduledUpdatesRequireUnpausedSameSessionAndDuePeriod() {
+        val active = HomeControl(42L, "running", 0L, false)
+        assertTrue(active.allowsGeoUpdate(42))
+        assertFalse(active.allowsGeoUpdate(43))
+        assertFalse(active.copy(pause = 1L).allowsGeoUpdate(42))
+        for (phase in listOf("checking", "starting", "idle", "stopping"))
+            assertFalse(active.copy(phase = phase).allowsGeoUpdate(42))
+        assertFalse(geoDue(0, 0, 42))
+        assertTrue(geoDue(7, 0, 42))
+        assertFalse(geoDue(7, 1, geoPeriodMillis(7)))
+        assertTrue(geoDue(7, 1, geoPeriodMillis(7) + 1))
+    }
+
+    @Test fun explicitSourceSurvivesRestartAndLocalNeverDownloads() = runBlocking {
+        assertNull(readGeoSource(folder.root))
+        for (choice in GeoSource.entries) {
+            saveGeoSource(folder.root, choice)
+            assertEquals(choice, readGeoSource(folder.root))
+        }
+        assertEquals(0, downloadGeoAssets(folder.root, { _, _, _ -> fail() }, GeoSource.Manual) { error("network") })
+    }
+
+    @Test fun onlyRequestedFileIsFetchedAndProgressIsReal() = runBlocking {
+        val events = mutableListOf<GeoProgress>()
+        val count = downloadGeoAssets(folder.root, { name, _, origin ->
+            assertEquals("Country.mmdb", name)
+            assertEquals("mirror", origin)
+        }, GeoSource.JsDelivr, setOf("Country.mmdb"), { events.add(it) }) {
+            assertEquals("cdn.jsdelivr.net", it.host)
+            assertTrue(it.path.endsWith("/geoip.metadb"))
+            Response(it, length = 4)
+        }
+        assertEquals(1, count)
+        assertEquals(GeoProgress("Country.mmdb", 4, 4), events.last())
+    }
+
+    @Test fun geoInvitationIsLocalOnlyAndDistinctFromPairing() {
+        val target = PairTarget.issue(PairAddress.local("192.168.1.10", 41000), "e".repeat(64))
+        val link = target.geoLink()
+        assertTrue(parseGeoLink(link)?.geoLink() == link)
+        assertNull(PairTarget.parse(link))
+        assertNull(parseGeoLink(target.link()))
+        assertNull(parseGeoLink(link.replace(target.endpoint.text, "https://example.org")))
+        assertNull(parseGeoLink(link + "x"))
+        assertTrue(PairTarget.issue(target.endpoint, target.pin).geoLink() != link)
+    }
+
+    @Test fun databaseStreamRejectsOversizeAndTruncation() {
+        for (size in listOf(-1, 0, 1, (128 shl 20) + 1)) {
+            val input = java.io.DataInputStream(java.nio.ByteBuffer.allocate(4).putInt(size).array().inputStream())
+            assertThrows(Exception::class.java) { input.readDatabase(java.io.ByteArrayOutputStream()) {} }
+        }
+    }
     @get:Rule val folder = TemporaryFolder()
 
     private open class Response(
@@ -47,7 +100,7 @@ class GeoUpdatesTest {
             assertThrows(IllegalArgumentException::class.java) { geoPeriodMillis(invalid) }
     }
 
-    @Test fun githubRedirectAndPerFileNetworkAndValidationFallback() = runBlocking {
+    @Test fun githubRedirectButNeverSwitchOnNetworkOrValidationFailure() = runBlocking {
         val directory = folder.root.canonicalFile
         val requests = mutableListOf<Response>()
         val installed = mutableListOf<Pair<String, String>>()
@@ -57,7 +110,7 @@ class GeoUpdatesTest {
             assertEquals("data", file.readText())
             if (name == "ASN.mmdb" && source == "github") throw IllegalArgumentException()
             installed += name to source
-        }) { url ->
+        }, GeoSource.GitHub) { url ->
             assertEquals("https", url.protocol)
             when {
                 url.host == "release-assets.githubusercontent.com" -> Response(url, length = 4)
@@ -77,9 +130,9 @@ class GeoUpdatesTest {
                 }
             }.also { requests += it }
         }
-        assertEquals(3, count)
-        assertEquals(geoFiles.zip(listOf("github", "mirror", "mirror")), installed)
-        assertEquals(6, requests.size)
+        assertEquals(1, count)
+        assertEquals(listOf("GeoSite.dat" to "github"), installed)
+        assertEquals(4, requests.size)
         assertTrue(requests.all { it.closed })
         assertTrue(directory.listFiles()!!.isEmpty())
     }
@@ -89,21 +142,18 @@ class GeoUpdatesTest {
         val count = downloadGeoAssets(folder.root, { name, _, source ->
             assertEquals("ASN.mmdb", name)
             assertEquals("mirror", source)
-        }) { url ->
-            assertTrue(url.host in setOf("github.com", "cdn.jsdelivr.net"))
+        }, GeoSource.JsDelivr) { url ->
+            assertEquals("cdn.jsdelivr.net", url.host)
             assertEquals("https", url.protocol)
             attempts += url.path.substringAfterLast('/')
             when (attempts.size) {
                 1 -> Response(url, 302, "http://github.com/download")
-                2 -> Response(url, 307, "https://cdn.jsdelivr.net.invalid/file")
-                3 -> Response(url, length = (128L shl 20) + 1)
-                4 -> Response(url, length = 5)
-                5 -> Response(url, length = 0)
+                2 -> Response(url, length = 5)
                 else -> Response(url)
             }
         }
         assertEquals(1, count)
-        assertEquals(listOf("geosite.dat", "geoip.metadb", "GeoLite2-ASN.mmdb").flatMap { listOf(it, it) }, attempts)
+        assertEquals(listOf("geosite.dat", "geoip.metadb", "GeoLite2-ASN.mmdb"), attempts)
         assertTrue(folder.root.listFiles()!!.isEmpty())
     }
 
@@ -116,7 +166,7 @@ class GeoUpdatesTest {
                 Response(url, status, "https://release-assets.githubusercontent.com/asset")
             }
             try {
-                downloadGeoAssets(folder.root, { _, _, _ -> throw AssertionError() }, open)
+                downloadGeoAssets(folder.root, { _, _, _ -> throw AssertionError() }, GeoSource.GitHub, open = open)
                 fail("A lost network must stop the batch")
             } catch (_: CancellationException) {
                 currentCoroutineContext().ensureActive()
@@ -136,7 +186,7 @@ class GeoUpdatesTest {
         val nested = subdir.resolve(stale.name).apply { writeText("keep") }
         val link = Files.createSymbolicLink(directory.resolve("geo-download-567.tmp").toPath(), keep.first().toPath())
         val count = GeoBatch().run {
-            downloadGeoAssets(directory, { _, _, _ -> throw AssertionError() }) {
+            downloadGeoAssets(directory, { _, _, _ -> throw AssertionError() }, GeoSource.GitHub) {
                 assertFalse(stale.exists())
                 Response(it, 503)
             }
@@ -155,7 +205,7 @@ class GeoUpdatesTest {
         var requests = 0
         val owner = launch(Dispatchers.IO) {
             batch.run {
-                downloadGeoAssets(folder.root, { _, _, _ -> throw AssertionError() }) { url ->
+                downloadGeoAssets(folder.root, { _, _, _ -> throw AssertionError() }, GeoSource.GitHub) { url ->
                     requests++
                     object : Response(url) {
                         override fun getInputStream() = object : InputStream() {

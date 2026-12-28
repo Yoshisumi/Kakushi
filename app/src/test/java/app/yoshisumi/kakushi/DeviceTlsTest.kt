@@ -108,6 +108,40 @@ class DeviceTlsTest {
     private fun Socket.channel(local: Peer, server: Boolean, accept: (String) -> Boolean): DeviceChannel =
         local.identity.secure(fragmentedInput(), getOutputStream().buffered(), server, accept)
 
+    @Test fun geoQrTransfersThreeBoundedFilesWithoutPairing() {
+        val target = PairTarget.issue(PairAddress.local("192.168.1.10", 42571), server.pin)
+        val scan = checkNotNull(parseGeoLink(target.geoLink()))
+        val files = geoFiles.indices.map { index -> ByteArray(65537 + index) { (it + index).toByte() } }
+        exchange({ socket ->
+            val channel = socket.channel(server, true) { true }
+            val input = DataInputStream(channel.input)
+            input.checkGeoHeader(target)
+            for (file in files) {
+                val received = ByteArrayOutputStream()
+                input.readDatabase(received) {}
+                assertArrayEquals(file, received.toByteArray())
+            }
+            channel.output.write(1)
+            channel.output.flush()
+        }, { socket ->
+            val channel = socket.channel(client, false) { it == scan.pin }
+            DataOutputStream(channel.output).apply {
+                geoHeader(scan)
+                for (file in files) {
+                    writeInt(file.size)
+                    write(file)
+                }
+                flush()
+            }
+            assertEquals(1, channel.input.read())
+        })
+        val old = ByteArrayOutputStream()
+        DataOutputStream(old).geoHeader(scan)
+        assertThrows(IllegalArgumentException::class.java) {
+            DataInputStream(old.toByteArray().inputStream()).checkGeoHeader(PairTarget.issue(target.endpoint, server.pin))
+        }
+    }
+
     @Test fun mutualHandshakeAndFragmentedRoundTrips() {
         for (size in listOf(7, 256 * 1024)) {
             val bytes = ByteArray(size + 2) { (it * 31).toByte() }

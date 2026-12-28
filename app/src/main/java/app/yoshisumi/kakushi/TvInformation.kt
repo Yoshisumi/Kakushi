@@ -9,14 +9,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-// Read-only on TV. Re-read on a remote push and while Concord may be
+// Re-read on a remote push and while Concord may be
 // populating its cache independently of the application process.
 @Composable
 internal fun HomeActivity.TvResources(nav: TvNavigation) {
     val version by ProfileStore.changes.collectAsStateWithLifecycle()
     val running = state.running
     var result by remember(version, state.sessionId, running) { mutableStateOf<Result<GeoResources?>?>(null) }
-    InspectWhileVisible(version, state.sessionId, running) {
+    var choosing by remember { mutableStateOf(false) }
+    if (choosing) GeoChooser(refresh = true) { choosing = false }
+    val revision by GeoUpdates.revision.collectAsStateWithLifecycle()
+    val update = TvItem("geo-update", stringResource(R.string.geo_source_pick)) { choosing = true }
+    InspectWhileVisible(version, state.sessionId, running, revision) {
         do {
             result = withContext(Dispatchers.IO) { runCatching { profileStore().geoResources() } }
             if (running) delay(15_000)
@@ -26,12 +30,12 @@ internal fun HomeActivity.TvResources(nav: TvNavigation) {
     val data = loaded.getOrNull()
     if (data == null) {
         val label = if (loaded.isFailure) R.string.read_failed else R.string.tv_setup
-        TvList(nav, listOf(TvItem("empty", stringResource(label), fullText = true) { nav.open(TvSection.Pair) }),
+        TvList(nav, listOf(update, TvItem("empty", stringResource(label), fullText = true) { nav.open(TvSection.Pair) }),
             rememberPosition = false)
         return
     }
     val info = rememberTvInfo(data)
-    TvList(nav, geoFiles.map { kind ->
+    TvList(nav, listOf(update) + geoFiles.map { kind ->
         val file = data.installed[kind]
         val title = geoTitle(kind, file?.name ?: kind)
         val detail = if (file == null) stringResource(R.string.geo_missing)

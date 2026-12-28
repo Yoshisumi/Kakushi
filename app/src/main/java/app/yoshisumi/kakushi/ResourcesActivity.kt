@@ -135,17 +135,8 @@ internal class ResourceTasks : ViewModel {
         private set
     val busy get() = running || pending != null
     var message by mutableIntStateOf(0)
-    var downloaded by mutableIntStateOf(0)
-        private set
     var periodVersion by mutableIntStateOf(0)
         private set
-
-    fun updateAll(app: Context) {
-        if (GeoUpdates.running.value) return
-        runTask(R.string.geo_download_done, R.string.geo_download_failed) {
-            downloaded = GeoUpdates.download(app)
-        }
-    }
 
     fun schedule(app: Context, days: Int) {
         runTask(0, R.string.geo_schedule_failed) {
@@ -232,6 +223,8 @@ class ResourcesActivity : KakushiActivity() {
         val revision by GeoUpdates.revision.collectAsStateWithLifecycle()
         val app = applicationContext
         var choosing by remember { mutableStateOf(false) }
+        var sources by remember { mutableStateOf(false) }
+        if (sources) GeoChooser(refresh = true) { sources = false }
         val period by produceState<Int?>(null, tasks.periodVersion, resumeVersion) {
             value = withContext(Dispatchers.IO) { GeoUpdates.interval(app) }
         }
@@ -284,12 +277,7 @@ class ResourcesActivity : KakushiActivity() {
         val current = result?.getOrNull()
         LaunchedEffect(tasks.message) {
             if (tasks.message != 0) {
-                val message = when {
-                    tasks.message != R.string.geo_download_done -> getString(tasks.message)
-                    tasks.downloaded == 0 -> getString(R.string.geo_download_failed)
-                    tasks.downloaded < geoFiles.size -> getString(R.string.geo_download_partial, tasks.downloaded)
-                    else -> getString(R.string.geo_download_done)
-                }
+                val message = getString(tasks.message)
                 Toast.makeText(this@ResourcesActivity, message, Toast.LENGTH_SHORT).show()
                 tasks.message = 0
             }
@@ -312,7 +300,7 @@ class ResourcesActivity : KakushiActivity() {
                         else -> R.string.geo_download_all
                     }),
                     if (global?.isFailure == true) stringResource(R.string.read_failed) else null,
-                    enabled = !busy && global != null, last = false) { tasks.updateAll(app) }
+                    enabled = !busy && global != null, last = false) { sources = true }
             }
             item {
                 SettingRow(Icons.Rounded.DateRange, stringResource(R.string.geo_auto_update),
@@ -324,6 +312,7 @@ class ResourcesActivity : KakushiActivity() {
                 val file = files[name]
                 val source = when (info?.sources?.get(name)) {
                     "github" -> "GitHub"
+                    "manual" -> stringResource(R.string.geo_manual)
                     "mirror" -> "jsDelivr · ${stringResource(R.string.geo_source_mirror)}"
                     else -> null
                 }

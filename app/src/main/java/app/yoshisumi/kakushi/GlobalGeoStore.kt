@@ -11,7 +11,7 @@ internal class GlobalGeoStore(base: File) {
     private val root = base.canonicalFile
     internal val directory = root.resolve("global-geo")
     private val profiles by lazy { ProfileStore(root) { CONFIG } }
-    private val sources = setOf("github", "mirror")
+    private val sources = setOf("github", "mirror", "manual")
 
     private data class Pointer(val slot: Int, val source: String)
 
@@ -55,6 +55,8 @@ internal class GlobalGeoStore(base: File) {
     fun source(name: String): String? = profiles.snapshot {
         pointer(name)?.takeIf { it.database(name) != null }?.source
     }
+
+    fun open(name: String) = profiles.snapshot { checkNotNull(pointer(name)?.database(name)).inputStream() }
 
     private fun identical(a: File, b: File, checkActive: () -> Unit): Boolean {
         var remaining = a.length()

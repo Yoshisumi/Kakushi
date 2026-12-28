@@ -16,7 +16,14 @@
     <string name="geo_download_all">下载全部</string>
     <string name="geo_update_all">更新全部</string>
     <string name="geo_auto_update">自动更新</string>
-    <string name="geo_unmetered">仅在非计费网络下自动更新。</string>
+    <string name="geo_source_pick">选择地理数据库来源</string>
+    <string name="geo_phone">从手机导入</string>
+    <string name="geo_file_pick">从文件导入</string>
+    <string name="geo_expiry">手机和电视需在同一局域网。二维码仅可使用一次，5 分钟内有效。</string>
+    <string name="geo_send">发送三份数据库</string>
+    <string name="geo_existing">使用本机数据库</string>
+    <string name="geo_selected">已选择文件</string>
+    <string name="geo_unmetered">仅在代理已连接且网络非计费时自动更新。</string>
     <string name="geo_never">关闭</string>
     <string name="geo_daily">每天</string>
     <string name="geo_weekly">每周</string>

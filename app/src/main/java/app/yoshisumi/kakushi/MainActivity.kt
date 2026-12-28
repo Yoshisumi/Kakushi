@@ -190,6 +190,7 @@ abstract class ImportActivity : KakushiActivity() {
 }
 
 class HomeActivity : ImportActivity() {
+    private var geoPrompt by mutableStateOf<CompletableDeferred<Boolean>?>(null)
     internal lateinit var tabs: TabNavigation
         private set
     internal var tvPairRequest by mutableIntStateOf(0)
@@ -222,6 +223,26 @@ class HomeActivity : ImportActivity() {
             // Keep its independent tab positions until this Activity is gone.
             val pages = rememberSaveableStateHolder()
             KakushiTheme { options ->
+                var checked by rememberSaveable { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    if (!checked) {
+                        val first = withContext(Dispatchers.IO) {
+                            runCatching { readGeoSource(noBackupFilesDir) == null && availableGeo().size < geoFiles.size }
+                                .getOrDefault(false)
+                        }
+                        if (first && geoPrompt == null && !state.running && !state.preparing && tvPairRequest == 0)
+                            geoPrompt = CompletableDeferred()
+                        checked = true
+                    }
+                }
+                geoPrompt?.let { prompt ->
+                    key(prompt) {
+                        GeoChooser { ready ->
+                            geoPrompt = null
+                            prompt.complete(ready)
+                        }
+                    }
+                }
                 if (LocalTelevision.current) {
                     TvHome(options, ::toggle)
                     return@KakushiTheme
@@ -292,6 +313,12 @@ class HomeActivity : ImportActivity() {
                 val start = returned ?: withContext(Dispatchers.IO) {
                     applicationContext.profileStore().localStart(checkNotNull(control).profileVersion,
                         lastStartedSession(), permit)
+                }
+                if (returned == null && withContext(Dispatchers.IO) { availableGeo().size < geoFiles.size }) {
+                    val prompt = geoPrompt ?: CompletableDeferred<Boolean>().also { geoPrompt = it }
+                    if (!prompt.await()) return@launch
+                    start.checkSelection()
+                    lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
                 }
                 // Consent can precede the first service reply after onStart.
                 state.awaitProfileWrite()
