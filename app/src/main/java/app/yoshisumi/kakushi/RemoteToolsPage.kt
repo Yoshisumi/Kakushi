@@ -2,15 +2,19 @@ package app.yoshisumi.kakushi
 
 import android.os.SystemClock
 import android.text.format.Formatter
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -28,8 +32,10 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.*
@@ -116,16 +122,26 @@ private class Request(val op: String, val args: JSONObject) {
 }
 private class Confirmation(val label: Int, val detail: String, val commands: List<Request>)
 
-// One consumer for all network traffic. Only reads can be superseded. Changes
-// are consumed before suspension and never replayed on a lifecycle restart.
-private class ToolScreen(private val remote: RemoteDevice) {
-    var browser by mutableStateOf(Browser(), referentialEqualityPolicy())
+// A cancellation belongs to this batch even while no screen is collecting.
+internal class ToolBatch(val planned: Int) {
+    var completed by mutableIntStateOf(0)
+    var cancelled by mutableStateOf(false)
+        private set
+    fun cancel() { cancelled = true }
+}
+
+private class ToolScreen(private val writes: RemoteCommands, private val exchange: suspend (String, JSONObject) -> JSONObject) {
+    constructor(remote: RemoteDevice, writes: RemoteCommands = RemoteCommands(null)) : this(writes, { op, args -> remote.call(op, args) })
+
+    private var committed: Deferred<Boolean>? = null
+    val batch get() = writes.batch
+    var browser by mutableStateOf(Browser(writes.tool, writes.choice), referentialEqualityPolicy())
         private set
     var result by mutableStateOf<JSONObject?>(null)
         private set
     var rates by mutableStateOf(emptyMap<String, ConnectionRate>())
     var error by mutableIntStateOf(0)
-    var paused by mutableStateOf(false)
+    var paused by writes::paused
     var busy by mutableStateOf(false)
     var writing by mutableStateOf(false)
     var progress by mutableStateOf("")
@@ -133,7 +149,8 @@ private class ToolScreen(private val remote: RemoteDevice) {
     var confirmation by mutableStateOf<Confirmation?>(null)
     var detail by mutableStateOf<JSONObject?>(null)
     var search by mutableStateOf("")
-    var level by mutableIntStateOf(0)
+    var level by writes::level
+    var dnsType by writes::dnsType
     val delays = mutableStateMapOf<String, Int>()
     private var queue: Channel<List<Request>>? = null
 
@@ -142,6 +159,7 @@ private class ToolScreen(private val remote: RemoteDevice) {
         search = browser.searchFor(next, search)
         if (browser.tool != next.tool || browser.source !== next.source) {
             level = 0
+            dnsType = 0
             paused = false
         }
         detail = null
@@ -150,6 +168,9 @@ private class ToolScreen(private val remote: RemoteDevice) {
         feedback = ToolBatchFeedback()
         result = null
         error = 0
+        // Never carry a search, cursor, source, row or view into a new window.
+        writes.tool = next.tool
+        writes.choice = next.choice
         browser = next
         queue?.trySend(emptyList())
     }
@@ -193,6 +214,13 @@ private class ToolScreen(private val remote: RemoteDevice) {
             "tools.update" -> commands.size
             else -> 0
         })
+        // The resumed consumer can disappear before receiving the batch. Start
+        // a confirmed write now; it remains the consumer's only pending work.
+        if (confirmation?.commands === commands) {
+            val view = result?.optString("view")
+            val batch = ToolBatch(feedback.planned)
+            committed = writes.commit(batch) { execute(commands, view, batch) }
+        }
         if (!requests.trySend(commands).isSuccess) {
             feedback = ToolBatchFeedback()
             writing = false
@@ -223,14 +251,43 @@ private class ToolScreen(private val remote: RemoteDevice) {
     }
 
     private suspend fun call(op: String, args: JSONObject) = withContext(Dispatchers.IO) {
-        remote.call(op, args).also { reply ->
+        exchange(op, args).also { reply ->
             // Reject malformed tables here, before composing any rows.
             if (reply.has("rows")) reply.inspectRows()
         }
     }
 
+    private suspend fun execute(batch: List<Request>, view: String?, accepted: ToolBatch? = null) {
+        for (action in batch) {
+            currentCoroutineContext().ensureActive()
+            if (accepted?.cancelled ?: feedback.cancelled) break
+            if (accepted == null && batch.size > 1) progress = "${feedback.completed} / ${feedback.planned}"
+            val reply = call(action.op, action.args)
+            if (action.op == "tools.delay" || action.op == "tools.update")
+                controlCheck(reply.opt("view") == view)
+            if (action.op == "tools.lookup") result = reply
+            if (action.op == "tools.delay") {
+                val targets = action.args.getJSONArray("targets")
+                val values = reply.getJSONArray("delays")
+                controlCheck(values.length() == targets.length() &&
+                    (0 until values.length()).all { (values.opt(it) as? Int)?.let { ms -> ms >= 0 } == true })
+                for (i in 0 until targets.length()) {
+                    delays[targets.getString(i)] = values.getInt(i)
+                }
+            }
+            if (accepted != null) accepted.completed += action.count
+            // The active batch disappears before readback. Keep this screen's
+            // count current without taking the receipt from a future observer.
+            if (feedback.planned > 0) feedback = feedback.copy(
+                completed = accepted?.completed ?: (feedback.completed + action.count)
+            )
+        }
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     suspend fun run(atTop: () -> Boolean) {
+        writes.awaitWrite()
+        feedback = ToolBatchFeedback()
         val requests = Channel<List<Request>>(Channel.CONFLATED)
         queue = requests
         val samples = ConnectionRates()
@@ -250,25 +307,8 @@ private class ToolScreen(private val remote: RemoteDevice) {
                 try {
                     val batch = commands.orEmpty()
                     val view = result?.optString("view")
-                    for (action in batch) {
-                        currentCoroutineContext().ensureActive()
-                        if (feedback.cancelled) break
-                        if (batch.size > 1) progress = "${feedback.completed} / ${feedback.planned}"
-                        val reply = call(action.op, action.args)
-                        if (action.op == "tools.delay" || action.op == "tools.update")
-                            controlCheck(reply.opt("view") == view)
-                        if (action.op == "tools.lookup") result = reply
-                        if (action.op == "tools.delay") {
-                            val targets = action.args.getJSONArray("targets")
-                            val values = reply.getJSONArray("delays")
-                            controlCheck(values.length() == targets.length() &&
-                                (0 until values.length()).all { (values.opt(it) as? Int)?.let { ms -> ms >= 0 } == true })
-                            for (i in 0 until targets.length()) {
-                                delays[targets.getString(i)] = values.getInt(i)
-                            }
-                        }
-                        if (feedback.planned > 0) feedback = feedback.copy(completed = feedback.completed + action.count)
-                    }
+                    val write = committed
+                    if (write != null && batch.isNotEmpty()) write.await() else execute(batch, view)
                     if (batch.firstOrNull()?.op in listOf("tools.delay", "tools.lookup")) continue
                     if (batch.isNotEmpty() && page.tool in listOf(Tool.Ranking, Tool.Connections)) {
                         browser = page.firstPage()
@@ -301,8 +341,14 @@ private class ToolScreen(private val remote: RemoteDevice) {
                     }
                 } finally {
                     progress = ""
+                    // Keep the count until a live observer has read back the
+                    // matching tool. A cancelled observer must not consume it.
+                    if (currentCoroutineContext().isActive) writes.takeReceipt(browser.tool)?.let { feedback = it }
                     if (feedback.cancelled) feedback = feedback.copy(cancelled = false)
-                    if (!commands.isNullOrEmpty()) writing = false
+                    if (!commands.isNullOrEmpty()) {
+                        committed = null
+                        writing = false
+                    }
                     busy = false
                 }
             }
@@ -312,6 +358,7 @@ private class ToolScreen(private val remote: RemoteDevice) {
             writing = false
             delays.clear()
             feedback = ToolBatchFeedback()
+            committed = null
             progress = ""
             detail = null
             confirmation = null
@@ -322,9 +369,12 @@ private class ToolScreen(private val remote: RemoteDevice) {
 
 @Composable
 internal fun RemoteToolsPage(remote: RemoteDevice, back: () -> Unit) {
-    key(remote.id) {
+    key(remote) {
         CompositionLocalProvider(LocalSaveableStateRegistry provides null) {
-            val screen = remember { ToolScreen(remote) }
+            val activity = LocalActivity.current as ComponentActivity
+            val writes = remember(activity, remote) { remote.bind(ViewModelProvider(activity)[RemoteWrites::class.java]) }
+            writes.Feedback()
+            val screen = remember(remote, writes) { ToolScreen(remote, writes) }
             val lifecycle = LocalLifecycleOwner.current.lifecycle
             val list = rememberLazyListState()
             val page = screen.browser
@@ -412,13 +462,15 @@ internal fun RemoteToolsPage(remote: RemoteDevice, back: () -> Unit) {
                     }
                     if (screen.error != 0) Text(stringResource(screen.error), color = MaterialTheme.colorScheme.error)
                     val feedback = screen.feedback
-                    if (feedback.planned > 0 && screen.progress.isEmpty())
-                        Section(stringResource(R.string.rt_completed, feedback.completed, feedback.planned))
-                    if (screen.writing || screen.busy && (data == null || page.table) ||
+                    val batch = screen.batch
+                    if (batch == null && feedback.planned > 0 && screen.progress.isEmpty())
+                        SectionNote(stringResource(R.string.rt_completed, feedback.completed, feedback.planned))
+                    if (batch != null || screen.writing || screen.busy && (data == null || page.table) ||
                         data != null && page.table && matches.value == null) {
                         LinearProgressIndicator(Modifier.fillMaxWidth())
-                        if (screen.progress.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
-                            Section(screen.progress)
+                        if (batch != null && batch.planned > 1) BatchProgress(batch)
+                        else if (screen.progress.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
+                            SectionNote(screen.progress)
                             Action(stringResource(android.R.string.cancel), Icons.Rounded.Close, !feedback.cancelled) {
                                 screen.feedback = screen.feedback.copy(cancelled = true)
                             }
@@ -427,27 +479,12 @@ internal fun RemoteToolsPage(remote: RemoteDevice, back: () -> Unit) {
                 }
                 if (data != null && (!page.table || matches.value != null)) {
                     item { ToolHeader(screen, page, data, rows) }
-                    if (rows.isEmpty() && data.has("rows")) item { Section(stringResource(R.string.inspect_empty)) }
-                    items(rows) { row -> ToolRow(screen, page, row) }
+                    if (rows.isEmpty() && data.has("rows")) item { SectionNote(stringResource(R.string.inspect_empty)) }
+                    toolRows(screen, page, rows)
                     if (rows.size > 8 && data.has("next")) item { ToolPager(screen, page, data) }
                 }
             }
-            screen.confirmation?.let { confirm ->
-                val motion = rememberDialogMotion { screen.confirmation = null }
-                KakushiAlertDialog(scrollBody = true, modifier = motion.modifier, onDismissRequest = { motion.close() },
-                    title = { Text(stringResource(confirm.label)) },
-                    text = {
-                        motion.BackPreview()
-                        Text(remote.name + "\n\n" + confirm.detail)
-                    },
-                    confirmButton = {
-                        TextButton(onClick = { motion.close { screen.submit(confirm.commands) } }) {
-                            Text(stringResource(confirm.label))
-                        }
-                    }, dismissButton = {
-                        TextButton(onClick = { motion.close() }) { Text(stringResource(android.R.string.cancel)) }
-                    })
-            }
+            ToolConfirmation(screen, remote.name)
             screen.detail?.let { row ->
                 ConnectionDetails(row, screen.rates[row.optString("id")], { screen.detail = null }) {
                     screen.search = it
@@ -506,11 +543,11 @@ private fun ToolPager(screen: ToolScreen, page: Browser, data: JSONObject) {
 @Composable
 private fun ToolHeader(screen: ToolScreen, page: Browser, data: JSONObject, rows: List<JSONObject>) {
     val enabled = !screen.busy && !screen.writing
-    val gap = if (page.tool == Tool.Overview || page.tool == Tool.History) 6.dp else 0.dp
+    val gap = if (page.tool == Tool.Overview || page.tool == Tool.History) CardGap else 0.dp
     Column(verticalArrangement = Arrangement.spacedBy(gap)) {
         if (page.table) {
-            if (data.has("next")) Section(stringResource(R.string.rt_page_only, rows.size, data.getInt("total")))
-            else Section("${rows.size} / ${data.getInt("total")}")
+            if (data.has("next")) SectionNote(stringResource(R.string.rt_page_only, rows.size, data.getInt("total")))
+            else SectionNote("${rows.size} / ${data.getInt("total")}")
         }
         if (data.has("next")) ToolPager(screen, page, data)
         when {
@@ -527,10 +564,10 @@ private fun ToolHeader(screen: ToolScreen, page: Browser, data: JSONObject, rows
                 }) { Text("${stringResource(R.string.inspect_update_all)} (${updatable.size})") }
             }
             page.tool == Tool.Overview -> {
-                if (!data.optBoolean("running")) Section(stringResource(R.string.idle))
+                if (!data.optBoolean("running")) SectionNote(stringResource(R.string.idle))
                 else {
                     val uptime = android.text.format.DateUtils.formatElapsedTime(data.optLong("uptime") / 1000)
-                    Section("${stringResource(R.string.inspect_uptime)} · $uptime")
+                    SectionNote("${stringResource(R.string.inspect_uptime)} · $uptime")
                     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {
                         for ((key, label) in listOf("up" to R.string.upload, "down" to R.string.download)) {
                             InspectRow(stringResource(label), speedText(data.optLong(key + "Rate")) + "\n" +
@@ -555,10 +592,10 @@ private fun ToolHeader(screen: ToolScreen, page: Browser, data: JSONObject, rows
                     screen.ask(R.string.inspect_close_all, warning, "closeAll")
                 }) { Text(stringResource(R.string.inspect_close_all), color = MaterialTheme.colorScheme.error) }
             }
-            page.tool == Tool.Logs -> Section("${rows.size} · ${stringResource(R.string.inspect_redacted)}")
+            page.tool == Tool.Logs -> SectionNote("${rows.size} · ${stringResource(R.string.inspect_redacted)}")
             page.tool == Tool.Dns -> {
                 val types = listOf("A", "AAAA", "CNAME")
-                var type by remember { mutableIntStateOf(0) }
+                var type by screen::dnsType
                 val name = remember(screen.search) { dnsToolsName(screen.search) }
                 OutlinedTextField(screen.search, { screen.search = it.take(512) }, Modifier.fillMaxWidth(),
                     enabled = !screen.writing, singleLine = true, label = { Text(stringResource(R.string.dns_name)) },
@@ -601,11 +638,9 @@ private fun ToolHeader(screen: ToolScreen, page: Browser, data: JSONObject, rows
             page.tool == Tool.Ranking -> {
                 val active = data.optBoolean("enabled")
                 val warning = stringResource(if (active) R.string.session_usage_confirm else R.string.session_usage_notice)
-                InspectRow(stringResource(R.string.session_usage_record), "") {
-                    Switch(active, enabled = enabled, onCheckedChange = {
-                        screen.ask(if (active) R.string.session_usage_stop else R.string.session_usage_record,
-                            warning, "rankRecord", JSONObject().put("enabled", it))
-                    })
+                ToolSwitch(R.string.session_usage_record, active, enabled) {
+                    screen.ask(if (active) R.string.session_usage_stop else R.string.session_usage_record,
+                        warning, "rankRecord", JSONObject().put("enabled", it))
                 }
             }
         }
@@ -615,10 +650,16 @@ private fun ToolHeader(screen: ToolScreen, page: Browser, data: JSONObject, rows
 @Composable
 private fun HistorySwitch(screen: ToolScreen, label: Int, active: Boolean, op: String) {
     val change = stringResource(if (active) R.string.rt_disable else R.string.rt_enable)
-    InspectRow(stringResource(label), "") {
-        Switch(active, enabled = !screen.writing && !screen.busy, onCheckedChange = {
-            screen.ask(label, change, op, JSONObject().put("enabled", it))
-        })
+    ToolSwitch(label, active, !screen.writing && !screen.busy) {
+        screen.ask(label, change, op, JSONObject().put("enabled", it))
+    }
+}
+
+@Composable
+private fun ToolSwitch(label: Int, active: Boolean, enabled: Boolean, request: (Boolean) -> Unit) {
+    InspectRow(stringResource(label), "", contentModifier = Modifier.roundedInput()
+        .toggleable(active, enabled, Role.Switch, onValueChange = request)) {
+        Switch(active, enabled = enabled, onCheckedChange = null)
     }
 }
 
@@ -631,6 +672,23 @@ private fun size(bytes: Long) = Formatter.formatShortFileSize(LocalContext.curre
 @Composable
 private fun amounts(row: JSONObject) = "↑ ${size(row.optLong("up"))}    ↓ ${size(row.optLong("down"))}"
 
+private fun LazyListScope.toolRows(screen: ToolScreen, page: Browser, rows: List<JSONObject>) {
+    // A poll can reorder live connections under a focused Close button. The
+    // peer's reference includes the session; start distinguishes reused IDs.
+    val keys = if (page.tool != Tool.Connections) null else {
+        val seen = HashSet<String>()
+        rows.mapIndexed { index, row ->
+            val ref = row.optString("ref")
+            val key = "live:$ref:${row.connectionNumber("start")}"
+            if (ref.isNotBlank() && seen.add(key)) key else "unidentified:$index"
+        }
+    }
+    itemsIndexed(rows, key = keys?.let { ids -> { i, _ -> ids[i] } }) { index, row ->
+        if (index > 0 || page.tool == Tool.Ranking) PageCardGap()
+        ToolRow(screen, page, row)
+    }
+}
+
 @Composable
 private fun ToolRow(screen: ToolScreen, page: Browser, row: JSONObject) {
     val kind = row.optString("kind")
@@ -641,11 +699,8 @@ private fun ToolRow(screen: ToolScreen, page: Browser, row: JSONObject) {
     when {
         page.source != null -> {
             val delay = screen.delays[row.optString("ref")] ?: row.optInt("ms", -1)
-            InspectRow(name, row.optString("type")) {
-                if (delay >= 0) Text(if (delay == 0) stringResource(R.string.inspect_unreachable) else "$delay ms")
-                Action(stringResource(R.string.inspect_test, name), Icons.Rounded.Refresh, enabled) {
-                    screen.probe(listOf(row))
-                }
+            ProbeNodeRow(InspectNode(name, row.optString("type"), delay.takeIf { it >= 0 }), enabled) {
+                screen.probe(listOf(row))
             }
         }
         page.tool == Tool.Groups || page.tool == Tool.Providers -> {
@@ -654,12 +709,12 @@ private fun ToolRow(screen: ToolScreen, page: Browser, row: JSONObject) {
                 .filter(String::isNotEmpty).joinToString(" · ") +
                 if (row.has("updated")) "\n${date.format(Date(row.optLong("updated")))}" else ""
             InspectRow(name, detail) {
-                if (row.optBoolean("update")) Action(stringResource(R.string.inspect_update), Icons.Rounded.Refresh, enabled) {
+                if (row.optBoolean("update")) Action(inspectAction(R.string.inspect_update, name), Icons.Rounded.Refresh, enabled) {
                     screen.ask(R.string.inspect_update, name, "update",
                         JSONObject().put("owner", row.optString("owner")).put("source", row.getInt("position")))
                 }
                 if (kind == "Proxy" || kind == "Group") {
-                    Action(stringResource(R.string.probe_title), Icons.AutoMirrored.Rounded.ArrowForward, enabled) {
+                    Action(inspectAction(R.string.probe_title, name), Icons.AutoMirrored.Rounded.ArrowForward, enabled) {
                         val view = screen.result?.getString("view") ?: return@Action
                         screen.show(Browser(page.tool, source = Source(row.getInt("position"), kind,
                             row.getString("owner"), name, page, screen.search, view)))
@@ -677,7 +732,7 @@ private fun ToolRow(screen: ToolScreen, page: Browser, row: JSONObject) {
             InspectRow(target, "$route\n${amounts(row)}$rate", Modifier.roundedInput().clickable(enabled = enabled) {
                 screen.detail = row
             }) {
-                Action(stringResource(R.string.inspect_close), Icons.Rounded.Close, enabled) {
+                Action(inspectAction(R.string.inspect_close, target), Icons.Rounded.Close, enabled) {
                     screen.ask(R.string.inspect_close, "$target\n$route", "close",
                         JSONObject().put("target", row.optString("ref")).put("id", row.optString("id")))
                 }
@@ -703,5 +758,38 @@ private fun ToolRow(screen: ToolScreen, page: Browser, row: JSONObject) {
         page.tool == Tool.Geo -> InspectRow(geoTitle(name), if (row.has("bytes"))
             geoSummary(row.optLong("bytes"), row.optLong("modified"), row.opt("cached") == true, row.opt("global") == true)
             else stringResource(R.string.geo_missing))
+    }
+}
+
+@Composable
+private fun ToolConfirmation(screen: ToolScreen, name: String) {
+    screen.confirmation?.let { confirm ->
+        val motion = rememberDialogMotion { screen.confirmation = null }
+        KakushiAlertDialog(scrollBody = true, modifier = motion.modifier, onDismissRequest = { motion.close() },
+            title = { Text(stringResource(confirm.label)) },
+            text = {
+                motion.BackPreview()
+                Text(name + "\n\n" + confirm.detail)
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (!motion.closing) {
+                        motion.close()
+                        if (screen.confirmation === confirm) screen.submit(confirm.commands)
+                    }
+                }) {
+                    Text(stringResource(confirm.label))
+                }
+            }, dismissButton = {
+                TextButton(onClick = { motion.close() }) { Text(stringResource(android.R.string.cancel)) }
+            })
+    }
+}
+
+@Composable
+private fun BatchProgress(batch: ToolBatch) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        SectionNote("${batch.completed} / ${batch.planned}")
+        Action(stringResource(android.R.string.cancel), Icons.Rounded.Close, !batch.cancelled) { batch.cancel() }
     }
 }

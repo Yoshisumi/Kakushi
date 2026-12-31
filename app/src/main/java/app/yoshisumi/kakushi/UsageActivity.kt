@@ -55,6 +55,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.repeatOnLifecycle
@@ -68,7 +70,8 @@ import kotlinx.coroutines.sync.withLock
 class UsageActivity : KakushiActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { KakushiTheme { UsagePage(state, ::finish) } }
+        val prompt = ViewModelProvider(this)[UsagePrompt::class.java]
+        setContent { KakushiTheme { UsagePage(state, prompt, ::finish) } }
     }
 }
 
@@ -184,6 +187,10 @@ private fun RowScope.LiveSeries(state: Dashboard) {
 // A returning Home or recreated page must also wait for an accepted edit.
 private val usageAccess = Mutex()
 
+internal class UsagePrompt : ViewModel() {
+    var confirming by mutableStateOf(false)
+}
+
 internal class UsageUi {
     var history by mutableStateOf<UsageHistory?>(null)
         private set
@@ -217,14 +224,14 @@ internal class UsageUi {
 }
 
 @Composable
-private fun UsagePage(state: Dashboard, back: () -> Unit) {
+private fun UsagePage(state: Dashboard, prompt: UsagePrompt, back: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val refresh = remember { Channel<Unit>(Channel.CONFLATED) }
     val ui = remember { UsageUi() }
     var today by remember { mutableIntStateOf(GregorianCalendar().usageDay()) }
-    var confirming by rememberSaveable { mutableStateOf(false) }
+    var confirming by prompt::confirming
     var period by rememberSaveable { mutableStateOf(UsagePeriod.DAY) }
     var offset by rememberSaveable { mutableIntStateOf(0) }
 
@@ -312,11 +319,16 @@ private fun UsagePage(state: Dashboard, back: () -> Unit) {
         }
     }
     if (confirming) {
-        val motion = rememberDialogMotion { confirming = false }
+        val motion = rememberDraftMotion { confirming = false }
         KakushiAlertDialog(scrollBody = true, onDismissRequest = { motion.close() }, modifier = motion.modifier,
             text = { motion.BackPreview(); Text(stringResource(R.string.usage_confirm)) },
             confirmButton = {
-                TextButton({ motion.close { save(resetOffset = true) { clear() } } }) {
+                TextButton({
+                    if (!motion.closing && confirming) {
+                        motion.close()
+                        save(resetOffset = true) { clear() }
+                    }
+                }) {
                     Text(stringResource(R.string.usage_clear), color = MaterialTheme.colorScheme.error)
                 }
             }, dismissButton = {

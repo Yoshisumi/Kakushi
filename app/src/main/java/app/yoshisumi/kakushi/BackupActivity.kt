@@ -10,7 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.*
 import java.io.File
 
@@ -44,18 +45,108 @@ internal class BackupSelection(
     }
 }
 
-// Keep the picker request in memory only. Process death invalidates it.
+// Picker requests and confirmed jobs live only in memory, across configuration changes.
 internal class BackupPicker : ViewModel() {
     var chosen by mutableStateOf(emptySet<String>())
     var style by mutableStateOf(true)
     var files by mutableStateOf(false)
     var pending by mutableStateOf<BackupSelection?>(null)
     var destination by mutableStateOf<Uri?>(null)
+    var busy by mutableStateOf(false)
+        private set
 
     fun clearRequest() {
         pending = null
         destination = null
     }
+
+    fun submit(key: CharArray, secret: CharArray, work: suspend () -> Unit) {
+        // Take ownership synchronously, including when the scope was just cancelled.
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                if (busy) return@launch
+                ensureActive()
+                clearRequest()
+                busy = true
+                try {
+                    work()
+                } finally {
+                    busy = false
+                }
+            } finally {
+                key.fill('\u0000')
+                secret.fill('\u0000')
+            }
+        }
+    }
+}
+
+private fun KakushiApp.commitBackup(
+    picker: BackupPicker, op: Operation, file: Uri?, snapshot: BackupSelection,
+    key: CharArray, url: String, user: String, secret: CharArray,
+) {
+    picker.submit(key, secret) {
+        val text = try {
+            val dav = if (op.remote) BackupDav(url, user, secret) else null
+            val result = execute(op, file, dav, key, snapshot)
+            result.appearance?.let { mergeAppearance(it) }
+            getString(if (op.save) R.string.backup_saved else R.string.backup_merged, result.count)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: ProfileBusy) {
+            getString(R.string.p_disconnect)
+        } catch (_: ProfileConflict) {
+            getString(R.string.p_changed)
+        } catch (_: BackupPathException) {
+            getString(R.string.backup_path_error)
+        } catch (_: LinkageError) {
+            getString(R.string.library_failed)
+        } catch (_: Exception) {
+            getString(if (op.remote) R.string.backup_dav_error else R.string.backup_error)
+        }
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+    }
+}
+
+private suspend fun KakushiApp.execute(
+    op: Operation, uri: Uri?, dav: BackupDav?, key: CharArray, selection: BackupSelection,
+): BackupResult = withContext(Dispatchers.IO) {
+    require(if (op.remote) dav != null && uri == null else dav == null && uri?.scheme == "content")
+    withBackupWork(noBackupFilesDir) { work ->
+        val store = profileStore()
+        val plain = File(work, "data")
+        val encrypted = File(work, "archive")
+        if (op.save) {
+            store.writeBackup(plain, selection.profiles, selection.appearance, selection.resources,
+                this@execute::generateComposite)
+            ensureActive()
+            protectBackup(plain, encrypted, key, true)
+            ensureActive()
+            if (dav != null) dav.transfer(encrypted, true) { ensureActive() }
+            else requireNotNull(contentResolver.openOutputStream(requireNotNull(uri), "wt")).use { out ->
+                encrypted.inputStream().use { it.copyTo(out, 32768) }
+            }
+            BackupResult(selection.profiles.size, null)
+        } else {
+            if (dav != null) dav.transfer(encrypted, false) { ensureActive() }
+            else requireNotNull(contentResolver.openInputStream(requireNotNull(uri))).use { input ->
+                encrypted.outputStream().use { input.copyBounded(it, BACKUP_LIMIT) }
+            }
+            ensureActive()
+            protectBackup(encrypted, plain, key, false)
+            store.mergeBackup(plain, work) { ensureActive() }
+        }
+    }
+}
+
+private fun KakushiApp.mergeAppearance(saved: BackupAppearance) {
+    val options = appearance
+    val prefs = getSharedPreferences("appearance", android.content.Context.MODE_PRIVATE)
+    if (!prefs.contains("theme")) options.changeTheme(saved.theme)
+    if (!prefs.contains("dynamic") && options.supportsDynamic && saved.dynamic != options.dynamic)
+        options.changeDynamic()
+    if (!prefs.contains("nothing") && options.eligible && saved.nothing != options.nothing)
+        options.changeNothing()
 }
 
 class BackupActivity : KakushiActivity() {
@@ -64,56 +155,15 @@ class BackupActivity : KakushiActivity() {
         setContent { KakushiTheme { BackupPage(it) } }
     }
 
-    private suspend fun execute(
-        op: Operation, uri: Uri?, dav: BackupDav?, key: CharArray, selection: BackupSelection,
-    ): BackupResult = withContext(Dispatchers.IO) {
-        require(if (op.remote) dav != null && uri == null else dav == null && uri?.scheme == "content")
-        withBackupWork(noBackupFilesDir) { work ->
-            val store = profileStore()
-            val plain = File(work, "data")
-            val encrypted = File(work, "archive")
-            if (op.save) {
-                store.writeBackup(plain, selection.profiles, selection.appearance, selection.resources,
-                    this@BackupActivity::generateComposite)
-                ensureActive()
-                protectBackup(plain, encrypted, key, true)
-                ensureActive()
-                if (dav != null) dav.transfer(encrypted, true) { ensureActive() }
-                else requireNotNull(contentResolver.openOutputStream(requireNotNull(uri), "wt")).use { out ->
-                    encrypted.inputStream().use { it.copyTo(out, 32768) }
-                }
-                BackupResult(selection.profiles.size, null)
-            } else {
-                if (dav != null) dav.transfer(encrypted, false) { ensureActive() }
-                else requireNotNull(contentResolver.openInputStream(requireNotNull(uri))).use { input ->
-                    encrypted.outputStream().use { input.copyBounded(it, BACKUP_LIMIT) }
-                }
-                ensureActive()
-                protectBackup(encrypted, plain, key, false)
-                store.mergeBackup(plain, work) { ensureActive() }
-            }
-        }
-    }
-
-    private fun mergeAppearance(options: Appearance, saved: BackupAppearance) {
-        val prefs = getSharedPreferences("appearance", MODE_PRIVATE)
-        if (!prefs.contains("theme")) options.changeTheme(saved.theme)
-        if (!prefs.contains("dynamic") && options.supportsDynamic && saved.dynamic != options.dynamic)
-            options.changeDynamic()
-        if (!prefs.contains("nothing") && options.eligible && saved.nothing != options.nothing)
-            options.changeNothing()
-    }
-
     @Composable
     private fun BackupPage(options: Appearance) {
-        val scope = rememberCoroutineScope()
         val version by ProfileStore.changes.collectAsState()
         var profiles by remember { mutableStateOf(emptyList<ProfileInfo>()) }
         val picker = remember { ViewModelProvider(this@BackupActivity)[BackupPicker::class.java] }
         var chosen by picker::chosen
         var style by picker::style
         var files by picker::files
-        var busy by remember { mutableStateOf(false) }
+        val busy = picker.busy
         var dialog by remember { mutableStateOf<Operation?>(null) }
         var uri by remember { mutableStateOf<Uri?>(null) }
         var selection by remember { mutableStateOf(BackupSelection(emptyList(), null, false)) }
@@ -222,7 +272,8 @@ class BackupActivity : KakushiActivity() {
                 }
             }
             item { BackupNote(R.string.backup_warning) }
-            items(profiles, key = { it.id }) { p ->
+            itemsIndexed(profiles, key = { _, p -> p.id }) { index, p ->
+                if (index > 0) PageCardGap()
                 SettingRow(Icons.Rounded.Lock, p.name, checked = p.id in chosen, enabled = !busy && !waiting) {
                     chosen = if (p.id in chosen) chosen - p.id else chosen + p.id
                 }
@@ -237,31 +288,7 @@ class BackupActivity : KakushiActivity() {
                 uri = null
                 dialog = null
             }) { key, url, user, secret ->
-                busy = true
-                scope.launch {
-                    try {
-                        val dav = if (op.remote) BackupDav(url, user, secret) else null
-                        val result = execute(op, file, dav, key, snapshot)
-                        result.appearance?.let { mergeAppearance(options, it) }
-                        message(getString(if (op.save) R.string.backup_saved else R.string.backup_merged, result.count))
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: ProfileBusy) {
-                        message(getString(R.string.p_disconnect))
-                    } catch (_: ProfileConflict) {
-                        message(getString(R.string.p_changed))
-                    } catch (_: BackupPathException) {
-                        message(getString(R.string.backup_path_error))
-                    } catch (_: LinkageError) {
-                        message(getString(R.string.library_failed))
-                    } catch (_: Exception) {
-                        message(getString(if (op.remote) R.string.backup_dav_error else R.string.backup_error))
-                    } finally {
-                        key.fill('\u0000')
-                        secret.fill('\u0000')
-                        busy = false
-                    }
-                }
+                (application as KakushiApp).commitBackup(picker, op, file, snapshot, key, url, user, secret)
             }
         }
     }
@@ -277,14 +304,14 @@ private fun BackupDialog(
     op: Operation, selection: BackupSelection, ready: Boolean, dismiss: () -> Unit,
     confirm: (CharArray, String, String, CharArray) -> Unit,
 ) {
-    val motion = rememberDialogMotion(dismiss)
+    val motion = rememberDraftMotion(dismiss)
     val key = remember { TextFieldState() }
     val repeat = remember { TextFieldState() }
     val secret = remember { TextFieldState() }
     var url by remember { mutableStateOf("") }
     var user by remember { mutableStateOf("") }
     val validUrl = remember(url) { runCatching { backupUrl(url) }.isSuccess }
-    val valid = key.text.length in 12..256 && key.text.isNotBlank() &&
+    fun valid() = key.text.length in 12..256 && key.text.isNotBlank() &&
         (!op.save || key.text.contentEquals(repeat.text)) &&
         (!op.remote || validUrl && user.isNotBlank() && ':' !in user && secret.text.length in 1..1024 &&
             !key.text.contentEquals(secret.text))
@@ -321,12 +348,16 @@ private fun BackupDialog(
         },
         confirmButton = {
             TextButton({
-                val pass = key.text.toString().toCharArray()
-                val auth = secret.text.toString().toCharArray()
-                val endpoint = url
-                val account = user
-                motion.close { confirm(pass, endpoint, account, auth) }
-            }, enabled = ready && valid && !motion.closing) { Text(stringResource(op.title)) }
+                if (!motion.closing && ready && valid()) {
+                    motion.close()
+                    val pass = CharArray(key.text.length) { key.text[it] }
+                    val auth = CharArray(secret.text.length) { secret.text[it] }
+                    confirm(pass, url, user, auth)
+                    key.edit { replace(0, length, "") }
+                    repeat.edit { replace(0, length, "") }
+                    secret.edit { replace(0, length, "") }
+                }
+            }, enabled = ready && valid() && !motion.closing) { Text(stringResource(op.title)) }
         },
     )
 }

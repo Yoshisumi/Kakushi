@@ -23,12 +23,19 @@
     <string name="geo_source_global">전역</string>
     <string name="geo_source_mirror">미러 서버</string>
     <string name="geo_download_done">전역 데이터베이스를 업데이트했습니다</string>
-    <string name="geo_download_partial">데이터베이스 3개 중 %1$d개를 업데이트했습니다</string>
-    <string name="geo_download_failed">데이터베이스를 다운로드하지 못했습니다. 네트워크 연결을 확인하고 다시 시도하세요.</string>
+    <string name="geo_download_partial">데이터베이스 %2$d개 중 %1$d개를 업데이트했습니다</string>
+    <string name="geo_download_failed">다운로드에 실패했습니다. 다시 시도하거나 다른 소스를 선택하세요.</string>
+    <string name="geo_download_connect">다운로드 서버에 연결할 수 없습니다</string>
+    <string name="geo_download_tls">TLS 연결 실패</string>
+    <string name="geo_download_data">응답이 잘못되었거나 불완전합니다</string>
+    <string name="geo_download_store">데이터베이스를 검증하거나 저장할 수 없습니다</string>
+    <string name="geo_update_busy">다른 데이터베이스 업데이트가 진행 중입니다</string>
+    <string name="geo_changed">기기의 데이터베이스 또는 프로필이 변경되었습니다. 파일을 확인한 후 다시 보내세요.</string>
     <string name="geo_schedule_failed">자동 업데이트를 설정할 수 없습니다</string>
     <string name="geo_priority">현재 프로필에 수동으로 가져온 파일이 전역 데이터베이스보다 우선합니다.</string>
     <string name="geo_manual_section">현재 프로필 · %1$s</string>
     <string name="local_access">로컬 네트워크 권한</string>
+    <string name="local_access_denied">로컬 네트워크 접근 권한이 없습니다. 시스템 설정에서 허용하세요.</string>
     <string name="local_access_summary">로컬 네트워크에서 기기를 페어링하고 제어하거나 프록시 및 DNS 서버에 연결할 때 사용</string>
     <string name="geo_source_pick">지리 데이터베이스 출처</string>
     <string name="geo_phone">휴대전화에서 가져오기</string>
@@ -37,5 +44,5 @@
     <string name="geo_send">데이터베이스 3개 전송</string>
     <string name="geo_existing">기기의 데이터베이스 사용</string>
     <string name="geo_selected">파일 선택됨</string>
-    <string name="geo_unmetered">프록시에 연결되어 있고 데이터 요금이 부과되지 않는 네트워크에서만 자동으로 업데이트합니다.</string>
+    <string name="geo_unmetered">프록시가 연결되어 있고 일시중지 상태가 아닐 때 데이터 요금이 부과되지 않는 네트워크에서만 자동으로 업데이트합니다.</string>
 </resources>

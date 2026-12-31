@@ -47,14 +47,20 @@ internal sealed interface RemoteProfileDialog {
         val label = mutableStateOf(name.takeIf(::validRemoteProfileName).orEmpty())
         var resources by mutableStateOf(false)
     }
-    data object Link : RemoteProfileDialog
+    class Link : RemoteProfileDialog {
+        val url = TextFieldState()
+    }
     class Backup(val plan: RemoteBackupPlan?) : RemoteProfileDialog {
         val save get() = plan != null
         val password = TextFieldState()
         val repeat = TextFieldState()
     }
     class Menu(val profile: ProfileInfo) : RemoteProfileDialog
-    class Properties(val profile: ProfileInfo) : RemoteProfileDialog
+    class Properties(val profile: ProfileInfo) : RemoteProfileDialog {
+        val label = mutableStateOf(profile.name.takeIf(::validRemoteProfileName).orEmpty())
+        val subscription = profile.host != null && !profile.encrypted
+        var interval by mutableStateOf(if (subscription) profile.minutes.toString() else "0")
+    }
     class Confirm(val profile: ProfileInfo, val update: Boolean) : RemoteProfileDialog
 }
 

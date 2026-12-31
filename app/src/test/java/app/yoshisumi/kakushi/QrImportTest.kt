@@ -104,7 +104,7 @@ class QrImportTest {
             assertTrue(live.begin() && live.accept(decoded))
             assertTrue(draft.acceptScan(checkNotNull(live.take()).text))
             assertNull(live.take())
-            assertTrue(draft.geo?.geoLink() == target.geoLink())
+            assertTrue(draft.geo?.target?.geoLink() == target.geoLink())
             assertTrue(draft.manual && draft.link.isEmpty() && !draft.waiting && !draft.done)
             draft.geo = null
         }

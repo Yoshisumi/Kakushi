@@ -26,6 +26,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -40,6 +41,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -177,7 +180,7 @@ class QrCaptureActivity : KakushiActivity() {
             animationSpec = infiniteRepeatable(keyframes {
                 durationMillis = 1500
                 1f at 0 using LinearEasing
-                1.05f at 167 using CubicBezierEasing(.58f, 0f, .59f, 1f)
+                PeakScale at 167 using CubicBezierEasing(.58f, 0f, .59f, 1f)
                 .97f at 333 using CubicBezierEasing(.15f, 0f, .42f, 1f)
                 1f at 500
             }), label = "QR corners")
@@ -198,9 +201,54 @@ class QrCaptureActivity : KakushiActivity() {
                     complete(if (live.accept(detected.first)) RESULT_OK else RESULT_CANCELED)
             }
         }
+        QrCameraOverlay(available, torch, hit?.second, { progress.value }, { lockedScale ?: bounce.value },
+            onTorch = { torch = it; haptics.step() })
+    }
+}
+
+private const val PeakScale = 1.05f
+private val TorchSize = 56.dp
+private fun torchMargin(heightDp: Float) = (heightDp - 300f).coerceIn(8f, 44f).dp
+
+private data class TorchLayout(val side: Boolean, val diameter: Float, val margin: Float)
+
+private fun torchLayout(height: Float, safe: Rect, density: Float): TorchLayout {
+    val margin = torchMargin(height / density).value * density
+    val diameter = TorchSize.value * density
+    // Switch before the two 10dp edges squeeze the guide below 48dp.
+    if (safe.height >= diameter + margin + 68f * density)
+        return TorchLayout(false, diameter, margin)
+    val side = safe.width >= safe.height
+    val length = maxOf(safe.width, safe.height).coerceAtLeast(0f)
+    return TorchLayout(side, minOf(diameter, safe.minDimension, length * .5f).coerceAtLeast(0f),
+        minOf(8f * density, length * .1f))
+}
+
+@Composable
+internal fun QrCameraOverlay(
+    available: Boolean, torch: Boolean, target: Rect?, progress: () -> Float, bounce: () -> Float,
+    insets: WindowInsets? = null, onTorch: (Boolean) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val direction = LocalLayoutDirection.current
+        val density = LocalDensity.current
+        val drawing = insets ?: WindowInsets.safeDrawing
+        val safe = with(density) {
+            Rect(drawing.getLeft(this, direction).toFloat(), drawing.getTop(this).toFloat(),
+                constraints.maxWidth.toFloat() - drawing.getRight(this, direction),
+                constraints.maxHeight.toFloat() - drawing.getBottom(this))
+        }
+        val baseLayout = torchLayout(constraints.maxHeight.toFloat(), safe, density.density)
+        // Leave the system back gesture strip free when moving the button to the right.
+        val layout = if (baseLayout.side && insets == null) {
+            val extra = (WindowInsets.safeGestures.getRight(density, direction) - drawing.getRight(density, direction))
+                .coerceAtLeast(0)
+            baseLayout.copy(margin = baseLayout.margin + extra)
+        } else baseLayout
         Canvas(Modifier.fillMaxSize()) {
-            val t = progress.value
-            val frame = qrGuide(size, hit?.second, t, lockedScale ?: bounce.value)
+            val t = progress()
+            val frame = qrGuide(size, target, t, bounce(), safe, this.density, layout)
+            if (frame.isEmpty) return@Canvas
             val radius = frame.minDimension * (.136f - .071f * t)
             val reach = .2334f + .2666f * t
             val x = frame.left
@@ -219,11 +267,16 @@ class QrCaptureActivity : KakushiActivity() {
                 }
             }
         }
-        if (available && hit == null) {
+        if (available && target == null && !safe.isEmpty) {
             val label = stringResource(R.string.qr_torch)
-            IconToggleButton(checked = torch, onCheckedChange = { torch = it; haptics.step() },
-                modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 44.dp)
-                    .size(56.dp).semantics { contentDescription = label },
+            val margin = with(density) { layout.margin.toDp() }
+            val diameter = with(density) { layout.diameter.toDp() }
+            val placement = if (layout.side)
+                Modifier.align(AbsoluteAlignment.CenterRight).windowInsetsPadding(drawing).absolutePadding(right = margin)
+            else Modifier.align(Alignment.BottomCenter).windowInsetsPadding(drawing).padding(bottom = margin)
+            IconToggleButton(checked = torch, onCheckedChange = onTorch,
+                modifier = placement.size(diameter)
+                    .semantics { contentDescription = label },
                 shape = CircleShape, colors = IconButtonDefaults.iconToggleButtonColors(
                     containerColor = Color.Black.copy(alpha = .65f), checkedContainerColor = Color.White)) {
                 Canvas(Modifier.size(25.dp)) {
@@ -244,10 +297,27 @@ class QrCaptureActivity : KakushiActivity() {
     }
 }
 
-internal fun qrGuide(size: Size, target: Rect?, progress: Float, scale: Float = 1f): Rect {
+internal fun qrGuide(
+    size: Size, target: Rect?, progress: Float, scale: Float = 1f,
+    safe: Rect = Rect(Offset.Zero, size), density: Float = 1f,
+): Rect = qrGuide(size, target, progress, scale, safe, density, torchLayout(size.height, safe, density))
+
+private fun qrGuide(
+    size: Size, target: Rect?, progress: Float, scale: Float,
+    safe: Rect, density: Float, layout: TorchLayout,
+): Rect {
+    // Keep the same starting frame when stopping the camera clears torch availability.
+    val reserve = layout.diameter + layout.margin
+    val space = if (layout.side) safe.copy(right = safe.right - reserve)
+        else safe.copy(bottom = safe.bottom - reserve)
+    val room = space.deflate(minOf(10f * density, space.minDimension * .15f))
     val base = size.minDimension * (636f / 1080f)
-    val side = base * scale
-    val center = Offset(size.width * .5f, maxOf(size.height * .29625f, base * .64f))
+    val peak = minOf(base * PeakScale, room.width, room.height).coerceAtLeast(0f)
+    val side = peak * (scale / PeakScale)
+    val desiredY = maxOf(size.height * .29625f, base * .64f)
+    val travel = (room.height - peak).coerceAtLeast(0f) / 2f
+    val x = if (layout.side) minOf(safe.center.x, room.right - peak / 2f) else room.center.x
+    val center = Offset(x, room.center.y + (desiredY - room.center.y).coerceIn(-travel, travel))
     val initial = Rect(center - Offset(side, side) / 2f, Size(side, side))
     return if (target == null) initial else lerp(initial, target, progress.coerceIn(0f, 1f))
 }

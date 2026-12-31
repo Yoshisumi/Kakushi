@@ -23,7 +23,7 @@
     <string name="geo_send">Send 3 databases</string>
     <string name="geo_existing">Use installed database</string>
     <string name="geo_selected">File selected</string>
-    <string name="geo_unmetered">Updates require an active proxy connection and an unmetered network.</string>
+    <string name="geo_unmetered">Automatic updates run only on an unmetered network while the proxy is connected and not paused.</string>
     <string name="geo_never">Off</string>
     <string name="geo_daily">Daily</string>
     <string name="geo_weekly">Weekly</string>
@@ -31,11 +31,18 @@
     <string name="geo_source_global">Global</string>
     <string name="geo_source_mirror">Mirror</string>
     <string name="geo_download_done">Global databases updated</string>
-    <string name="geo_download_partial">Updated %1$d of 3 databases</string>
-    <string name="geo_download_failed">Database download failed. Check your network connection and try again.</string>
+    <string name="geo_download_partial">Databases updated: %1$d/%2$d</string>
+    <string name="geo_download_failed">Download failed. Retry or choose another source.</string>
+    <string name="geo_download_connect">Cannot reach the download server</string>
+    <string name="geo_download_tls">TLS connection failed</string>
+    <string name="geo_download_data">Invalid or incomplete response</string>
+    <string name="geo_download_store">Could not verify or save the database</string>
+    <string name="geo_update_busy">Another database update is in progress</string>
+    <string name="geo_changed">The local databases or profile changed. Check the files before sending again.</string>
     <string name="geo_schedule_failed">Could not schedule automatic updates</string>
     <string name="geo_priority">Files manually imported into this profile take priority over global databases.</string>
     <string name="geo_manual_section">Current profile · %1$s</string>
     <string name="local_access">Local network permission</string>
+    <string name="local_access_denied">Local network access is off. Allow it in system settings.</string>
     <string name="local_access_summary">For pairing, device control, proxy servers and DNS on the local network</string>
 </resources>

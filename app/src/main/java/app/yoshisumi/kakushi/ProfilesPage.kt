@@ -118,7 +118,6 @@ internal fun ProfilesPage(state: Dashboard, back: () -> Unit, add: () -> Unit) {
     val forms = remember(activity) { ViewModelProvider(activity)[ProfileForms::class.java] }
     var exitingForm by remember { mutableStateOf<ProfileFormDraft?>(null) }
     val form = exitingForm ?: forms.draft
-    val scope = rememberCoroutineScope()
     val store = remember(context) { context.applicationContext.profileStore() }
     val version by ProfileStore.changes.collectAsStateWithLifecycle()
     val orderVersion by ProfileOrder.changes.collectAsStateWithLifecycle()
@@ -131,11 +130,12 @@ internal fun ProfilesPage(state: Dashboard, back: () -> Unit, add: () -> Unit) {
     var dialog by remember { mutableStateOf<Target?>(null) }
     var folder by rememberSaveable { mutableStateOf("") }
     var browser by rememberSaveable { mutableStateOf<String?>(null) }
+    var exitingBrowser by remember { mutableStateOf<String?>(null) }
     var entries by remember { mutableStateOf(emptyList<Entry>()) }
-    var localBusy by remember { mutableStateOf(false) }
-    val busy = localBusy || operations.busy
+    val busy = operations.busy
     var error by remember { mutableStateOf<Int?>(null) }
-    var result by remember { mutableStateOf<ProfileUpdateResult?>(null) }
+    val result = operations.batchResult
+    var exitingReport by remember { mutableStateOf<ProfileUpdateResult?>(null) }
     val subscriptions = remember(profiles) { profiles.filter { it.host != null && !it.composited && !it.encrypted } }
     val eligible = remember(subscriptions) { subscriptions.count { it.batchEligible } }
     val haptics = LocalHapticFeedback.current
@@ -161,7 +161,7 @@ internal fun ProfilesPage(state: Dashboard, back: () -> Unit, add: () -> Unit) {
         } catch (e: Exception) { failed(e) }
     }
 
-    val browsing = profiles.firstOrNull { it.id == browser }
+    val browsing = profiles.firstOrNull { it.id == (exitingBrowser ?: browser) }
     val directory = folder
     LaunchedEffect(browsing, directory) {
         entries = emptyList()
@@ -180,15 +180,13 @@ internal fun ProfilesPage(state: Dashboard, back: () -> Unit, add: () -> Unit) {
     }
 
     fun perform(block: suspend () -> Unit) {
-        if (localBusy || operations.busy) return
+        if (operations.busy) return
         if (!state.readyForProfileWrite) {
             error = R.string.p_disconnect
             return
         }
-        localBusy = true
-        scope.launch {
-            try { block() } catch (e: Exception) { failed(e) } finally { localBusy = false }
-        }
+        // Submit while the choice is live. Rotation may cancel the exit animation.
+        operations.submit(block)
     }
 
     fun change(block: suspend ProfileStore.() -> Unit) = perform {
@@ -196,17 +194,17 @@ internal fun ProfilesPage(state: Dashboard, back: () -> Unit, add: () -> Unit) {
     }
 
     fun batch(retry: ProfileUpdateResult? = null) = perform {
-        result = null
+        operations.batchResult = null
         val completed = withContext(Dispatchers.IO) {
             val targets = retry?.retryTargets(store.list()) ?: subscriptions
             if (targets.isEmpty()) throw ProfileConflict()
             updateSubscriptions(targets) { store.update(it) }
         }
-        result = completed
+        operations.batchResult = completed
     }
 
     fun editor(target: Target) {
-        if (!localBusy) operations.openEditor(store, target.profile, target.path)
+        operations.openEditor(store, target.profile, target.path)
     }
 
     var transfer by rememberSaveable(stateSaver = listSaver<ProfileTransfer?, String>(
@@ -216,7 +214,7 @@ internal fun ProfilesPage(state: Dashboard, back: () -> Unit, add: () -> Unit) {
         val target = transfer ?: return
         transfer = null
         if (uri == null) return
-        if (localBusy || operations.busy) error = R.string.p_failed
+        if (operations.busy) error = R.string.p_failed
         else operations.transfer(context, state, target, uri, uploading)
     }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
@@ -226,7 +224,7 @@ internal fun ProfilesPage(state: Dashboard, back: () -> Unit, add: () -> Unit) {
         picked(uri, uploading = true)
     }
     fun launchExport(request: ProfileTransfer) {
-        if (transfer != null || localBusy || operations.busy) return
+        if (transfer != null || operations.busy) return
         transfer = request
         try { export.launch(request.exportName) }
         catch (_: Exception) { transfer = null; error = R.string.no_file }
@@ -251,15 +249,18 @@ internal fun ProfilesPage(state: Dashboard, back: () -> Unit, add: () -> Unit) {
     ProfilesFrame(shown, operations, back) {
         // Batch updates and manual sorting always operate on the full list.
         if (search == null) item {
-            SettingRow(Icons.Rounded.Add, stringResource(R.string.import_profile),
-                enabled = canImport, last = profiles.isEmpty(), onClick = add)
-            if (profiles.isNotEmpty()) SettingRow(Icons.Rounded.AddCircle, stringResource(R.string.compose_profile),
-                first = false, enabled = canImport) {
-                context.startActivity(Intent(context, ComposeProfileActivity::class.java))
+            GroupedRows {
+                SettingRow(Icons.Rounded.Add, stringResource(R.string.import_profile),
+                    enabled = canImport, last = profiles.isEmpty(), onClick = add)
+                if (profiles.isNotEmpty()) SettingRow(Icons.Rounded.AddCircle, stringResource(R.string.compose_profile),
+                    first = false, enabled = canImport) {
+                    context.startActivity(Intent(context, ComposeProfileActivity::class.java))
+                }
             }
             if (state.importing || busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         }
         if (search == null && subscriptions.size > 1) item {
+            PageCardGap()
             val summary = result?.takeIf { it.failures.isEmpty() }?.let {
                 updateSummary(it)
             } ?: stringResource(R.string.p_batch_scope, eligible, subscriptions.size - eligible)
@@ -269,7 +270,7 @@ internal fun ProfilesPage(state: Dashboard, back: () -> Unit, add: () -> Unit) {
             }
         }
         if (search != null && busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-        if (search != null && shown.isEmpty()) item { Section(stringResource(R.string.inspect_empty)) }
+        if (search != null && shown.isEmpty()) item { SectionNote(stringResource(R.string.inspect_empty)) }
         if (search == null && profiles.isNotEmpty()) item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { Section(stringResource(R.string.profile)) }
@@ -289,18 +290,32 @@ internal fun ProfilesPage(state: Dashboard, back: () -> Unit, add: () -> Unit) {
     }
 
     if ((ordering || closingOrder) && profiles.size > 1) {
-        ProfileOrderDialog(listing, dismiss = { ordering = false; closingOrder = false }) { stamp, ids ->
-            // Retain only the exiting window, not a saved confirmation.
+        val orderState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+        fun leaveOrder() {
+            // Keep drawing the old rows, but never restore a closed draft or its stamp.
+            orderState.removeState("order")
             ordering = false
             closingOrder = true
-            operations.saveOrder(store.displayOrder, stamp, ids)
+        }
+        orderState.SaveableStateProvider("order") {
+            ProfileOrderDialog(listing, dismiss = { closingOrder = false }, beforeCancel = ::leaveOrder) { stamp, ids ->
+                leaveOrder()
+                operations.saveOrder(store.displayOrder, stamp, ids)
+            }
         }
     }
 
-    result?.takeIf { it.failures.isNotEmpty() }?.let { report ->
+    // A fast retry can return identical failures before this window finishes closing.
+    var reportWindow by remember { mutableIntStateOf(0) }
+    val report = exitingReport ?: result
+    if (report != null && report.failures.isNotEmpty()) key(reportWindow) {
         val canRetry = remember(report, profiles) { report.retryTargets(profiles).isNotEmpty() }
-        ProfileDialog(stringResource(R.string.p_all), { result = null }, R.string.p_batch_retry,
-            writable && canRetry, confirm = { haptics.step(); batch(report) }) {
+        ProfileDialog(stringResource(R.string.p_all), { exitingReport = null; reportWindow++ }, R.string.p_batch_retry,
+            writable && canRetry, beforeExit = { retry ->
+                exitingReport = report
+                if (retry) { haptics.step(); batch(report) } else operations.batchResult = null
+                true
+            }) {
             Text(updateSummary(report))
             report.failures.forEach { failure ->
                 val reason = when (failure.issue) {
@@ -323,18 +338,24 @@ internal fun ProfilesPage(state: Dashboard, back: () -> Unit, add: () -> Unit) {
             browserMounted = true
             onDispose { browserMounted = false }
         }
-        ProfileDialog(if (folder.isBlank()) browsing.name else folder, dismiss = { browser = null }) { motion ->
+        ProfileDialog(if (folder.isBlank()) browsing.name else folder,
+            dismiss = { exitingBrowser = null }, showCancel = false, beforeExit = {
+                // Clear the restorable ID before the Activity can save its state.
+                exitingBrowser = browsing.id
+                if (browser == browsing.id) browser = null
+                true
+            }) { motion ->
             if (folder.isNotEmpty()) Option(Icons.Rounded.Home, R.string.back) {
-                folder = folder.substringBeforeLast('/', "")
+                if (!motion.closing) folder = folder.substringBeforeLast('/', "")
             }
             Option(Icons.Rounded.Add, R.string.p_import_file, writable) {
-                if (transfer != null || localBusy || operations.busy) return@Option
+                if (motion.closing || transfer != null || operations.busy) return@Option
                 transfer = ProfileTransfer(browsing, folder, upload = true)
                 try { upload.launch(arrayOf("*/*")) }
                 catch (_: Exception) { transfer = null; error = R.string.no_file }
             }
             Option(Icons.Rounded.AddCircle, R.string.p_mkdir, writable) {
-                forms.open(ProfileFormKind.MKDIR, browsing, folder)
+                if (!motion.closing) forms.open(ProfileFormKind.MKDIR, browsing, folder)
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             entries.forEach { entry ->
@@ -345,7 +366,7 @@ internal fun ProfilesPage(state: Dashboard, back: () -> Unit, add: () -> Unit) {
                         Modifier.weight(1f).roundedInput().clickable(!busy && !motion.closing) {
                             if (entry.folder) folder = path else dialog = target
                         }.padding(vertical = 12.dp), maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    if (entry.folder) IconButton({ dialog = target }, enabled = !busy) {
+                    if (entry.folder) IconButton({ if (!motion.closing) dialog = target }, enabled = !busy) {
                         Icon(Icons.Rounded.MoreVert, stringResource(R.string.p_properties))
                     }
                 }
@@ -359,6 +380,11 @@ internal fun ProfilesPage(state: Dashboard, back: () -> Unit, add: () -> Unit) {
         key(target.panel, p.id, target.path) {
             val dismiss = { dialog = null }
             fun DialogMotion.next(panel: Panel) = close { dialog = target.copy(panel = panel) }
+            fun DialogMotion.commit(block: suspend ProfileStore.() -> Unit) {
+                if (closing) return
+                close()
+                change(block)
+            }
             fun DialogMotion.openForm(kind: ProfileFormKind, path: String = "") {
                 if (closing) return
                 // Keep the draft across rotation even during the menu's exit.
@@ -371,7 +397,7 @@ internal fun ProfilesPage(state: Dashboard, back: () -> Unit, add: () -> Unit) {
                     ProfileSummary(p)
                     if (p.encrypted) Text(stringResource(R.string.concord_encrypted), color = MaterialTheme.colorScheme.error)
                     if (!p.active && !p.encrypted) Option(Icons.Rounded.Check, R.string.p_select, writable) {
-                        motion.close { change { select(p) } }
+                        motion.commit { select(p) }
                     }
                     Option(Icons.Rounded.Settings, R.string.p_properties, writable) {
                         motion.openForm(ProfileFormKind.PROPERTIES)
@@ -384,7 +410,7 @@ internal fun ProfilesPage(state: Dashboard, back: () -> Unit, add: () -> Unit) {
                     }
                     if (p.host != null && !p.encrypted) Option(Icons.Rounded.Refresh, R.string.p_update, writable) {
                         if (p.edited) motion.next(Panel.UPDATE)
-                        else motion.close { change { update(p) } }
+                        else motion.commit { update(p) }
                     }
                     if (!p.encrypted) Option(Icons.Rounded.Build, R.string.profile_effects) {
                         motion.close {
@@ -450,28 +476,34 @@ internal fun ProfilesPage(state: Dashboard, back: () -> Unit, add: () -> Unit) {
                     }
                 }
                 Panel.RESET_SELECTION -> ProfileDialog(p.name, dismiss, R.string.p_reset_selection, writable,
-                    confirm = {
-                        change {
-                            exclusive {
-                                if (list().none { it.id == p.id && it.revision == p.revision }) throw ProfileConflict()
-                                CoreSelections(context.noBackupFilesDir, resolve(p, "")).reset()
+                    beforeExit = { confirmed ->
+                        if (confirmed) {
+                            val base = context.applicationContext.noBackupFilesDir
+                            change {
+                                exclusive {
+                                    if (list().none { it.id == p.id && it.revision == p.revision }) throw ProfileConflict()
+                                    CoreSelections(base, resolve(p, "")).reset()
+                                }
                             }
                         }
+                        true
                     }) { Text(stringResource(R.string.p_reset_hint)) }
                 Panel.UPDATE, Panel.RESTORE, Panel.DELETE, Panel.REMOVE -> {
                     val updating = target.panel == Panel.UPDATE
                     val restoring = target.panel == Panel.RESTORE
                     ProfileDialog(if (target.panel == Panel.REMOVE) leaf else p.name, dismiss,
                         when { restoring -> R.string.p_restore; updating -> R.string.p_update; else -> R.string.p_delete },
-                        writable, confirm = {
-                            change {
+                        writable, beforeExit = { confirmed ->
+                            if (confirmed) change {
                                 when (target.panel) {
                                     Panel.UPDATE -> update(p)
                                     Panel.RESTORE -> restore(p)
                                     Panel.REMOVE -> manage(p, target.path)
-                                    else -> delete(p)
+                                    Panel.DELETE -> delete(p)
+                                    else -> error("Unexpected profile action")
                                 }
                             }
+                            true
                         }) {
                         Text(stringResource(when {
                             restoring -> R.string.p_restore
@@ -487,7 +519,7 @@ internal fun ProfilesPage(state: Dashboard, back: () -> Unit, add: () -> Unit) {
     if (form != null && dialog == null && operations.editor == null) key(form) {
         ProfileForm(form, writable, dismiss = { exitingForm = null }) { save ->
             val accepted = if (save) {
-                !localBusy && operations.editor == null && state.readyForProfileWrite &&
+                !operations.busy && operations.editor == null && state.readyForProfileWrite &&
                     forms.save(form, operations, store)
             } else forms.dismiss(form)
             if (accepted) exitingForm = form
@@ -497,7 +529,7 @@ internal fun ProfilesPage(state: Dashboard, back: () -> Unit, add: () -> Unit) {
     operations.editor?.let { draft ->
         key(draft) {
             ProfileTextEditor(draft, writable, busy, dismiss = { operations.dismissEditor(draft) }) { confirmDetach ->
-                !localBusy && operations.saveEditor(store, state, draft, confirmDetach)
+                operations.saveEditor(store, state, draft, confirmDetach)
             }
         }
     }
@@ -625,9 +657,10 @@ private fun Option(icon: ImageVector, title: Int, enabled: Boolean = true, click
 internal fun ProfileDialog(
     title: String, dismiss: () -> Unit, action: Int = android.R.string.ok, enabled: Boolean = true,
     confirm: (() -> Unit)? = null, beforeExit: ((Boolean) -> Boolean)? = null,
+    showCancel: Boolean = confirm != null || beforeExit != null,
     content: @Composable ColumnScope.(DialogMotion) -> Unit,
 ) {
-    val motion = rememberDialogMotion(dismiss)
+    val motion = rememberDraftMotion(dismiss)
     fun cancel() = !motion.closing && beforeExit?.invoke(false) != false
     FormDialog(
         modifier = motion.modifier,
@@ -638,7 +671,7 @@ internal fun ProfileDialog(
             Column { content(motion) }
         },
         dismissButton = {
-            if (confirm != null || beforeExit != null) TextButton({ if (cancel()) motion.close() }) {
+            if (showCancel) TextButton({ if (cancel()) motion.close() }) {
                 Text(stringResource(android.R.string.cancel))
             }
         },

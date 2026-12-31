@@ -275,7 +275,7 @@ private fun ProfileSummaryRows(value: JSONObject) {
     }
     val ports = listOf("mixed" to R.string.ov_mixed, "port" to R.string.ov_http, "socks" to R.string.ov_socks)
         .mapNotNull { (key, label) -> if (value.optInt(key) == 0) null else "${stringResource(label)} ${value.optInt(key)}" }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    GroupedRows {
         // SettingRow caps its subtitle at two lines. Keep variable-length
         // counts and port lists in the wrapping title for large font scales.
         SettingRow(Icons.Rounded.Build, "Concord · ${stringResource(mode)}\n" +

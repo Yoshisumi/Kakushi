@@ -175,7 +175,7 @@ class ComposeProfileActivity : ImportActivity() {
             if (!loading) itemsIndexed(absent, key = { _, source -> source }) { i, source ->
                 Box(Modifier.animateItem()) {
                     SettingRow(Icons.Rounded.Delete, "[${ids.indexOf(source) + 1}] ${stringResource(R.string.cp_missing_source)}",
-                        first = i == 0, last = i == absent.lastIndex, checked = true, enabled = !busy) {
+                        first = i == 0, last = i == absent.lastIndex && available.isEmpty(), checked = true, enabled = !busy) {
                         choose(ids - source)
                     }
                 }
@@ -184,7 +184,8 @@ class ComposeProfileActivity : ImportActivity() {
                 val slot = plan.sources.indexOf(profile.id)
                 Box(Modifier.animateItem()) {
                     SettingRow(Icons.Rounded.Settings, if (slot < 0) profile.name else "[${slot + 1}] ${profile.name}",
-                        profile.host ?: stringResource(R.string.p_local), first = i == 0, last = i == available.lastIndex,
+                        profile.host ?: stringResource(R.string.p_local),
+                        first = i == 0 && (loading || absent.isEmpty()), last = i == available.lastIndex,
                         checked = slot >= 0, enabled = !loading && !busy && (slot >= 0 || ids.size < 16)) {
                         choose(if (slot >= 0) ids - profile.id else ids + profile.id)
                     }
@@ -212,7 +213,7 @@ class ComposeProfileActivity : ImportActivity() {
                 }
             }
             item {
-                SettingRow(Icons.Rounded.Add, stringResource(R.string.cp_add_group), first = false,
+                SettingRow(Icons.Rounded.Add, stringResource(R.string.cp_add_group), first = plan.groups.isEmpty(),
                     enabled = ready && !busy && plan.groups.size < 32) {
                     haptics.step()
                     editor.group = ComposeGroupDraft(plan.groups.size, null, nodeSet)
@@ -248,49 +249,70 @@ class ComposeProfileActivity : ImportActivity() {
         }
         editor.error?.let { message ->
             LaunchedEffect(message) { haptics.performHapticFeedback(HapticFeedbackType.Reject) }
-            ComposePrompt(R.string.compose_profile, { editor.error = null }, true, { editor.error = null }) {
-                Text(stringResource(message))
+            ComposePrompt(R.string.compose_profile, { editor.error = null }, true, {}, closed = { editor.error = null }) {
+                Text(stringResource(message), Modifier.verticalScroll(rememberScrollState()))
             }
         }
-        if (editor.confirming) {
-            ComposePrompt(R.string.back, { editor.confirming = false }, true, {
-                when {
-                    editor.group != null -> editor.group = null
-                    editor.rule != null -> editor.rule = null
-                    else -> finish()
-                }
-                editor.confirming = false
-            }) { Text(stringResource(R.string.discard_changes)) }
-            return
-        }
-        editor.group?.let { draft ->
-            val preview = nodes
-            val revision = version
-            val request = reload
-            // Confirmation runs after the exit animation. Reopen the retained draft if
-            // the preview or selection became invalid while the dialog was closing.
-            var attempt by remember(draft) { mutableIntStateOf(0) }
-            key(attempt) {
-                GroupPicker(plan, draft, preview, nodeSet, ready, isCurrent = {
-                    editor.group === draft && editor.plan === plan && !loading && nodes === preview &&
-                        ProfileStore.changes.value == revision && reload == request
-                }, dismiss = {
-                    if (draft.changed()) editor.confirming = true else editor.group = null
-                }, reopen = { attempt++ }) {
-                    editor.plan = plan.group(draft.index, it)
-                    editor.group = null
-                }
+        val preview = nodes
+        val revision = version
+        val request = reload
+        CompositePickers(editor, preview, nodeSet, ready, {
+            !loading && nodes === preview && ProfileStore.changes.value == revision && reload == request
+        }, ::finish)
+    }
+}
+
+// Only the outgoing window needs the old plan (including deleted positions).
+private data class PickerFrame(
+    val plan: ComposeProfilePlan, val group: ComposeGroupDraft?, val rule: ComposeRuleDraft?, val confirming: Boolean,
+)
+
+@Composable
+private fun CompositePickers(
+    editor: ComposeProfileEditor, nodes: List<String>, nodeSet: Set<String>, ready: Boolean,
+    current: () -> Boolean, finish: () -> Unit,
+) {
+    var exiting by remember { mutableStateOf<PickerFrame?>(null) }
+    val frame = exiting ?: PickerFrame(editor.plan, editor.group, editor.rule, editor.confirming)
+    val plan = frame.plan
+    if (frame.confirming) {
+        ComposePrompt(R.string.back, { editor.confirming = false }, true, {
+            exiting = frame
+            editor.confirming = false
+            when {
+                frame.group != null -> editor.group = null
+                frame.rule != null -> editor.rule = null
+                else -> finish()
             }
+        }, closed = { exiting = null }) {
+            Text(stringResource(R.string.discard_changes), Modifier.verticalScroll(rememberScrollState()))
         }
-        editor.rule?.let { draft ->
-            RulePicker(plan, draft, {
-                if (draft.changed()) editor.confirming = true else editor.rule = null
-            }) { delete ->
-                editor.plan = draft.applyTo(plan, delete)
-                editor.rule = null
+        return
+    }
+    frame.group?.let { draft ->
+        var attempt by remember(draft) { mutableIntStateOf(0) }
+        key(attempt) {
+            GroupPicker(plan, draft, nodes, nodeSet, ready, isCurrent = {
+                editor.group === draft && editor.plan === plan && current()
+            }, dismiss = {
+                if (draft.changed()) editor.confirming = true else editor.group = null
+            }, reopen = { attempt++ }, closed = { exiting = null }) {
+                exiting = frame
+                editor.plan = plan.group(draft.index, it)
+                editor.group = null
             }
         }
     }
+    frame.rule?.let { draft -> key(plan) {
+        RulePicker(plan, draft, {
+            if (draft.changed()) editor.confirming = true else editor.rule = null
+        }, closed = { exiting = null }) { delete ->
+            if (editor.rule !== draft || editor.plan !== plan) return@RulePicker
+            exiting = frame
+            editor.plan = draft.applyTo(plan, delete)
+            editor.rule = null
+        }
+    } }
 }
 
 @Composable
@@ -309,16 +331,17 @@ private fun Options(values: List<String>, current: String, enabled: Boolean = tr
 @Composable
 private fun ComposePrompt(
     title: Int, dismiss: () -> Unit, valid: Boolean, save: () -> Unit,
-    delete: (() -> Unit)? = null, content: @Composable () -> Unit,
+    delete: (() -> Unit)? = null, closed: () -> Unit = {}, content: @Composable () -> Unit,
 ) {
-    var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val motion = rememberDialogMotion { (pending ?: dismiss)() }
+    var committed by remember { mutableStateOf(false) }
+    val motion = rememberDraftMotion { if (committed) closed() else dismiss() }
     val haptics = LocalHapticFeedback.current
     fun commit(action: () -> Unit) {
         if (motion.closing) return
         haptics.step()
-        pending = action
+        committed = true
         motion.close()
+        action()
     }
     KakushiAlertDialog(
         modifier = motion.modifier,
@@ -344,7 +367,8 @@ private fun ComposePrompt(
 @Composable
 private fun GroupPicker(
     plan: ComposeProfilePlan, draft: ComposeGroupDraft, nodes: List<String>, available: Set<String>, ready: Boolean,
-    isCurrent: () -> Boolean, dismiss: () -> Unit, reopen: () -> Unit, apply: (ComposeProfileGroup?) -> Unit,
+    isCurrent: () -> Boolean, dismiss: () -> Unit, reopen: () -> Unit, closed: () -> Unit = {},
+    apply: (ComposeProfileGroup?) -> Unit,
 ) {
     val old = plan.groups.getOrNull(draft.index)
     val haptics = LocalHapticFeedback.current
@@ -381,11 +405,11 @@ private fun GroupPicker(
     ComposePrompt(R.string.groups, dismiss, confirmed != null, {
         if (confirmed != null && canEdit() && draft.candidate === candidate) apply(confirmed)
         else reopen()
-    }, if (removable) ({ if (isCurrent()) apply(null) else reopen() }) else null) {
+    }, if (removable) ({ if (isCurrent()) apply(null) else reopen() }) else null, closed) {
         Column(Modifier.fillMaxWidth().heightIn(max = 460.dp)) {
-            checkError?.let { Invalid(it) }
             LazyColumn(Modifier.fillMaxWidth().contentEntrance(all)) {
                 item {
+                    checkError?.let { Invalid(it) }
                     OutlinedTextField(name, { if (it.length <= 256) draft.name = it }, singleLine = true,
                         label = { Text(stringResource(R.string.p_name)) })
                     if (name.isNotEmpty() && !validName) Invalid(R.string.cp_invalid_group)
@@ -465,7 +489,8 @@ private fun MissingNode(node: String, enabled: Boolean, remove: () -> Unit) {
 
 @Composable
 private fun RulePicker(
-    plan: ComposeProfilePlan, draft: ComposeRuleDraft, dismiss: () -> Unit, apply: (Boolean) -> Unit,
+    plan: ComposeProfilePlan, draft: ComposeRuleDraft, dismiss: () -> Unit, closed: () -> Unit = {},
+    apply: (Boolean) -> Unit,
 ) {
     val old = plan.rules.getOrNull(draft.index)
     val haptics = LocalHapticFeedback.current
@@ -476,7 +501,7 @@ private fun RulePicker(
     val limit = if (old == null) plan.rules.size else plan.rules.lastIndex
     val valid = validComposeRule(type, value.trim()) && target in plan.targets
     ComposePrompt(R.string.cp_rules, dismiss, valid, { apply(false) },
-        if (old == null) null else ({ apply(true) })) {
+        if (old == null) null else ({ apply(true) }), closed) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             Options(composeRuleTypes, type) { draft.type = it }
             OutlinedTextField(value, { if (it.length <= 256) draft.value = it }, singleLine = true, label = { Text(type) })

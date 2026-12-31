@@ -24,7 +24,6 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -45,7 +44,7 @@ internal sealed interface PairAction {
 }
 
 internal class PairDraft : ViewModel() {
-    var geo by mutableStateOf<PairTarget?>(null)
+    var geo by mutableStateOf<GeoSendDraft?>(null)
     var hosting by mutableStateOf<Boolean?>(null)
     var port by mutableStateOf("")
     var published by mutableStateOf("")
@@ -66,7 +65,7 @@ internal class PairDraft : ViewModel() {
         val text = raw.trim()
         val target = parseGeoLink(text)
         if (target != null) {
-            geo = target
+            geo = GeoSendDraft(target)
             return true
         }
         if (PairTarget.parse(text) == null) return false
@@ -159,7 +158,7 @@ private fun KakushiActivity.showPairScreen(draft: PairDraft, external: Boolean) 
         val action = draft.afterPermission ?: return@registerForActivityResult
         draft.afterPermission = null
         if (television || isFinishing || isDestroyed) return@registerForActivityResult
-        if (granted && hasLanPermission()) perform(action) else automationMessage(R.string.local_access_summary)
+        if (granted && hasLanPermission()) perform(action) else automationMessage(R.string.local_access_denied)
     }
     fun dispatch(action: PairAction) {
         if (draft.afterPermission != null) return
@@ -172,12 +171,19 @@ private fun KakushiActivity.showPairScreen(draft: PairDraft, external: Boolean) 
                 request.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
             } catch (_: Exception) {
                 draft.afterPermission = null
-                automationMessage(R.string.local_access_summary)
+                automationMessage(R.string.local_access_denied)
             }
         }
     }
     setContent {
         KakushiTheme {
+            // Only the launcher's opaque registration key should survive window
+            // recreation. The target and file URIs live in PairDraft, not a Bundle.
+            draft.geo?.let { transfer ->
+                key(transfer) {
+                    GeoSendDialog(transfer) { if (draft.geo === transfer) draft.geo = null }
+                }
+            }
             CompositionLocalProvider(LocalSaveableStateRegistry provides null) {
                 PairScreen(draft, external, ::dispatch, ::finish)
             }
@@ -236,9 +242,6 @@ private fun PairScreen(draft: PairDraft, external: Boolean, dispatch: (PairActio
         }
     }
     val manual = draft.manual
-    draft.geo?.let { target ->
-        GeoSendDialog(target) { draft.geo = null }
-    }
     // Scope the scanner to the current form, independently of list recycling.
     val scan = if (!external && !hosting && !waiting) key(manual) {
         rememberQrScan { raw ->
@@ -309,13 +312,7 @@ private fun PairScreen(draft: PairDraft, external: Boolean, dispatch: (PairActio
                     Text(draft.fingerprint, style = MaterialTheme.typography.titleLarge)
                 } else {
                     if (scan != null) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            for (photo in listOf(false, true)) OutlinedButton({ scan(photo) }, Modifier.weight(1f)) {
-                                Icon(painterResource(if (photo) R.drawable.photo else R.drawable.scan), null, Modifier.size(20.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(if (photo) R.string.photo else R.string.scan))
-                            }
-                        }
+                        QrChoices(ready, scan)
                         Spacer(Modifier.height(10.dp))
                     }
                     Column(Modifier.fillMaxWidth().contentEntrance(manual)) {
@@ -371,7 +368,7 @@ private fun JoinForm(draft: PairDraft, manual: Boolean, external: Boolean, ready
         PairTarget.manual(draft.address, draft.pin, draft.code)
     }.getOrNull() else PairTarget.parse(draft.link.trim())
     if (target != null) {
-        SettingRow(Icons.Rounded.Lock, target.endpoint.text, target.pin.displayPin())
+        SettingRow(Icons.Rounded.Lock, target.endpoint.text, target.pin.displayPin(), multilineSummary = true)
         PairNote(R.string.pair_check)
     } else if (!manual && draft.link.isNotBlank()) PairNote(R.string.pair_invalid, true)
     else PairNote(R.string.pair_hint)

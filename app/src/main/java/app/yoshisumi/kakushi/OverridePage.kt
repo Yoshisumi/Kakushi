@@ -264,7 +264,10 @@ internal fun OverridePage(state: Dashboard, back: () -> Unit) {
             return@Page
         }
         if (current == null) {
-            item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            item {
+                if (query == null) PageCardGap()
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
             return@Page
         }
         if (query != null) item(key = "query") {
@@ -292,7 +295,7 @@ internal fun OverridePage(state: Dashboard, back: () -> Unit) {
                 }
             }
         }
-        if (visible.isEmpty()) item { Section(stringResource(R.string.inspect_empty)) }
+        if (visible.isEmpty()) item { SectionNote(stringResource(R.string.inspect_empty)) }
         for ((section, rows) in visible) {
             item(key = section, contentType = "section") { Section(stringResource(section)) }
             rows.forEachIndexed { index, field ->
@@ -351,7 +354,7 @@ private fun Field.parse(text: String): Any? {
 @Composable
 private fun OverrideDialog(field: Field, displayed: OverrideState, editor: OverrideEditor) {
     val context = LocalContext.current
-    val motion = rememberDialogMotion(editor::dismiss)
+    val motion = rememberDraftMotion(editor::dismiss)
     val haptics = LocalHapticFeedback.current
     val original = displayed.values?.overrideValue(field.path)
     val busy = editor.busy || editor.committed

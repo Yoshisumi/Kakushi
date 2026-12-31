@@ -44,10 +44,18 @@ class NodeLayoutTest {
         assertEquals(608f, nodeCellWidth(608f, 1), .001f)
     }
 
+    @Test fun localAndRemoteLatencyNeverConsumeTheNameColumnAtLargeScale() {
+        assertEquals(false, stackNodeActions(320f, 1, 1f))
+        assertEquals(true, stackNodeActions(319f, 1, 1f))
+        assertEquals(true, stackNodeActions(392f, 1, 1.6f))
+        assertEquals(false, stackNodeActions(528f, 1, 2f))
+        assertEquals(true, stackNodeActions(600f, 2, 1f))
+    }
+
     @Test fun explicitColumnsFitPhoneWidthsWithoutChangingTheGutters() {
         for (width in listOf(176f, 280f, 312f, 360f, 390f, 608f)) for (columns in 1..3) {
             val cell = nodeCellWidth(width, columns)
-            assertEquals(width, cell * columns + (columns - 1) * 4, .001f)
+            assertEquals(width, cell * columns + (columns - 1) * 6, .001f)
             assertEquals(true, cell >= 48f)
         }
     }

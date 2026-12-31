@@ -23,12 +23,19 @@
     <string name="geo_source_global">Глобально</string>
     <string name="geo_source_mirror">Резервный источник</string>
     <string name="geo_download_done">Глобальные базы данных обновлены</string>
-    <string name="geo_download_partial">Обновлено баз данных: %1$d из 3</string>
-    <string name="geo_download_failed">Не удалось скачать базы данных. Проверьте подключение к сети и повторите попытку.</string>
+    <string name="geo_download_partial">Обновлено баз данных: %1$d из %2$d</string>
+    <string name="geo_download_failed">Ошибка загрузки. Повторите попытку или выберите другой источник.</string>
+    <string name="geo_download_connect">Не удалось подключиться к серверу загрузки</string>
+    <string name="geo_download_tls">Ошибка подключения по TLS</string>
+    <string name="geo_download_data">Некорректный или неполный ответ</string>
+    <string name="geo_download_store">Не удалось проверить или сохранить базу данных</string>
+    <string name="geo_update_busy">Уже идёт другое обновление геобаз</string>
+    <string name="geo_changed">Локальные базы данных или профиль изменились. Проверьте файлы перед повторной отправкой.</string>
     <string name="geo_schedule_failed">Не удалось настроить автообновление</string>
     <string name="geo_priority">Файлы, импортированные вручную в текущий профиль, имеют приоритет над глобальными базами данных.</string>
     <string name="geo_manual_section">Текущий профиль · %1$s</string>
     <string name="local_access">Доступ к локальной сети</string>
+    <string name="local_access_denied">Нет доступа к локальной сети. Разрешите доступ в настройках системы.</string>
     <string name="local_access_summary">Для сопряжения и управления устройствами, доступа к прокси и DNS-серверам в локальной сети</string>
     <string name="geo_source_pick">Источник геобаз</string>
     <string name="geo_phone">Импорт с телефона</string>
@@ -37,5 +44,5 @@
     <string name="geo_send">Отправить 3 базы</string>
     <string name="geo_existing">Использовать базу на устройстве</string>
     <string name="geo_selected">Файл выбран</string>
-    <string name="geo_unmetered">Автообновление выполняется только при подключении к прокси в безлимитной сети.</string>
+    <string name="geo_unmetered">Автообновление работает только в безлимитной сети, когда прокси подключён и не поставлен на паузу.</string>
 </resources>

@@ -17,10 +17,13 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -86,28 +89,38 @@ internal fun RemoteProfilesPage(remote: RemoteDevice, back: () -> Unit) {
                     SettingRow(Icons.Rounded.Warning, stringResource(message))
                 } else SettingRow(Icons.Rounded.Warning, stringResource(message), stringResource(R.string.net_retry),
                     enabled = enabled) { model.load(app, remote) }
+                if (page != null && (selection != null || page.idle && !page.needsSelection && page.offset == 0)) {
+                    PageCardGap()
+                }
             }
         }
         if (page != null) {
             if (selection != null) item {
                 val remaining = page.rows.count { it.id !in selection.ids }
-                SettingRow(Icons.Rounded.Create, stringResource(R.string.backup_files),
-                    checked = selection.resources, enabled = enabled, last = false) {
-                    selection.resources = !selection.resources
-                }
-                SettingRow(Icons.Rounded.CheckCircle,
-                    stringResource(if (page.total == page.rows.size) R.string.backup_all else R.string.remote_profile_page),
-                    checked = remaining == 0, enabled = enabled && selection.ids.size + remaining <= MAX_PROFILES,
-                    first = false) { selection.togglePage(page) }
-                if (page.total > page.rows.size) Row(
-                    Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    TextButton({ model.load(app, remote, page.offset - REMOTE_PROFILE_PAGE) },
-                        enabled = enabled && page.offset > 0) { Text(stringResource(R.string.inspect_prev)) }
-                    TextButton({ model.load(app, remote, page.offset + REMOTE_PROFILE_PAGE) },
-                        enabled = enabled && page.offset + page.rows.size < page.total) {
-                        Text(stringResource(R.string.inspect_next))
+                GroupedRows {
+                    SettingRow(Icons.Rounded.Create, stringResource(R.string.backup_files),
+                        checked = selection.resources, enabled = enabled, last = false) {
+                        selection.resources = !selection.resources
                     }
+                    SettingRow(Icons.Rounded.CheckCircle,
+                        stringResource(if (page.total == page.rows.size) R.string.backup_all else R.string.remote_profile_page),
+                        checked = remaining == 0, enabled = enabled && selection.ids.size + remaining <= MAX_PROFILES,
+                        first = false) { selection.togglePage(page) }
+                }
+                if (page.total > page.rows.size) Row(
+                    Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Action(stringResource(R.string.inspect_prev), Icons.AutoMirrored.Rounded.ArrowBack,
+                        enabled && page.offset > 0) {
+                        model.load(app, remote, page.offset - REMOTE_PROFILE_PAGE)
+                    }
+                    Text("${page.offset + 1}–${page.offset + page.rows.size} / ${page.total}", Modifier.weight(1f))
+                    Action(stringResource(R.string.inspect_next), Icons.AutoMirrored.Rounded.ArrowForward,
+                        enabled && page.offset + page.rows.size < page.total) {
+                        model.load(app, remote, page.offset + REMOTE_PROFILE_PAGE)
+                    }
+                } else if (page.idle && page.rows.isNotEmpty()) {
+                    PageCardGap()
                 }
             }
             if (!page.idle) item { Text(stringResource(R.string.remote_profile_running), Modifier.padding(10.dp)) }
@@ -231,18 +244,47 @@ private fun RemoteBackupPicker(activity: ComponentActivity, request: RemoteBacku
 }
 
 @Composable
+private fun RemoteProfileActions(
+    title: String, dismiss: () -> Unit, actions: @Composable (DialogMotion) -> Unit,
+) {
+    ProfileDialog(title, dismiss) { motion ->
+        Column(verticalArrangement = Arrangement.spacedBy(CardGap)) { actions(motion) }
+    }
+}
+
+@Composable
+private fun RemoteProfileConfirmation(
+    model: RemoteProfilesModel, prompt: Prompt, title: String, action: Int, enabled: Boolean = true,
+    submit: () -> Unit, content: @Composable ColumnScope.() -> Unit,
+) {
+    // DialogMotion owns the exiting window. Only the click may submit a write;
+    // disposal during recreation can dismiss the old prompt but never replay it.
+    ProfileDialog(title, { if (model.dialog === prompt) model.dialog = null }, action, enabled,
+        beforeExit = { confirmed ->
+            if (!confirmed) true
+            else if (model.dialog !== prompt || !model.available) false
+            else {
+                submit()
+                true
+            }
+        }) {
+        CompositionLocalProvider(LocalSaveableStateRegistry provides null) { content() }
+    }
+}
+
+@Composable
 private fun RemoteProfilePrompt(
     remote: RemoteDevice, model: RemoteProfilesModel, prompt: Prompt, pick: (RemotePicker, CharArray?) -> Unit,
 ) {
     val app = LocalContext.current.applicationContext
     val haptics = LocalHapticFeedback.current
-    val dismiss = { model.dialog = null }
+    val dismiss = { if (model.dialog === prompt) model.dialog = null }
     fun DialogMotion.next(action: () -> Unit) {
         haptics.step()
         close(action)
     }
     when (prompt) {
-        Prompt.Add -> ProfileDialog(remote.name, dismiss) { motion ->
+        Prompt.Add -> RemoteProfileActions(remote.name, dismiss) { motion ->
             SettingRow(Icons.Rounded.Share, stringResource(R.string.remote_profile_send)) {
                 motion.next { model.local(app) }
             }
@@ -250,21 +292,23 @@ private fun RemoteProfilePrompt(
                 motion.next { pick(RemotePicker.YAML, null) }
             }
             SettingRow(Icons.Rounded.Add, stringResource(R.string.remote_profile_subscription)) {
-                motion.next { model.dialog = Prompt.Link }
+                motion.next { model.dialog = Prompt.Link() }
             }
         }
         Prompt.Archives -> ProfileDialog(remote.name, dismiss) { motion ->
             Text(stringResource(R.string.remote_profile_limits))
             RemoteGeoNote()
-            SettingRow(Icons.Rounded.Lock, stringResource(R.string.backup_save),
-                enabled = (model.page?.total ?: 0) > 0) {
-                motion.next { model.beginBackup() }
-            }
-            SettingRow(Icons.Rounded.Add, stringResource(R.string.backup_open)) {
-                motion.next { model.dialog = Prompt.Backup(null) }
+            Column(verticalArrangement = Arrangement.spacedBy(CardGap)) {
+                SettingRow(Icons.Rounded.Lock, stringResource(R.string.backup_save),
+                    enabled = (model.page?.total ?: 0) > 0) {
+                    motion.next { model.beginBackup() }
+                }
+                SettingRow(Icons.Rounded.Add, stringResource(R.string.backup_open)) {
+                    motion.next { model.dialog = Prompt.Backup(null) }
+                }
             }
         }
-        is Prompt.Local -> ProfileDialog(stringResource(R.string.remote_profile_send), dismiss) { motion ->
+        is Prompt.Local -> RemoteProfileActions(stringResource(R.string.remote_profile_send), dismiss) { motion ->
             if (prompt.profiles.isEmpty()) Text(stringResource(R.string.cp_empty))
             prompt.profiles.forEach { p ->
                 SettingRow(if (p.encrypted) Icons.Rounded.Lock else Icons.Rounded.Share, p.name,
@@ -275,9 +319,13 @@ private fun RemoteProfilePrompt(
         }
         is Prompt.Menu -> {
             val p = prompt.profile
-            ProfileDialog(p.name, dismiss) { motion ->
+            RemoteProfileActions(p.name, dismiss) { motion ->
                 if (!p.active && !p.encrypted) SettingRow(Icons.Rounded.Check, stringResource(R.string.p_select)) {
-                    motion.next { model.command(app, remote, p, "select") }
+                    if (!motion.closing && model.dialog === prompt && model.available) {
+                        haptics.step()
+                        motion.close()
+                        model.command(app, remote, p, "select")
+                    }
                 }
                 SettingRow(Icons.Rounded.Info, stringResource(R.string.p_properties)) {
                     motion.next { model.dialog = Prompt.Properties(p) }
@@ -299,24 +347,24 @@ private fun RemoteProfilePrompt(
         }
         is Prompt.Confirm -> {
             val p = prompt.profile
-            ProfileDialog(p.name, dismiss, if (prompt.update) R.string.p_update else R.string.p_delete,
-                confirm = { model.command(app, remote, p, if (prompt.update) "update" else "delete") }) {
+            RemoteProfileConfirmation(model, prompt, p.name, if (prompt.update) R.string.p_update else R.string.p_delete,
+                submit = { model.command(app, remote, p, if (prompt.update) "update" else "delete") }) {
                 Text(remote.name)
                 Text(stringResource(if (prompt.update) R.string.p_replace else R.string.p_confirm))
             }
         }
         is Prompt.Properties, is Prompt.Send -> {
-            val p = (prompt as? Prompt.Properties)?.profile
+            val properties = prompt as? Prompt.Properties
+            val p = properties?.profile
             val source = prompt as? Prompt.Send
-            val subscription = p?.host != null && !p.encrypted
             val resources = source?.resources == true
-            var name by remember { source?.label ?: mutableStateOf(p?.name?.takeIf(::validRemoteProfileName).orEmpty()) }
-            var interval by remember { mutableStateOf(if (subscription) p.minutes.toString() else "0") }
+            var name by (properties?.label ?: checkNotNull(source).label)
+            val interval = properties?.interval ?: "0"
             val minutes = interval.toIntOrNull()
             val valid = validRemoteProfileName(name.trim()) && minutes != null &&
                 (minutes == 0 || minutes in 15..525600)
-            ProfileDialog(remote.name, dismiss, if (p != null) R.string.p_save else R.string.import_profile,
-                enabled = valid || resources, confirm = {
+            RemoteProfileConfirmation(model, prompt, remote.name, if (p != null) R.string.p_save else R.string.import_profile,
+                enabled = valid || resources, submit = {
                     if (p == null) model.send(app, remote, source!!, name.trim(), resources)
                     else model.command(app, remote, p, "properties", name.trim(), minutes)
                 }) {
@@ -329,8 +377,8 @@ private fun RemoteProfilePrompt(
                 else OutlinedTextField(name, { if (it.length <= 100) name = it }, singleLine = true,
                     label = { Text(stringResource(R.string.p_name)) },
                     isError = name.isNotEmpty() && !validRemoteProfileName(name.trim()))
-                if (subscription) {
-                    OutlinedTextField(interval, { if (it.length <= 6 && it.all(Char::isDigit)) interval = it },
+                if (properties?.subscription == true) {
+                    OutlinedTextField(interval, { if (it.length <= 6 && it.all(Char::isDigit)) properties.interval = it },
                         singleLine = true, label = { Text(stringResource(R.string.p_minutes)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                     Text(stringResource(R.string.p_minimum))
@@ -344,11 +392,11 @@ private fun RemoteProfilePrompt(
                 }
             }
         }
-        Prompt.Link -> {
-            val url = remember { TextFieldState() }
+        is Prompt.Link -> {
+            val url = prompt.url
             val source = url.text.toString().trim()
-            ProfileDialog(remote.name, dismiss, R.string.import_profile,
-                enabled = validRemoteSubscription(source), confirm = { model.subscribe(app, remote, source) }) {
+            RemoteProfileConfirmation(model, prompt, remote.name, R.string.import_profile,
+                enabled = validRemoteSubscription(source), submit = { model.subscribe(app, remote, source) }) {
                 RemoteSecret(url, R.string.remote_profile_subscription, 8192)
                 Text(stringResource(R.string.remote_profile_link))
             }
@@ -356,10 +404,10 @@ private fun RemoteProfilePrompt(
         is Prompt.Backup -> {
             val password = prompt.password
             val repeat = prompt.repeat
-            ProfileDialog(remote.name, dismiss, if (prompt.save) R.string.backup_save else R.string.backup_open,
+            RemoteProfileConfirmation(model, prompt, remote.name, if (prompt.save) R.string.backup_save else R.string.backup_open,
                 enabled = password.text.length in 12..256 && password.text.isNotBlank() &&
                     (!prompt.save || password.text.contentEquals(repeat.text)),
-                confirm = {
+                submit = {
                     val text = password.text
                     if (text.length in 12..256 && text.isNotBlank() && (!prompt.save || text.contentEquals(repeat.text))) {
                         val key = CharArray(text.length) { text[it] }

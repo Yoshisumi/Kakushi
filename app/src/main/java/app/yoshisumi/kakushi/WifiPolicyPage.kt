@@ -44,10 +44,18 @@ import kotlinx.coroutines.launch
 internal val NetworkSnapshot?.wifiPolicyAllowed: Boolean?
     get() = (this as? NetworkSnapshot.Ready)?.settings?.routeSystemTraffic
 
+// The two Root modes share a file; VPN Service has its own. Never relabel
+// an open draft when a different window changes the capture mode.
+internal fun NetworkSnapshot?.wifiPolicyModeChanged(vpn: Boolean?): Boolean {
+    val settings = (this as? NetworkSnapshot.Ready)?.settings ?: return false
+    return vpn != null && settings.routeSystemTraffic && settings.useVpn != vpn
+}
+
 // Each activity owns one in-memory draft, including pending prompts and saves.
 internal class WifiPolicyEditor : ViewModel() {
     private var draft: WifiPolicyDraft? = null
-    private var vpn: Boolean? = null
+    var vpn by mutableStateOf<Boolean?>(null)
+        private set
 
     fun attach(app: Context): WifiPolicyDraft =
         draft ?: WifiPolicyDraft(viewModelScope, {
@@ -89,7 +97,11 @@ internal class WifiPolicyDraft(
         private set
     var saved by mutableStateOf(false)
         private set
-    val editable get() = !saving && !saved && prompt == null
+    var discarded by mutableStateOf(false)
+        private set
+    // A cancelled automatic Back must not run again just because the window rotated.
+    var handledRoutingOff = false
+    val editable get() = !saving && !saved && !discarded && prompt == null
     val listEnabled get() = editable && options?.enabled == true
     private fun snapshot() = options?.copy(ssids = ssids.map { it.value }, bssids = bssids.map { it.value })
     val dirty by derivedStateOf { snapshot() != original }
@@ -139,6 +151,16 @@ internal class WifiPolicyDraft(
         return false
     }
 
+    fun answer(message: Int, confirm: Boolean) {
+        if (prompt != message) return
+        prompt = null // save() requires an editable draft.
+        if (!confirm) return
+        when (message) {
+            R.string.discard_changes -> discarded = true
+            R.string.wifi_reset_hint -> save(reset = true)
+        }
+    }
+
     fun save(reset: Boolean = false) {
         if (!editable || loading) return
         val before = original
@@ -172,28 +194,36 @@ internal class WifiPolicyDraft(
 class WifiPolicyActivity : KakushiActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val draft = ViewModelProvider(this)[WifiPolicyEditor::class.java].attach(applicationContext)
+        val editor = ViewModelProvider(this)[WifiPolicyEditor::class.java]
+        val draft = editor.attach(applicationContext)
         setContent { KakushiTheme {
-            CompositionLocalProvider(LocalSaveableStateRegistry provides null) { Editor(draft) }
+            CompositionLocalProvider(LocalSaveableStateRegistry provides null) { Editor(draft, editor.vpn) }
         } }
     }
 
     @Composable
-    private fun Editor(draft: WifiPolicyDraft) {
+    private fun Editor(draft: WifiPolicyDraft, vpn: Boolean?) {
         val haptics = LocalHapticFeedback.current
         // observe() refreshes the shared snapshot on every resume.
         val network = NetworkEditor.observe()
-        val allowed = network.wifiPolicyAllowed
+        val changed = network.wifiPolicyModeChanged(vpn)
+        val allowed = if (changed) false else network.wifiPolicyAllowed
         fun back() { if (draft.requestBack()) finish() }
         BackHandler(enabled = draft.interceptBack, onBack = ::back)
-        LaunchedEffect(allowed, draft.saving, draft.saved) {
+        var exiting by remember { mutableStateOf<Int?>(null) }
+        val finishReady = exiting == null && (draft.saved || draft.discarded)
+        LaunchedEffect(allowed, changed, draft.saving, draft.saved, draft.discarded, finishReady) {
+            if (allowed == true) draft.handledRoutingOff = false
             when {
-                draft.saved -> {
-                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                finishReady -> {
+                    if (draft.saved) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                     finish()
                 }
-                draft.saving -> Unit
-                allowed == false -> back()
+                draft.saving || draft.saved || draft.discarded -> Unit
+                allowed == false && !changed && !draft.handledRoutingOff -> {
+                    draft.handledRoutingOff = true
+                    back()
+                }
                 allowed == true && draft.readError == null -> draft.load()
             }
         }
@@ -208,7 +238,7 @@ class WifiPolicyActivity : KakushiActivity() {
                 null -> null
             }
         }
-        val editable = draft.editable
+        val editable = draft.editable && exiting == null
         val enabled = editable && settings?.enabled == true
         Page(stringResource(R.string.wifi_title), back = ::back, actions = {
             Action(stringResource(R.string.p_save), ImageVector.vectorResource(R.drawable.wifi_save),
@@ -220,16 +250,19 @@ class WifiPolicyActivity : KakushiActivity() {
             if (settings == null) {
                 if (error != null) item {
                     Text(stringResource(error), Modifier.padding(8.dp), color = MaterialTheme.colorScheme.error)
+                    if (changed) return@item
                     val damaged = error == R.string.wifi_damaged
-                    SettingRow(Icons.Rounded.Refresh, stringResource(R.string.net_retry),
-                        last = !damaged, enabled = editable) {
-                        haptics.step()
-                        if (allowed == true) draft.load() else NetworkEditor.update(this@WifiPolicyActivity)
-                    }
-                    if (damaged) SettingRow(Icons.Rounded.Settings, stringResource(R.string.wifi_reset),
-                        first = false, enabled = editable) {
-                        haptics.step()
-                        draft.prompt = R.string.wifi_reset_hint
+                    GroupedRows {
+                        SettingRow(Icons.Rounded.Refresh, stringResource(R.string.net_retry),
+                            last = !damaged, enabled = editable) {
+                            haptics.step()
+                            if (allowed == true) draft.load() else NetworkEditor.update(this@WifiPolicyActivity)
+                        }
+                        if (damaged) SettingRow(Icons.Rounded.Settings, stringResource(R.string.wifi_reset),
+                            first = false, enabled = editable) {
+                            haptics.step()
+                            draft.prompt = R.string.wifi_reset_hint
+                        }
                     }
                 }
                 return@Page
@@ -285,26 +318,28 @@ class WifiPolicyActivity : KakushiActivity() {
             wifiList(draft, bssid = false, enabled = enabled)
             wifiList(draft, bssid = true, enabled = enabled)
         }
-        draft.prompt?.let { message ->
-            val prompt = rememberDialogMotion { draft.prompt = null }
+        (exiting ?: draft.prompt)?.let { message -> key(message) {
+            val prompt = rememberDialogMotion { exiting = null }
+            fun answer(confirm: Boolean) {
+                if (prompt.closing || draft.prompt != message) return
+                prompt.close()
+                exiting = message
+                draft.answer(message, confirm)
+            }
             val discard = message == R.string.discard_changes
             val reset = message == R.string.wifi_reset_hint
-            KakushiAlertDialog(scrollBody = true, modifier = prompt.modifier, onDismissRequest = { prompt.close() },
-                text = { prompt.BackPreview(); Text(stringResource(message)) },
+            KakushiAlertDialog(scrollBody = true, modifier = prompt.modifier, onDismissRequest = { answer(false) },
+                text = { prompt.BackPreview { answer(false); true }; Text(stringResource(message)) },
                 confirmButton = {
-                    TextButton(enabled = !reset || allowed == true, onClick = {
-                        prompt.close {
-                            if (discard) finish()
-                            if (reset) draft.save(reset = true)
-                        }
-                    }) { Text(stringResource(android.R.string.ok)) }
+                    TextButton(enabled = !prompt.closing && (!reset || allowed == true),
+                        onClick = { answer(true) }) { Text(stringResource(android.R.string.ok)) }
                 },
                 dismissButton = {
                     if (discard || reset) {
-                        TextButton({ prompt.close() }) { Text(stringResource(android.R.string.cancel)) }
+                        TextButton({ answer(false) }) { Text(stringResource(android.R.string.cancel)) }
                     }
                 })
-        }
+        } }
     }
 
     @Composable

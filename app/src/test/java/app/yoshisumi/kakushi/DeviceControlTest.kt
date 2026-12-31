@@ -410,6 +410,162 @@ class DeviceControlTest {
         }
     }
 
+    @Test fun delayedIdleAfterStopIsQuietOnManualRefresh() = runBlocking {
+        checkDelayedStop(null)
+    }
+
+    @Test fun delayedIdleAfterStopIsQuietOnAutomaticRefresh() = runBlocking {
+        checkDelayedStop(RemoteCommands(this), automatic = true)
+    }
+
+    @Test fun delayedIdleAfterStopIsQuietAfterObserverReplacement() = runBlocking {
+        checkDelayedStop(RemoteCommands(this), replace = true)
+    }
+
+    private suspend fun CoroutineScope.checkDelayedStop(
+        commands: RemoteCommands?, automatic: Boolean = false, replace: Boolean = false,
+    ) {
+        val calls = mutableListOf<String>()
+        var phase = "starting"
+        val send: suspend (JSONObject) -> JSONObject = { request ->
+            val op = request.getString("op")
+            calls += op
+            when (op) {
+                "status" -> status().put("phase", phase)
+                "stop", "start" -> JSONObject().put("ok", true)
+                else -> error("Unexpected request")
+            }
+        }
+        val tick = CompletableDeferred<Unit>()
+        val refreshed = CompletableDeferred<Unit>()
+        var client = DeviceControlClient(commands, send)
+        var window = launch(start = CoroutineStart.UNDISPATCHED) {
+            client.observe {
+                if (!tick.isCompleted) tick.await() else {
+                    refreshed.complete(Unit)
+                    awaitCancellation()
+                }
+            }
+        }
+        try {
+            client.apply(DeviceControlRequest("stop", view))
+            assertEquals(listOf("status", "stop", "status"), calls)
+            assertEquals("starting", client.status?.phase)
+            assertNull(client.message)
+            phase = "idle"
+            when {
+                replace -> {
+                    window.cancelAndJoin()
+                    client = checkNotNull(commands).client(send)
+                    window = launch(start = CoroutineStart.UNDISPATCHED) { client.observe { awaitCancellation() } }
+                }
+                automatic -> {
+                    tick.complete(Unit)
+                    withTimeout(2_000) { refreshed.await() }
+                }
+                else -> checkNotNull(client.refresh()).join()
+            }
+            assertEquals(listOf("status", "stop", "status", "status"), calls)
+            assertTrue(checkNotNull(client.status).idle)
+            assertNull(client.message)
+
+            // A new accepted start must still be checked after the stop settled.
+            phase = "starting"
+            client.apply(DeviceControlRequest("start", view))
+            assertEquals("starting", client.status?.phase)
+            assertNull(client.message)
+            phase = "idle"
+            checkNotNull(client.refresh()).join()
+            assertEquals(listOf("start", "status", "status"), calls.drop(4))
+            assertEquals(R.string.device_control_failed, client.message)
+        } finally {
+            window.cancelAndJoin()
+        }
+    }
+
+    @Test fun stopSurvivesRepeatedStartingReadsAndTemporaryDisconnect() = runBlocking {
+        for (commands in listOf(null, RemoteCommands(this))) {
+            var reads = 0
+            var stops = 0
+            val client = DeviceControlClient(commands) { request ->
+                when (request.getString("op")) {
+                    "stop" -> JSONObject().put("ok", true).also { stops++ }
+                    "status" -> when (++reads) {
+                        4 -> throw java.io.IOException()
+                        6, 8 -> status()
+                        else -> status().put("phase", "starting")
+                    }
+                    else -> error("Unexpected request")
+                }
+            }
+            val window = launch(start = CoroutineStart.UNDISPATCHED) { client.observe { awaitCancellation() } }
+            try {
+                client.apply(DeviceControlRequest("stop", view))
+                assertEquals("starting", client.status?.phase)
+                checkNotNull(client.refresh()).join()
+                assertEquals("starting", client.status?.phase)
+                checkNotNull(client.refresh()).join()
+                assertNull(client.status)
+                assertEquals(R.string.device_control_offline, client.message)
+                checkNotNull(client.refresh()).join()
+                assertEquals("starting", client.status?.phase)
+                checkNotNull(client.refresh()).join()
+                assertTrue(checkNotNull(client.status).idle)
+                assertNull(client.message)
+
+                // A later startup observed without a local command is independent.
+                checkNotNull(client.refresh()).join()
+                checkNotNull(client.refresh()).join()
+                assertEquals(R.string.device_control_failed, client.message)
+                assertEquals(8, reads)
+                assertEquals(1, stops)
+            } finally {
+                window.cancelAndJoin()
+            }
+        }
+    }
+
+    @Test fun acceptedStartSupersedesStopBeforeIdleIsObserved() = runBlocking {
+        for (commands in listOf(null, RemoteCommands(this))) {
+            val calls = mutableListOf<String>()
+            val client = DeviceControlClient(commands) { request ->
+                calls += request.getString("op")
+                if (calls.last() != "status") JSONObject().put("ok", true)
+                else if (calls.size <= 3) status().put("phase", "starting") else status()
+            }
+            val window = launch(start = CoroutineStart.UNDISPATCHED) { client.observe { awaitCancellation() } }
+            try {
+                client.apply(DeviceControlRequest("stop", view))
+                assertEquals("starting", client.status?.phase)
+                client.apply(DeviceControlRequest("start", view))
+                assertEquals(listOf("status", "stop", "status", "start", "status"), calls)
+                assertEquals(R.string.device_control_failed, client.message)
+            } finally {
+                window.cancelAndJoin()
+            }
+        }
+    }
+
+    @Test fun observedStartupWithoutStopStillReportsFailureOnIdle() = runBlocking {
+        for (commands in listOf(null, RemoteCommands(this))) {
+            var reads = 0
+            val client = DeviceControlClient(commands) { request ->
+                assertEquals("status", request.getString("op"))
+                if (++reads == 1) status().put("phase", "starting") else status()
+            }
+            val window = launch(start = CoroutineStart.UNDISPATCHED) { client.observe { awaitCancellation() } }
+            try {
+                checkNotNull(client.refresh()).join()
+                assertEquals(R.string.device_control_failed, client.message)
+                checkNotNull(client.refresh()).join()
+                assertNull(client.message)
+                assertEquals(3, reads)
+            } finally {
+                window.cancelAndJoin()
+            }
+        }
+    }
+
     @Test fun idleAfterStartStillReportsFailureWithOrWithoutAnIntermediateStartingStatus() = runBlocking {
         for (intermediate in listOf(true, false)) {
             var reads = 0
@@ -432,6 +588,62 @@ class DeviceControlTest {
             } finally {
                 screen.cancelAndJoin()
             }
+        }
+    }
+
+    @Test fun acceptedStartIsCheckedOnceAfterObserverReplacementEvenWhenTheFirstReadFails() = runBlocking {
+        val commands = RemoteCommands(this)
+        val release = CompletableDeferred<Unit>()
+        val calls = mutableListOf<String>()
+        val old = commands.client { request ->
+            val op = request.getString("op")
+            calls += op
+            if (op == "start") release.await()
+            status()
+        }
+        val window = launch(start = CoroutineStart.UNDISPATCHED) { old.observe() }
+        old.apply(DeviceControlRequest("start", view))
+        window.cancelAndJoin()
+        val next = commands.client { request ->
+            calls += request.getString("op")
+            if (calls.size == 3) throw java.io.IOException()
+            status()
+        }
+        val read = launch(start = CoroutineStart.UNDISPATCHED) { next.observe() }
+        try {
+            assertEquals(listOf("status", "start"), calls)
+            release.complete(Unit)
+            withTimeout(2000) { while (next.message == null) yield() }
+            assertNull(next.status)
+            checkNotNull(next.refresh()).join()
+            assertEquals(R.string.device_control_failed, next.message)
+            checkNotNull(next.refresh()).join()
+            assertNull(next.message)
+            assertEquals(listOf("status", "start", "status", "status", "status"), calls)
+        } finally {
+            read.cancelAndJoin()
+        }
+    }
+
+    @Test fun stopSupersedesStartupAcrossWindowsAndClearsTheExpectation() = runBlocking {
+        val commands = RemoteCommands(this)
+        val client = commands.client { status().put("phase", "starting") }
+        val old = launch(start = CoroutineStart.UNDISPATCHED) { client.observe() }
+        old.cancelAndJoin()
+        assertTrue(commands.startup.expectingStart)
+        val calls = mutableListOf<String>()
+        val next = commands.client { request ->
+            calls += request.getString("op")
+            if (calls.size == 1) status().put("phase", "starting") else status()
+        }
+        val window = launch(start = CoroutineStart.UNDISPATCHED) { next.observe() }
+        try {
+            next.apply(DeviceControlRequest("stop", view))
+            assertEquals(listOf("status", "stop", "status"), calls)
+            assertFalse(commands.startup.expectingStart)
+            assertNull(next.message)
+        } finally {
+            window.cancelAndJoin()
         }
     }
 

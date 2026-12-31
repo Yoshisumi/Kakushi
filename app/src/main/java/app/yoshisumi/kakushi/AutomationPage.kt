@@ -7,7 +7,6 @@ import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
 import android.os.Build
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -54,7 +53,7 @@ internal fun AutomationPage(state: Dashboard, back: () -> Unit) {
         }
         item { Section(stringResource(R.string.automation)) }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(if (LocalNothing.current) 1.dp else 2.dp)) {
+            GroupedRows {
                 SettingRow(Icons.Rounded.PlayArrow, stringResource(R.string.automation_boot),
                     stringResource(R.string.automation_boot_summary), last = !boot && !wifiAvailable, checked = boot) {
                     boot = !boot
@@ -113,21 +112,31 @@ internal fun AutomationPage(state: Dashboard, back: () -> Unit) {
             }
         }
     }
-    if (confirm) {
-        val motion = rememberDialogMotion { confirm = false }
-        KakushiAlertDialog(modifier = motion.modifier, onDismissRequest = { motion.close() },
-            title = { Text(stringResource(R.string.automation_external)) },
-            text = {
-                motion.BackPreview()
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text(stringResource(R.string.automation_warning))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { motion.close() }) { Text(stringResource(android.R.string.cancel)) }
-            },
-            confirmButton = {
-                Button(onClick = { motion.close { allow(true) } }) { Text(stringResource(R.string.automation_allow)) }
-            })
+    if (confirm) AutomationConsent({ confirm = false }) {
+        if (confirm && !external) allow(true)
     }
+}
+
+@Composable
+private fun AutomationConsent(dismiss: () -> Unit, grant: () -> Unit) {
+    val motion = rememberDialogMotion(dismiss)
+    KakushiAlertDialog(modifier = motion.modifier, onDismissRequest = { motion.close() },
+        title = { Text(stringResource(R.string.automation_external)) },
+        text = {
+            motion.BackPreview()
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.automation_warning))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { motion.close() }) { Text(stringResource(android.R.string.cancel)) }
+        },
+        confirmButton = {
+            Button(onClick = {
+                if (!motion.closing) {
+                    motion.close()
+                    grant()
+                }
+            }) { Text(stringResource(R.string.automation_allow)) }
+        })
 }

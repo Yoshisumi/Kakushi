@@ -1,9 +1,12 @@
 package app.yoshisumi.kakushi
 
 import android.os.Build
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -16,10 +19,8 @@ internal fun HomeActivity.TvResources(nav: TvNavigation) {
     val version by ProfileStore.changes.collectAsStateWithLifecycle()
     val running = state.running
     var result by remember(version, state.sessionId, running) { mutableStateOf<Result<GeoResources?>?>(null) }
-    var choosing by remember { mutableStateOf(false) }
-    if (choosing) GeoChooser(refresh = true) { choosing = false }
     val revision by GeoUpdates.revision.collectAsStateWithLifecycle()
-    val update = TvItem("geo-update", stringResource(R.string.geo_source_pick)) { choosing = true }
+    val update = TvItem("geo-update", stringResource(R.string.geo_source_pick), click = nav::chooseGeoSource)
     InspectWhileVisible(version, state.sessionId, running, revision) {
         do {
             result = withContext(Dispatchers.IO) { runCatching { profileStore().geoResources() } }
@@ -41,7 +42,7 @@ internal fun HomeActivity.TvResources(nav: TvNavigation) {
         val detail = if (file == null) stringResource(R.string.geo_missing)
             else geoSummary(file.bytes, file.modified, file.cached, file.global)
         TvItem(kind, title, detail, fullText = true) { info("$title\n$detail") }
-    }) { Text(data.profile.name) }
+    }) { Text(data.profile.name, Modifier.padding(bottom = 8.dp)) }
 }
 
 @Composable

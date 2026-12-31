@@ -124,8 +124,8 @@ class AdaptivePageTest {
     }
 
     @Test fun wideNodeGridRestoresSameNodeThroughEveryColumnChange() {
-        assertEquals(232f, nodeCellWidth(704f, 3), .001f)
-        assertEquals(578f, nodeCellWidth(1160f, 2), .001f)
+        assertEquals(692f / 3, nodeCellWidth(704f, 3), .001f)
+        assertEquals(577f, nodeCellWidth(1160f, 2), .001f)
         for (old in 1..3) for (new in 1..3) {
             val from = NodeGrid(old, false, true)
             val to = NodeGrid(new, false, false)

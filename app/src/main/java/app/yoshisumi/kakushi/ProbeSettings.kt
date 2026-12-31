@@ -17,7 +17,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -167,7 +166,7 @@ internal fun ProbeSettingsRow() {
 @Composable
 internal fun ProbeSettingsDialog(editor: ProbeEditor, onSaved: () -> Unit = {}) {
     val context = LocalContext.current.applicationContext
-    val motion = rememberDialogMotion(editor::dismiss)
+    val motion = rememberDraftMotion(editor::dismiss)
     val haptics = LocalHapticFeedback.current
     val loading = editor.loading
     val saving = editor.saving
@@ -187,7 +186,7 @@ internal fun ProbeSettingsDialog(editor: ProbeEditor, onSaved: () -> Unit = {}) 
     val editable = !loading && !saving && !editor.committed && !motion.closing
     KakushiAlertDialog(
         modifier = motion.modifier,
-        properties = DialogProperties(dismissOnBackPress = !saving),
+        dismissOnBackPress = !saving,
         onDismissRequest = { if (!saving) motion.close() },
         title = { Text(stringResource(R.string.probe_title)) },
         text = {

@@ -15,6 +15,27 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TvNavigationTest {
+    @Test fun geoDialogIsScopedToOneSettingsVisit() {
+        val nav = TvNavigation()
+        nav.chooseGeoSource()
+        assertNull(nav.geoChoice)
+        nav.choose(TvCategory.Geo)
+        nav.chooseGeoSource()
+        val first = checkNotNull(nav.geoChoice)
+        nav.chooseGeoSource()
+        assertSame(first, nav.geoChoice)
+        nav.mainMenu()
+        assertNull(nav.geoChoice)
+        nav.choose(TvCategory.Geo)
+        nav.chooseGeoSource()
+        val next = checkNotNull(nav.geoChoice)
+        assertTrue(next !== first)
+        nav.dismissGeoSource(first)
+        assertSame(next, nav.geoChoice)
+        nav.dismissGeoSource(next)
+        assertNull(nav.geoChoice)
+    }
+
     @Test fun freshSettingsVisitStartsAtGeneralAfterExitByBackOrMenu() {
         for (viaMenu in listOf(false, true)) for (category in TvCategory.entries) {
             val nav = TvNavigation()

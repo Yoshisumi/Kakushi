@@ -8,7 +8,7 @@
     <string name="device_control_title">遠端控制</string>
     <string name="device_control_group_number">Proxy 群組 %1$d</string>
     <string name="device_control_resume">恢復接管遠端裝置的網路數據</string>
-    <string name="device_control_offline">請檢查裝置位址、網路連線和對方的遠端控制開關。</string>
+    <string name="device_control_offline">請檢查裝置位址和網路連線，並確認對方已開啟遠端控制。</string>
     <string name="device_control_failed">操作失敗，請在遠端裝置上檢查 Kakushi。</string>
     <string name="device_control_timeout">未收到確認，請重新整理以查看目前狀態。</string>
     <string name="device_control_changed">連線或清單已變更，請重新整理後再選擇。</string>

@@ -2,17 +2,12 @@ package app.yoshisumi.kakushi
 
 import android.Manifest
 import android.content.Context
-import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -169,22 +164,9 @@ private fun HomeActivity.TvRouting(nav: TvNavigation, s: NetworkSettings) {
         editNetwork { it.copy(routeSystemTraffic = !s.routeSystemTraffic) }
     }
     if (Build.VERSION.SDK_INT >= 37) {
-        var allowed by remember { mutableStateOf(hasLanPermission()) }
-        val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-            allowed = hasLanPermission()
-        }
-        LifecycleResumeEffect(Unit) {
-            allowed = hasLanPermission()
-            onPauseOrDispose {}
-        }
-        rows += TvItem("lan-permission", getString(R.string.local_access), getString(R.string.local_access_summary),
-            selected = allowed, available = checking == null) {
-            try {
-                if (hasLanPermission()) startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.fromParts("package", packageName, null)))
-                else permission.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
-            } catch (_: RuntimeException) { state.error = R.string.no_settings }
-        }
+        val lan = rememberLanAccess()
+        rows += TvItem("lan-permission", getString(R.string.local_access), getString(lan.summary),
+            selected = lan.allowed, available = checking == null && !lan.pending, click = lan::select)
     }
     if (s.routeSystemTraffic) {
         rows += TvItem("lan", getString(R.string.net_lan), selected = s.bypassLan, available = enabled) {

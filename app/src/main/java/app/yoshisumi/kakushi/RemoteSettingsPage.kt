@@ -1,7 +1,10 @@
 package app.yoshisumi.kakushi
 
+import android.content.Context
 import android.net.Uri
 import android.text.format.Formatter
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -21,15 +24,48 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import java.io.File
 import kotlinx.coroutines.*
 import org.json.JSONObject
 
-private class RemotePrompt(
+internal class RemotePrompt(
     val field: RemoteField, val previous: Any, val pkg: String? = null, val uri: Uri? = null,
     val source: RemoteGeoSource? = null,
 ) {
     val geo get() = uri != null || source != null
+    var selected by mutableStateOf(previous)
+    var clearConfirmed by mutableStateOf(false)
+    var text by mutableStateOf(if (field.blind || previous === JSONObject.NULL) "" else previous.toString())
+}
+
+// Keep an open form or document request bound to exactly the snapshot that
+// was displayed. This belongs to ManagementTarget's Activity and is never
+// serialized. Requests stay with this model across window recreation.
+internal class RemoteSettingsDraft : ViewModel() {
+    var busy by mutableStateOf(false)
+    var error by mutableIntStateOf(0)
+    var section by mutableStateOf(RemoteSection.NETWORK)
+    var choosing by mutableStateOf(false)
+    var data by mutableStateOf<JSONObject?>(null)
+    var restart by mutableStateOf(false)
+    var prompt by mutableStateOf<RemotePrompt?>(null)
+    var picker by mutableStateOf<RemoteField?>(null)
+    var geoField by mutableStateOf<RemoteField?>(null)
+    var allow by mutableStateOf(true)
+    var offset by mutableIntStateOf(0)
+    var search by mutableStateOf("")
+
+    fun documentResult(uri: Uri?) {
+        val target = picker ?: return
+        picker = null
+        if (uri?.scheme != "content" || section != RemoteSection.GEO || target.kind != RemoteKind.GEO ||
+            prompt != null || geoField != null || choosing) return
+        val values = data?.getJSONObject("values") ?: return
+        prompt = RemotePrompt(target, values.getString("profile"), uri = uri)
+    }
 }
 
 private class GeoSourceFailure : Exception()
@@ -37,7 +73,7 @@ private class GeoSourceFailure : Exception()
 @Composable
 private fun GeoSourcePicker(field: RemoteField, dismiss: () -> Unit, choose: (RemoteGeoSource?) -> Unit) {
     val context = LocalContext.current.applicationContext
-    val motion = rememberDialogMotion(dismiss)
+    val motion = rememberDraftMotion(dismiss)
     var loading by remember { mutableStateOf(true) }
     var source by remember { mutableStateOf<RemoteGeoSource?>(null) }
     var error by remember { mutableIntStateOf(0) }
@@ -54,7 +90,7 @@ private fun GeoSourcePicker(field: RemoteField, dismiss: () -> Unit, choose: (Re
         title = { Text(geoTitle(field.key)) },
         text = {
             motion.BackPreview()
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            GroupedRows {
                 val local = source
                 val summary = when {
                     loading -> stringResource(R.string.loading)
@@ -124,7 +160,7 @@ private fun RemoteField.describe(value: Any): String {
 
 @Composable
 private fun RemoteSectionPicker(current: RemoteSection, dismiss: () -> Unit, choose: (RemoteSection) -> Unit) {
-    val motion = rememberDialogMotion(dismiss)
+    val motion = rememberDraftMotion(dismiss)
     FormDialog(modifier = motion.modifier, onDismissRequest = { motion.close() },
         title = { Text(stringResource(R.string.settings)) },
         text = {
@@ -142,7 +178,7 @@ private fun RemoteSectionPicker(current: RemoteSection, dismiss: () -> Unit, cho
 private fun EditRemoteSetting(
     device: String, section: RemoteSection, prompt: RemotePrompt, dismiss: () -> Unit, save: (Any) -> Unit,
 ) {
-    val motion = rememberDialogMotion(dismiss)
+    val motion = rememberDraftMotion(dismiss)
     val field = prompt.field
     val previous = prompt.previous
     val options = remember(prompt) {
@@ -153,11 +189,9 @@ private fun EditRemoteSetting(
             }
         }
     }
-    var selected by remember { mutableStateOf(previous) }
-    var clearConfirmed by remember { mutableStateOf(false) }
-    var text by remember {
-        mutableStateOf(if (field.blind || previous === JSONObject.NULL) "" else previous.toString())
-    }
+    var selected by prompt::selected
+    var clearConfirmed by prompt::clearConfirmed
+    var text by prompt::text
     val proposed = when {
         prompt.pkg != null -> prompt.pkg
         prompt.geo -> JSONObject.NULL
@@ -241,7 +275,11 @@ private fun EditRemoteSetting(
         confirmButton = {
             Button(enabled = valid && !motion.closing, onClick = {
                 if (valid && proposed != null && !motion.closing && draft == text && choice == selected &&
-                    (!clearing || clearConfirmed)) motion.close { save(proposed) }
+                    (!clearing || clearConfirmed)) {
+                    // Disposal may interrupt the exit animation at any frame.
+                    motion.close()
+                    save(proposed)
+                }
             }) { Text(stringResource(if (prompt.geo) R.string.batch_import else R.string.p_save)) }
         },
         dismissButton = { TextButton({ motion.close() }) { Text(stringResource(android.R.string.cancel)) } })
@@ -254,7 +292,7 @@ private fun LazyListScope.remoteApps(
     val rows = view.getJSONArray("apps")
     val total = view.getInt("total")
     item {
-        Section(stringResource(R.string.access_counts, view.getInt("ALLOW"), view.getInt("DENY")))
+        SectionNote(stringResource(R.string.access_counts, view.getInt("ALLOW"), view.getInt("DENY")))
         Choices(listOf(stringResource(R.string.access_allow), stringResource(R.string.access_deny)),
             if (direction.key == "ALLOW") 0 else 1, enabled) { choose(it == 0) }
         var query by remember(search) { mutableStateOf(search) }
@@ -288,99 +326,113 @@ private fun LazyListScope.remoteApps(
 
 @Composable
 internal fun RemoteSettingsPage(remote: RemoteDevice, back: () -> Unit) = key(remote.id) {
+    val activity = LocalActivity.current as ComponentActivity
+    val draft = remember(activity, remote.id) {
+        ViewModelProvider(activity)["settings:${remote.id}", RemoteSettingsDraft::class.java]
+    }
+    draft.Content(remote.name, back, remote::settingsCall)
+}
+
+private suspend fun RemoteDevice.settingsCall(op: String, args: JSONObject, input: File?) =
+    call(op, args, input = input)
+
+// Capture only the approved transport and request parameters, never a UI
+// callback or the editable prompt. The caller passes the application context.
+private fun RemoteSettingsDraft.request(
+    context: Context, call: suspend (String, JSONObject, File?) -> JSONObject,
+    edit: RemotePrompt?, proposed: Any?,
+) {
+    val requestSection = section
+    val base = JSONObject().put("section", requestSection.name)
+    if (requestSection == RemoteSection.ACCESS) base.put("offset", offset).put("search", search)
+    val source = edit?.source
+    val uri = edit?.uri
+    val key = edit?.field?.key
+    val args = edit?.let {
+        JSONObject(base.toString()).put("version", checkNotNull(data).getString("version"))
+            .put("key", key).put("confirm", true).apply { if (!it.geo) put("value", proposed) }
+    }
+    busy = true
+    error = 0
+    viewModelScope.launch {
+        try {
+            if (args != null && key != null) {
+                val result = if (source == null && uri == null) {
+                    try { call("settings.write", args, null) }
+                    finally { args.remove("value") }
+                } else context.remoteFiles { dir ->
+                    val file = File(dir, "geo")
+                    val task = currentCoroutineContext()
+                    try {
+                        if (source != null) {
+                            source.stage(context.profileStore(), key, file, { task.ensureActive() })
+                        } else {
+                            check(file.canonicalFile == file && file.createNewFile())
+                            requireNotNull(context.contentResolver.openInputStream(checkNotNull(uri))).use { stream ->
+                                file.outputStream().use { stream.copyBounded(it, REMOTE_GEO_LIMIT) { task.ensureActive() } }
+                            }
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: ProfileConflict) {
+                        throw DeviceControlFailure("stale")
+                    } catch (_: Exception) {
+                        throw GeoSourceFailure()
+                    }
+                    task.ensureActive()
+                    require(file.length() > 0)
+                    call("settings.install", args, file)
+                }
+                ensureActive()
+                restart = result.getBoolean("restart")
+                if (requestSection == RemoteSection.ACCESS && key in setOf("sort", "reverse", "system", "offline")) {
+                    offset = 0
+                    base.put("offset", 0)
+                }
+            }
+            ensureActive()
+            val result = call("settings.read", base, null)
+            ensureActive()
+            requestSection.checkSettingsReply(result)
+            restart = result.getBoolean("restart")
+            data = result
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: GeoSourceFailure) {
+            error = R.string.geo_error
+        } catch (e: Exception) {
+            ensureActive()
+            data = null
+            error = remoteError(e)
+        } finally { busy = false }
+    }
+}
+
+@Composable
+private fun RemoteSettingsDraft.Content(
+    name: String, back: () -> Unit, call: suspend (String, JSONObject, File?) -> JSONObject,
+) {
     val context = LocalContext.current.applicationContext
-    val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val list = rememberLazyListState()
-    var section by remember { mutableStateOf(RemoteSection.NETWORK) }
-    var choosing by remember { mutableStateOf(false) }
-    var data by remember { mutableStateOf<JSONObject?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableIntStateOf(0) }
-    var restart by remember { mutableStateOf(false) }
-    var prompt by remember { mutableStateOf<RemotePrompt?>(null) }
-    var picker by remember { mutableStateOf<RemoteField?>(null) }
-    var geoField by remember { mutableStateOf<RemoteField?>(null) }
-    var allow by remember { mutableStateOf(true) }
-    var offset by remember { mutableIntStateOf(0) }
-    var search by remember { mutableStateOf("") }
     val rendered = data
     val category = section
     val fields = remember(category) { category.fields() }
     val values = rendered?.getJSONObject("values")
     // Touch callbacks can run twice before the next frame disables the row.
-    fun ready() = !busy && picker == null && geoField == null && prompt == null && !choosing &&
+    fun ready(current: RemotePrompt? = null) = !busy && picker == null && geoField == null && prompt === current && !choosing &&
         category == section && rendered === data
     val enabled = ready()
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val target = picker
-        picker = null
-        if (uri != null && target != null && uri.scheme == "content" && ready() &&
-            category == RemoteSection.GEO && values != null) {
-            prompt = RemotePrompt(target, values.getString("profile"), uri = uri)
-        }
+        if (!busy && rendered === data && section == category) documentResult(uri)
+        else picker = null
     }
     fun run(edit: RemotePrompt? = null, proposed: Any? = null) {
         if (busy || picker != null || geoField != null || prompt != null || choosing || edit != null && !ready()) return
-        val requestSection = section
-        val version = rendered?.getString("version")
-        busy = true
-        error = 0
-        val base = JSONObject().put("section", requestSection.name)
-        if (requestSection == RemoteSection.ACCESS) base.put("offset", offset).put("search", search)
-        scope.launch {
-            try {
-                if (edit != null) {
-                    val args = JSONObject(base.toString()).put("version", checkNotNull(version))
-                        .put("key", edit.field.key).put("confirm", true)
-                    val result = if (!edit.geo) remote.call("settings.write", args.put("value", proposed))
-                    else context.remoteFiles { dir ->
-                        val file = File(dir, "geo")
-                        val task = currentCoroutineContext()
-                        try {
-                            if (edit.source != null) {
-                                edit.source.stage(context.profileStore(), edit.field.key, file, { task.ensureActive() })
-                            } else {
-                                check(file.canonicalFile == file && file.createNewFile())
-                                requireNotNull(context.contentResolver.openInputStream(checkNotNull(edit.uri))).use { stream ->
-                                    file.outputStream().use { stream.copyBounded(it, REMOTE_GEO_LIMIT) { task.ensureActive() } }
-                                }
-                            }
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (_: ProfileConflict) {
-                            throw DeviceControlFailure("stale")
-                        } catch (_: Exception) {
-                            throw GeoSourceFailure()
-                        }
-                        task.ensureActive()
-                        require(file.length() > 0)
-                        remote.call("settings.install", args, input = file)
-                    }
-                    restart = result.getBoolean("restart")
-                    if (requestSection == RemoteSection.ACCESS &&
-                        edit.field.key in setOf("sort", "reverse", "system", "offline")) {
-                        offset = 0
-                        base.put("offset", 0)
-                    }
-                }
-                ensureActive()
-                val result = remote.call("settings.read", base)
-                requestSection.checkSettingsReply(result)
-                restart = result.getBoolean("restart")
-                data = result
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: GeoSourceFailure) {
-                error = R.string.geo_error
-            } catch (e: Exception) {
-                data = null
-                error = remoteError(e)
-            } finally { busy = false }
-        }
+        request(context, call, edit, proposed)
     }
-    LaunchedEffect(remote.id) { run() }
-    Page(remote.name, Modifier.contentEntrance(Triple(category, offset, allow), ready = !busy), list, back, actions = {
+    LaunchedEffect(Unit) { if (data == null && error == 0) run() }
+    Page(name, Modifier.contentEntrance(Triple(category, offset, allow), ready = !busy), list, back, actions = {
         HeaderActions(
             HeaderAction(R.string.settings, Icons.Rounded.Settings, enabled) { if (ready()) choosing = true },
             HeaderAction(R.string.inspect_refresh, Icons.Rounded.Refresh, enabled) { if (ready()) run() },
@@ -460,7 +512,7 @@ internal fun RemoteSettingsPage(remote: RemoteDevice, back: () -> Unit) = key(re
         }
     }
     geoField?.let { field ->
-        GeoSourcePicker(field, { geoField = null }) { source ->
+        GeoSourcePicker(field, { if (geoField === field) geoField = null }) { source ->
             if (ready() && category == RemoteSection.GEO && values != null) {
                 if (source != null) prompt = RemotePrompt(field, values.getString("profile"), source = source)
                 else {
@@ -472,7 +524,13 @@ internal fun RemoteSettingsPage(remote: RemoteDevice, back: () -> Unit) = key(re
         }
     }
     prompt?.let { current ->
-        EditRemoteSetting(remote.name, section, current, { prompt = null }) { run(current, it) }
+        EditRemoteSetting(name, section, current, {
+            if (prompt === current) {
+                prompt = null
+                current.text = ""
+            }
+        }) {
+            if (ready(current)) request(context, call, current, it)
+        }
     }
-    Unit
 }

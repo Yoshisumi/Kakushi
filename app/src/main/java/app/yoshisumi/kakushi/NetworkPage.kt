@@ -5,8 +5,9 @@ import android.content.Intent
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.LocalActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -22,12 +23,84 @@ import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.yoshisumi.kakushi.LocalConsent.LanRequest
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
+
+// Activity-bound UI only. Keep just the request state in the ViewModel and use
+// a stable result key: TV content has no SaveableStateRegistry, and a lazy row
+// may be detached while the permission sheet owns the window.
+@RequiresApi(37)
+internal class LanAccess(private val host: KakushiActivity) {
+    private val draft = host.consent
+    private var launcher: ActivityResultLauncher<String>? = null
+    var allowed by mutableStateOf(host.hasLanPermission())
+        private set
+    val pending get() = draft.lanRequest == LanRequest.Pending
+    val denied get() = draft.lanRequest == LanRequest.Denied && !allowed
+    val summary get() = if (denied) R.string.local_access_denied else R.string.local_access_summary
+
+    fun attach() {
+        launcher = host.activityResultRegistry.register("lan.access", ActivityResultContracts.RequestPermission()) {
+            refresh()
+            draft.lanRequest = if (allowed) LanRequest.Idle else LanRequest.Denied
+        }
+    }
+
+    fun detach() {
+        launcher?.unregister()
+        launcher = null
+    }
+
+    fun refresh() {
+        allowed = host.hasLanPermission()
+        if (allowed) draft.lanRequest = LanRequest.Idle
+    }
+
+    fun settings() {
+        if (pending || launcher == null) return
+        try {
+            host.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.fromParts("package", host.packageName, null)))
+        } catch (_: RuntimeException) { host.automationMessage(R.string.no_settings) }
+    }
+
+    fun select() {
+        val request = launcher ?: return
+        if (pending) return
+        refresh()
+        if (allowed || denied) return settings()
+        draft.lanRequest = LanRequest.Pending
+        try { request.launch(android.Manifest.permission.ACCESS_LOCAL_NETWORK) }
+        catch (_: RuntimeException) {
+            draft.lanRequest = LanRequest.Denied
+            host.automationMessage(R.string.no_settings)
+        }
+    }
+}
+
+@RequiresApi(37)
+@Composable
+internal fun KakushiActivity.rememberLanAccess(): LanAccess {
+    val access = remember(this) { LanAccess(this) }
+    DisposableEffect(access) {
+        access.attach()
+        onDispose { access.detach() }
+    }
+    LifecycleResumeEffect(access) {
+        access.refresh()
+        onPauseOrDispose {}
+    }
+    // Two visible activities in split screen may both stay RESUMED.
+    val focused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(access, focused) { if (focused) access.refresh() }
+    return access
+}
 
 // Both activities share one serialized writer. Finish commits even when the
 // activity closes immediately after a tap; publish only committed snapshots.
@@ -70,9 +143,6 @@ internal object NetworkEditor {
         }
         return recovery.snapshot.collectAsState().value
     }
-
-    @Composable
-    fun current() = (observe(reportFailure = true) as? NetworkSnapshot.Ready)?.settings
 }
 
 @Composable
@@ -85,16 +155,18 @@ private fun NetworkFailure(state: Dashboard, damaged: Boolean) {
     val enabled = state.canEditSettings && !busy
     Text(stringResource(if (damaged) R.string.net_damaged else R.string.net_io_error),
         Modifier.padding(8.dp), color = MaterialTheme.colorScheme.error)
-    SettingRow(Icons.Rounded.Refresh, stringResource(R.string.net_retry), last = !damaged, enabled = !busy) {
-        haptics.step()
-        NetworkEditor.update(context)
+    GroupedRows {
+        SettingRow(Icons.Rounded.Refresh, stringResource(R.string.net_retry), last = !damaged, enabled = !busy) {
+            haptics.step()
+            NetworkEditor.update(context)
+        }
+        if (damaged) SettingRow(Icons.Rounded.Settings, stringResource(R.string.net_reset), first = false, enabled = enabled) {
+            haptics.step()
+            confirming = true
+        }
     }
     if (!damaged) return
-    SettingRow(Icons.Rounded.Settings, stringResource(R.string.net_reset), first = false, enabled = enabled) {
-        haptics.step()
-        confirming = true
-    }
-    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = CardGap))
     if (confirming) {
         val motion = rememberDialogMotion { confirming = false }
         KakushiAlertDialog(modifier = motion.modifier, onDismissRequest = { motion.close() },
@@ -145,6 +217,7 @@ internal fun NetworkPage(state: Dashboard, mixedPort: Int, back: () -> Unit) {
     val messages = remember { SnackbarHostState() }
     val haptics = LocalHapticFeedback.current
     val snapshot = NetworkEditor.observe()
+    val lan = if (Build.VERSION.SDK_INT >= 37) activity.rememberLanAccess() else null
     val editable = state.canEditSettings
     var checking by remember { mutableStateOf(false) }
     var pending by rememberSaveable { mutableStateOf<CaptureMode?>(null) }
@@ -226,29 +299,14 @@ internal fun NetworkPage(state: Dashboard, mixedPort: Int, back: () -> Unit) {
                 edit { it.copy(routeSystemTraffic = !it.routeSystemTraffic) }
             }
         }
-        if (Build.VERSION.SDK_INT >= 37) item {
-            val permission = android.Manifest.permission.ACCESS_LOCAL_NETWORK
-            fun granted() = context.checkSelfPermission(permission) == android.content.pm.PackageManager.PERMISSION_GRANTED
-            var allowed by remember { mutableStateOf(granted()) }
-            val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
-            LifecycleResumeEffect(context) {
-                allowed = granted()
-                onPauseOrDispose {}
-            }
+        if (Build.VERSION.SDK_INT >= 37 && lan != null) item {
+            PageCardGap()
             SettingRow(Icons.Rounded.Home, stringResource(R.string.local_access),
-                stringResource(R.string.local_access_summary), checked = allowed) {
-                if (!allowed) request.launch(permission)
-                else try {
-                    context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        android.net.Uri.fromParts("package", context.packageName, null)))
-                } catch (_: android.content.ActivityNotFoundException) {
-                    Toast.makeText(context, R.string.no_settings, Toast.LENGTH_SHORT).show()
-                }
-            }
+                stringResource(lan.summary), enabled = !lan.pending, checked = lan.allowed, onClick = lan::select)
         }
         item {
             VerticalOptions(s.routeSystemTraffic) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                GroupedRows {
                     Section(stringResource(R.string.net_routing))
                     SettingRow(Icons.Rounded.Home, stringResource(R.string.net_lan),
                         last = false, enabled = enabled, checked = s.bypassLan) {
@@ -275,7 +333,7 @@ internal fun NetworkPage(state: Dashboard, mixedPort: Int, back: () -> Unit) {
                     SettingRow(Icons.Rounded.Place, "IPv6", first = false, last = !modern,
                         enabled = enabled, checked = s.ipv6) { edit { it.copy(ipv6 = !it.ipv6) } }
                     VerticalOptions(modern) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        GroupedRows {
                             SettingRow(Icons.Rounded.Info, stringResource(R.string.net_metered),
                                 first = false, last = false, enabled = enabled && modern, checked = s.metered) {
                                 edit { it.copy(metered = !it.metered) }

@@ -151,7 +151,7 @@ class DnsToolsActivity : KakushiActivity() {
         val form = draft.forState(state)
         if (form == null) {
             Page(title, back = ::finish) {
-                item { Section(stringResource(if (state.idle) R.string.idle else R.string.checking)) }
+                item { SectionNote(stringResource(if (state.idle) R.string.idle else R.string.checking)) }
             }
             return
         }
@@ -211,8 +211,8 @@ class DnsToolsActivity : KakushiActivity() {
                                 } }
                             })
                     }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween) {
+                    FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(CardGap)) {
                         Box {
                             var open by remember { mutableStateOf(false) }
                             FilledTonalButton({ open = true }, enabled = !busy) {
@@ -239,7 +239,7 @@ class DnsToolsActivity : KakushiActivity() {
                     }
                 }
                 result?.let { dnsRecords(it) }
-            } else item { Section(stringResource(R.string.dns_disabled)) }
+            } else item { SectionNote(stringResource(R.string.dns_disabled)) }
             if (caps.optBoolean("cache") || fake) item { Section(stringResource(R.string.dns_cache)) }
             if (caps.optBoolean("cache")) item {
                 SettingRow(Icons.Rounded.Delete, stringResource(R.string.dns_clear),
@@ -253,7 +253,7 @@ class DnsToolsActivity : KakushiActivity() {
         confirm?.let { operation ->
             val flush = operation == DNS_FLUSH
             val label = stringResource(if (flush) R.string.dns_flush else R.string.dns_clear)
-            val motion = rememberDialogMotion { confirm = null }
+            val motion = rememberDraftMotion { if (confirm == operation) confirm = null }
             KakushiAlertDialog(scrollBody = true, modifier = motion.modifier, onDismissRequest = { motion.close() },
                 title = { Text(label) },
                 text = {
@@ -265,8 +265,10 @@ class DnsToolsActivity : KakushiActivity() {
                 },
                 confirmButton = {
                     TextButton({
+                        if (motion.closing || confirm != operation) return@TextButton
+                        motion.close()
                         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        motion.close { submit(operation) }
+                        submit(operation)
                     }, enabled = !busy && !form.failed && !motion.closing && if (flush) fake else caps?.optBoolean("cache") == true) {
                         Text(label)
                     }
@@ -292,7 +294,7 @@ private fun LazyListScope.dnsRecords(reply: JSONObject) {
     val code = reply.optInt("rcode", -1)
     val status = listOf("NOERROR", "FORMERR", "SERVFAIL", "NXDOMAIN", "NOTIMP", "REFUSED")
         .getOrNull(code) ?: "RCODE $code"
-    item { Section(if (reply.optBoolean("truncated")) "$status · TC" else status) }
+    item { SectionNote(if (reply.optBoolean("truncated")) "$status · TC" else status) }
     for ((key, label) in listOf("answers" to R.string.dns_answers, "authorities" to R.string.dns_authority,
         "additionals" to R.string.dns_additional)) {
         val records = reply.optJSONArray(key) ?: continue
@@ -302,6 +304,7 @@ private fun LazyListScope.dnsRecords(reply: JSONObject) {
         }
         item { Section(stringResource(label)) }
         items(records.length()) { index ->
+            if (index > 0) PageCardGap()
             val record = records.getJSONObject(index)
             val number = record.optInt("rtype")
             val kind = dnsRecordTypes[number] ?: "TYPE$number"

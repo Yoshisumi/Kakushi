@@ -32,7 +32,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -346,10 +345,9 @@ private fun TvWifiEntry(
     var value by remember { mutableStateOf(original.orEmpty()) }
     val valid = if (bssid) validWifiBssid(value) else validWifiSsid(value)
     val focus = remember { FocusRequester() }
-    Dialog(onDismissRequest = cancel) {
+    BoundedDialog(onDismissRequest = cancel) {
         CompositionLocalProvider(LocalSaveableStateRegistry provides null) {
-            Surface(Modifier.tvDebugInput(cancel = cancel).windowInsetsPadding(tvWindowInsets()),
-                shape = RoundedCornerShape(20.dp)) {
+            Surface(Modifier.tvDebugInput(cancel = cancel), shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value, {

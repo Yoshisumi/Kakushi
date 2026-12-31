@@ -15,6 +15,22 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class GeoUpdatesTest {
+    @Test fun lanPermissionRequestIsExclusiveAndBelongsToItsOwnDialog() {
+        val old = GeoChoice().lan
+        val next = GeoChoice().lan
+        assertTrue(old.begin())
+        assertFalse(old.begin())
+        assertTrue(old.pending)
+        assertTrue(old.take())
+        assertFalse(old.take())
+        assertTrue(next.begin())
+        assertFalse(old.take())
+        assertTrue(next.pending)
+        assertTrue(next.take())
+        assertTrue(next.begin())
+        assertTrue(next.take())
+    }
+
     @Test fun scheduledUpdatesRequireUnpausedSameSessionAndDuePeriod() {
         val active = HomeControl(42L, "running", 0L, false)
         assertTrue(active.allowsGeoUpdate(42))
@@ -49,6 +65,154 @@ class GeoUpdatesTest {
         }
         assertEquals(1, count)
         assertEquals(GeoProgress("Country.mmdb", 4, 4), events.last())
+    }
+
+    @Test fun cloudflareMirrorIsExplicitAndDoesNotRedirectToTheDefaultMirror() = runBlocking {
+        val requests = mutableListOf<String>()
+        val failures = mutableMapOf<String, GeoFailure>()
+        val count = downloadGeoAssets(folder.root, { name, _, origin ->
+            assertEquals("ASN.mmdb", name)
+            assertEquals("jsd-cf", origin)
+        }, GeoSource.JsDelivrCf, failed = { name, issue -> failures[name] = issue }) { url ->
+            assertEquals("https", url.protocol)
+            assertEquals("testingcf.jsdelivr.net", url.host)
+            assertTrue(url.path.startsWith("/gh/MetaCubeX/meta-rules-dat@release/"))
+            requests += url.path.substringAfterLast('/')
+            when (requests.size) {
+                1 -> Response(url, 302, "https://cdn.jsdelivr.net/other")
+                2 -> Response(url, 503)
+                else -> Response(url)
+            }
+        }
+        assertEquals(1, count)
+        assertEquals(listOf("geosite.dat", "geoip.metadb", "GeoLite2-ASN.mmdb"), requests)
+        assertEquals(mapOf("GeoSite.dat" to GeoFailure(GeoProblem.Response),
+            "Country.mmdb" to GeoFailure(GeoProblem.Response, 503)), failures)
+        assertTrue(folder.root.listFiles()!!.isEmpty())
+    }
+
+    @Test fun interruptedMirrorIsRetriedOnceWithNoPartialBytesOrSourceChange() = runBlocking {
+        val requests = mutableListOf<Response>()
+        val installed = mutableListOf<String>()
+        val failures = mutableMapOf<String, GeoFailure>()
+        val count = downloadGeoAssets(folder.root, { name, file, origin ->
+            assertEquals("mirror", origin)
+            assertEquals("data", file.readText())
+            installed += name
+        }, GeoSource.JsDelivr, failed = { name, issue -> failures[name] = issue }) { url ->
+            assertEquals("cdn.jsdelivr.net", url.host)
+            when (url.path.substringAfterLast('/')) {
+                "geosite.dat" -> if (requests.isEmpty()) object : Response(url) {
+                    override fun getInputStream() = object : InputStream() {
+                        var done = false
+                        override fun read(): Int = error("read buffer expected")
+                        override fun read(b: ByteArray, off: Int, len: Int): Int {
+                            if (done) throw java.net.SocketException("test reset")
+                            done = true
+                            return "partial bytes".encodeToByteArray().also { it.copyInto(b, off) }.size
+                        }
+                    }
+                } else Response(url, length = 4)
+                "geoip.metadb" -> object : Response(url) {
+                    override fun getInputStream(): InputStream = throw java.net.SocketTimeoutException()
+                }
+                else -> Response(url, 403)
+            }.also { requests += it }
+        }
+        assertEquals(1, count)
+        assertEquals(listOf("GeoSite.dat"), installed)
+        assertEquals(mapOf("Country.mmdb" to GeoFailure(GeoProblem.Timeout),
+            "ASN.mmdb" to GeoFailure(GeoProblem.Response, 403)), failures)
+        assertEquals(5, requests.size)
+        assertTrue(requests.all { it.closed })
+        assertTrue(folder.root.listFiles()!!.isEmpty())
+    }
+
+    @Test fun networkAndVerificationFailuresAreDistinctAndContainNoResponseText() = runBlocking {
+        val issues = mutableMapOf<String, GeoFailure>()
+        val count = downloadGeoAssets(folder.root, { _, _, _ -> throw IllegalArgumentException("test file rejected") },
+            GeoSource.JsDelivr, failed = { name, issue -> issues[name] = issue }) { url ->
+            assertEquals("cdn.jsdelivr.net", url.host)
+            when (url.path.substringAfterLast('/')) {
+                "geosite.dat" -> throw java.net.UnknownHostException("untrusted text")
+                "geoip.metadb" -> throw javax.net.ssl.SSLHandshakeException("untrusted text")
+                else -> Response(url)
+            }
+        }
+        assertEquals(0, count)
+        assertEquals(mapOf("GeoSite.dat" to GeoFailure(GeoProblem.Dns), "Country.mmdb" to GeoFailure(GeoProblem.Tls),
+            "ASN.mmdb" to GeoFailure(GeoProblem.Install)), issues)
+        assertTrue(folder.root.listFiles()!!.isEmpty())
+    }
+
+    @Test fun truncatedBodiesRetryButHeaderErrorsDoNot() = runBlocking {
+        val attempts = mutableMapOf<String, Int>()
+        val failures = mutableMapOf<String, GeoFailure>()
+        val count = downloadGeoAssets(folder.root, { name, file, origin ->
+            assertEquals("GeoSite.dat", name)
+            assertEquals("data", file.readText())
+            assertEquals("mirror", origin)
+        }, GeoSource.JsDelivr, failed = { name, issue -> failures[name] = issue }) { url ->
+            assertEquals("cdn.jsdelivr.net", url.host)
+            val file = url.path.substringAfterLast('/')
+            val n = attempts.getOrDefault(file, 0) + 1
+            attempts[file] = n
+            when (file) {
+                "geosite.dat" -> Response(url, length = if (n == 1) 12 else 4)
+                "geoip.metadb" -> object : Response(url, length = 20) {
+                    override fun getInputStream() = object : InputStream() {
+                        override fun read(): Int = throw java.net.ProtocolException()
+                    }
+                }
+                else -> object : Response(url) {
+                    override fun getResponseCode(): Int = throw java.net.ProtocolException()
+                }
+            }
+        }
+        assertEquals(mapOf("geosite.dat" to 2, "geoip.metadb" to 2, "GeoLite2-ASN.mmdb" to 1), attempts)
+        assertEquals(1, count)
+        assertEquals(mapOf("Country.mmdb" to GeoFailure(GeoProblem.Response),
+            "ASN.mmdb" to GeoFailure(GeoProblem.Response)), failures)
+        assertTrue(folder.root.listFiles()!!.isEmpty())
+    }
+
+    @Test fun stagingIoFailureDoesNotBlameTheNetworkOrRetry() = runBlocking {
+        var opens = 0
+        val issues = mutableMapOf<String, GeoFailure>()
+        val count = downloadGeoAssets(folder.root, { _, _, _ -> fail() }, GeoSource.JsDelivr,
+            setOf("Country.mmdb"), failed = { name, issue -> issues[name] = issue }) { url ->
+            opens++
+            object : Response(url) {
+                override fun getInputStream(): InputStream {
+                    val staged = checkNotNull(folder.root.listFiles()).single()
+                    assertTrue(staged.name.startsWith("geo-download-") && staged.delete() && staged.mkdir())
+                    return super.getInputStream()
+                }
+            }
+        }
+        assertEquals(0,count)
+        assertEquals(1,opens)
+        assertEquals(mapOf("Country.mmdb" to GeoFailure(GeoProblem.Install)),issues)
+        assertTrue(folder.root.listFiles()!!.isEmpty())
+    }
+
+    @Test fun scheduledRetryRechecksEligibilityBeforeOpeningAnotherSocket() = runBlocking {
+        var checks = 0
+        var opens = 0
+        val open = unmeteredGeoOpener({ ++checks == 1 }) {
+            opens++
+            throw java.net.SocketTimeoutException()
+        }
+        try {
+            downloadGeoAssets(folder.root, { _, _, _ -> fail() }, GeoSource.JsDelivrCf,
+                failed = { _, _ -> fail("Cancellation should not become a download error") }, open = open)
+            fail("Lost eligibility")
+        } catch (_: CancellationException) {
+            currentCoroutineContext().ensureActive()
+        }
+        assertEquals(2, checks)
+        assertEquals(1, opens)
+        assertTrue(folder.root.listFiles()!!.isEmpty())
     }
 
     @Test fun geoInvitationIsLocalOnlyAndDistinctFromPairing() {
@@ -114,10 +278,6 @@ class GeoUpdatesTest {
             assertEquals("https", url.protocol)
             when {
                 url.host == "release-assets.githubusercontent.com" -> Response(url, length = 4)
-                url.host == "cdn.jsdelivr.net" -> {
-                    assertTrue(url.path.startsWith("/gh/MetaCubeX/meta-rules-dat@release/"))
-                    Response(url)
-                }
                 else -> {
                     assertEquals("github.com", url.host)
                     assertTrue(url.path.startsWith("/MetaCubeX/meta-rules-dat/releases/download/latest/"))
@@ -148,7 +308,7 @@ class GeoUpdatesTest {
             attempts += url.path.substringAfterLast('/')
             when (attempts.size) {
                 1 -> Response(url, 302, "http://github.com/download")
-                2 -> Response(url, length = 5)
+                2 -> Response(url, length = 3)
                 else -> Response(url)
             }
         }
@@ -242,6 +402,13 @@ class GeoUpdatesTest {
         val batch = GeoBatch()
         val done = CompletableDeferred<Int>()
         val first = async(start = CoroutineStart.UNDISPATCHED) { batch.run { done.await() } }
+        try {
+            batch.run(exclusive = true) { throw AssertionError("A different source must wait") }
+            fail("The exclusive request cannot share another owner's result")
+        } catch (_: GeoBatchBusy) {
+            assertTrue(first.isActive)
+            assertTrue(batch.running.value)
+        }
         val other = async(start = CoroutineStart.UNDISPATCHED) { batch.run { throw AssertionError() } }
         val leaving = async(start = CoroutineStart.UNDISPATCHED) { batch.run { throw AssertionError() } }
         leaving.cancelAndJoin()

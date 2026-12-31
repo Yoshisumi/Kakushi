@@ -161,6 +161,8 @@ internal class TvNavigation {
         private set
     var settingsPage by mutableStateOf("main")
         private set
+    var geoChoice by mutableStateOf<GeoChoice?>(null)
+        private set
     val category get() = TvCategory.entries.first { it.page == settingsPage.substringBefore('/') }
     val inSettingsDetail get() = section == TvSection.Settings && settingsPage != category.page
     private val history = mutableListOf<String>()
@@ -221,6 +223,7 @@ internal class TvNavigation {
 
     fun open(target: TvSection, detail: Group? = null, rail: Boolean = false) {
         opening = null
+        geoChoice = null
         pairParent = when {
             target != TvSection.Pair -> null
             section != TvSection.Settings -> pairParent
@@ -264,6 +267,7 @@ internal class TvNavigation {
 
     fun rememberMenu(destination: TvCategory) {
         if (!inRail || menu == destination) return
+        geoChoice = null
         menu = destination
         if (section == TvSection.Settings && category != destination) {
             history.clear()
@@ -272,6 +276,15 @@ internal class TvNavigation {
     }
 
     fun enterContent(target: TvSection = section) = open(target, group.takeIf { target == section })
+
+    fun chooseGeoSource() {
+        if (section == TvSection.Settings && category == TvCategory.Geo && geoChoice == null)
+            geoChoice = GeoChoice()
+    }
+
+    fun dismissGeoSource(choice: GeoChoice) {
+        if (geoChoice === choice) geoChoice = null
+    }
 
     fun mainMenu() = open(TvSection.Home)
 
@@ -358,7 +371,9 @@ internal class TvNavigation {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun HomeActivity.TvHome(options: Appearance, toggle: (HomeControl) -> Unit) {
+internal fun HomeActivity.TvHome(
+    options: Appearance, toggle: (HomeControl) -> Unit, promptDialog: @Composable () -> Unit = {},
+) {
     val tv = remember(this) { ViewModelProvider(this)[TvWindowState::class.java] }
     val nav = tv.navigation
     DisposableEffect(tv) {
@@ -388,7 +403,7 @@ internal fun HomeActivity.TvHome(options: Appearance, toggle: (HomeControl) -> U
     // the Activity saved state, even when Android displays a permission sheet.
     val overscan = remember(this, LocalConfiguration.current.uiMode) { isTelevision(InterfaceMode.Auto) }
     CompositionLocalProvider(LocalTvDebug provides tv.debug.takeUnless { overscan }, LocalTvNavigation provides nav) {
-        TvWindow(tv, nav, options, toggle, overscan, resumed, approval)
+        TvWindow(tv, nav, options, toggle, overscan, resumed, approval, promptDialog)
     }
 }
 
@@ -396,7 +411,7 @@ internal fun HomeActivity.TvHome(options: Appearance, toggle: (HomeControl) -> U
 @Composable
 private fun HomeActivity.TvWindow(
     tv: TvWindowState, nav: TvNavigation, options: Appearance, toggle: (HomeControl) -> Unit,
-    overscan: Boolean, resumed: Boolean, approval: PairApproval?,
+    overscan: Boolean, resumed: Boolean, approval: PairApproval?, promptDialog: @Composable () -> Unit,
 ) {
     // Transient bars overlay the content. Only permanent obstructions and
     // the keyboard should change the layout when the user swipes from an edge.
@@ -411,6 +426,16 @@ private fun HomeActivity.TvWindow(
             }
             val tvDensity = remember(density, layout) {
                 Density(density.density * layout.scale, density.fontScale.coerceAtLeast(1f))
+            }
+            // Only the opaque launcher key is saveable; the choice and pending
+            // LAN request stay in memory for this visit to the resources page.
+            CompositionLocalProvider(LocalDensity provides tvDensity) {
+                promptDialog()
+                nav.geoChoice?.let { choice ->
+                    key(choice) {
+                        GeoChooser(refresh = true, choice = choice) { nav.dismissGeoSource(choice) }
+                    }
+                }
             }
             CompositionLocalProvider(LocalDensity provides tvDensity, LocalSaveableStateRegistry provides null) {
                 val targets = remember { TvCategory.entries.associateWith { FocusRequester() } }
@@ -454,9 +479,9 @@ private fun HomeActivity.TvWindow(
                                 if (it.type == KeyEventType.KeyDown) nav.leftEdge(it.nativeKeyEvent.repeatCount)
                                 true
                             } else false
-                        }
-                        .tvEnterOnRight { if (nav.inRail == inline) nav.enterContent() },
-                        ImageVector.vectorResource(R.drawable.connection_restart), iconOnly, inView = inView)
+                        },
+                        ImageVector.vectorResource(R.drawable.connection_restart), iconOnly, inView = inView,
+                        onRight = { if (nav.inRail == inline) nav.enterContent() })
                 }
                 val bottom = layout.bottom(0f).dp
                 val floating = showRestart && !inline
@@ -668,13 +693,6 @@ private fun TvHeading(
     }
 }
 
-private fun Modifier.tvEnterOnRight(enter: () -> Unit) = onPreviewKeyEvent {
-    if (it.key != Key.DirectionRight) false else {
-        if (it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) enter()
-        true
-    }
-}
-
 @Composable
 private fun HomeActivity.TvRail(
     nav: TvNavigation, layout: TvLayout, targets: Map<TvCategory, FocusRequester>, restart: FocusRequester,
@@ -685,6 +703,8 @@ private fun HomeActivity.TvRail(
         val size = TvRailSize((maxHeight - tail).value)
         val scroll = rememberScrollState()
         val endPx = with(LocalDensity.current) { tail.roundToPx() }
+        val gap = with(LocalDensity.current) { size.spacing.dp.roundToPx() }
+        val heights = remember { IntArray(TvCategory.entries.size) }
         val window = LocalWindowInfo.current
         val handoff = remember(nav, nav.request, window.isWindowFocused) { TvRailHandoff(nav) }
         val categoriesEnabled = LocalTvInteractive.current && !nav.inSettingsDetail
@@ -725,11 +745,17 @@ private fun HomeActivity.TvRail(
                                 ?: if (state.showRestart && layout.restartInRail) restart else FocusRequester.Cancel
                             left = FocusRequester.Cancel
                             right = FocusRequester.Cancel
-                        }.onFocusChanged { if (it.isFocused) handoff.focused(destination) }.tvEnterOnRight(::enter),
-                        icon, false, size.button.dp)
+                        }.onSizeChanged { heights[destination.ordinal] = it.height }
+                            .onFocusChanged { if (it.isFocused) handoff.focused(destination) },
+                        icon, false, size.button.dp, inView = { height ->
+                            val start = (0 until destination.ordinal).sumOf { heights[it] + gap }
+                            !scroll.isScrollInProgress && tvActionInView(start - scroll.value + height,
+                                height, scroll.viewportSize - endPx)
+                        }, onRight = ::enter)
                 }
             }
-            extra { height -> tvRailEndInView(scroll.maxValue - scroll.value, height, scroll.viewportSize, endPx) }
+            extra { height -> !scroll.isScrollInProgress &&
+                tvRailEndInView(scroll.maxValue - scroll.value, height, scroll.viewportSize, endPx) }
         }
     }
 }
@@ -899,6 +925,8 @@ internal fun TvButton(
     minimum: Dp = 54.dp, inView: ((Int) -> Boolean)? = null,
     allowHold: Boolean = true, controlRadius: Dp? = null, centered: Boolean = false,
     movingFocus: Boolean? = null,
+    onRight: (() -> Unit)? = null,
+    measureContent: ((Int) -> Unit)? = null,
     custom: (@Composable () -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -963,8 +991,12 @@ internal fun TvButton(
             if (yes) activate()
         }
     }
-    fun canAct() = enabled() && focused && window.isWindowFocused && (current.available || canHold) &&
-        visible?.invoke(buttonHeight) != false
+    fun ownsInput() = enabled() && focused && window.isWindowFocused
+    fun shown() = visible?.invoke(buttonHeight) != false
+    fun canAct() = ownsInput() && (current.available || canHold) && shown()
+    fun reveal() {
+        if (ownsInput() && (allowHold || current.available)) scope.launch { bounds.bringIntoView() }
+    }
     // A floating reminder can cover an already focused row without resizing
     // the viewport. Recheck it just as we do when the title unfolds.
     val safeEnd by rememberUpdatedState(LocalTvEnd.current)
@@ -990,14 +1022,26 @@ internal fun TvButton(
             .onPreviewKeyEvent {
                 val event = it.nativeKeyEvent
                 when (event.keyCode) {
+                    AndroidKey.KEYCODE_DPAD_RIGHT -> {
+                        if (onRight == null) return@onPreviewKeyEvent false
+                        if (event.action == AndroidKey.ACTION_DOWN && event.repeatCount == 0 &&
+                            !event.isCanceled && ownsInput()) {
+                            if (shown()) onRight() else reveal()
+                        }
+                        true
+                    }
                     AndroidKey.KEYCODE_DPAD_CENTER, AndroidKey.KEYCODE_ENTER, AndroidKey.KEYCODE_NUMPAD_ENTER -> {
                         if (event.action == AndroidKey.ACTION_DOWN && event.repeatCount == 0) {
-                            val shown = inView?.invoke(buttonHeight) != false
+                            // A reveal never arms the matching UP, even if it finishes before release.
+                            if (!shown()) {
+                                press.clear()
+                                if (!event.isCanceled) reveal()
+                                return@onPreviewKeyEvent true
+                            }
                             press.begin(event.downTime, canAct() && !event.isCanceled, event.keyCode, event.deviceId)
                             // Confirmation buttons deliberately consume holds
                             // without creating another dialog or authorizing.
                             press.hold(scope, timeout, { canHold && canAct() }, ::hold)
-                            if (!shown && allowHold) scope.launch { bounds.bringIntoView() }
                         } else if (event.action == AndroidKey.ACTION_DOWN && event.isLongPress) {
                             // The touch simulator waits for the threshold before
                             // emitting DOWN followed by FLAG_LONG_PRESS.
@@ -1075,7 +1119,8 @@ internal fun TvButton(
             return@TvSurface
         }
         val foreground = androidx.tv.material3.LocalContentColor.current
-        Row(Modifier.tvButtonRow(this, iconOnly),
+        val measured = if (measureContent == null) Modifier else Modifier.onSizeChanged { measureContent(it.height) }
+        Row(measured.tvButtonRow(this, iconOnly),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = if (iconOnly) Arrangement.Center else Arrangement.spacedBy(12.dp)) {
             if (icon != null) Icon(icon, if (iconOnly) row.title else null,

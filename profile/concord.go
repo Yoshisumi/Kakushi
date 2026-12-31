@@ -268,6 +268,8 @@ func androidGeoSource(root *yaml.Node, source string) error {
 		base = "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/"
 	case "mirror":
 		base = "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/"
+	case "jsd-cf":
+		base = "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/"
 	case "manual":
 		// Empty URLs leave local files usable but cannot initiate an HTTP request.
 	default:
@@ -286,7 +288,7 @@ func androidGeoSource(root *yaml.Node, source string) error {
 	return nil
 }
 
-var globalGeoPointer = regexp.MustCompile(`^[01]:(github|mirror|manual)$`)
+var globalGeoPointer = regexp.MustCompile(`^[01]:(github|mirror|jsd-cf|manual)$`)
 
 // ProfileStore.snapshot pins the selected slots until startup completes.
 // A marker may select only one of two fixed basenames, never a provider path.

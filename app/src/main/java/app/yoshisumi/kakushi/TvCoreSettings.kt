@@ -1,10 +1,13 @@
 package app.yoshisumi.kakushi
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -325,7 +328,10 @@ private fun TvCoreKeypad(
         keys += TvItem("unset", stringResource(if (input == TvCoreInput.Port) R.string.ov_off else R.string.ov_inherit),
             available = writable, locked = draft.isNotEmpty()) { save(null) }
     }
-    Column {
+    BoxWithConstraints {
+        val width = maxWidth.value / LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val columns = if (input == TvCoreInput.Country && width >= 540f) 6 else if (width >= 270f) 3 else 2
+        val headerLimit = ((maxHeight - LocalTvEnd.current) / 2 - 8.dp).coerceAtLeast(1.dp)
         val hint = when (input) {
             TvCoreInput.Mtu -> "1280–9000"
             TvCoreInput.Port -> "0 / 1024–65535"
@@ -333,13 +339,31 @@ private fun TvCoreKeypad(
         }
         val invalid = value == null && draft.length == input.limit
         val status = if (invalid) stringResource(R.string.ov_invalid) else original
-        Text("${draft.padEnd(input.limit, '_')}   $label · $hint · $status", Modifier.padding(bottom = 8.dp),
-            color = if (invalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
-        BoxWithConstraints(Modifier.weight(1f)) {
-            val width = maxWidth.value / LocalDensity.current.fontScale.coerceAtLeast(1f)
-            val columns = if (input == TvCoreInput.Country && width >= 540f) 6 else if (width >= 270f) 3 else 2
-            TvGrid(nav, keys, columns, preferSelection = false, rememberPosition = true)
+        // Show the error end first. From the top keypad row the remote can
+        // page back through the entire message without losing the active key.
+        val scroll = remember(invalid) { ScrollState(if (invalid) Int.MAX_VALUE else 0) }
+        val reader = remember(scroll) { TvReader() }
+        val scope = rememberCoroutineScope()
+        DisposableEffect(reader) { onDispose { reader.cancel() } }
+        Column(Modifier.onPreviewKeyEvent {
+            val down = it.key == Key.DirectionDown
+            if (!invalid || it.type != KeyEventType.KeyDown || !down && it.key != Key.DirectionUp ||
+                nav.target(keys.map { key -> key.id }, 0) !in 0 until columns) return@onPreviewKeyEvent false
+            reader.move(scope, scroll, scroll.value) { position ->
+                tvReadingStep(-position, scroll.maxValue + scroll.viewportSize, scroll.viewportSize, down)
+            }
+        }) {
+            val header = Modifier.padding(bottom = 8.dp).heightIn(max = headerLimit)
+            Box(if (invalid) header.verticalScroll(scroll) else header) {
+                Text("${draft.padEnd(input.limit, '_')}   $label · $hint · $status",
+                    color = if (invalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    maxLines = if (invalid) Int.MAX_VALUE else 1,
+                    overflow = if (invalid) TextOverflow.Clip else TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleMedium)
+            }
+            Box(Modifier.weight(1f)) {
+                TvGrid(nav, keys, columns, preferSelection = false, rememberPosition = true)
+            }
         }
     }
 }

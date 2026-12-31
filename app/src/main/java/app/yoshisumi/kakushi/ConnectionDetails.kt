@@ -18,7 +18,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeoutOrNull
@@ -101,7 +100,7 @@ internal fun ConnectionDetails(
     val since = remember(start) {
         start?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM).format(Date(it)) }
     }
-    Dialog(onDismissRequest = { motion.close() }) {
+    BoundedDialog(onDismissRequest = { motion.close() }) {
         motion.BackPreview()
         Surface(motion.modifier, shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerHigh) {

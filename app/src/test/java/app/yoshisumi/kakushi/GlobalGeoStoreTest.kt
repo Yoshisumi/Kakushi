@@ -138,6 +138,10 @@ class GlobalGeoStoreTest {
         assertEquals("mirror", global.source(name))
         assertEquals(initial, global.installed())
         assertEquals(launch, store.launchInputs())
+        global.install(name, input, GeoSource.JsDelivrCf.id)
+        assertEquals("jsd-cf", global.source(name))
+        assertEquals(initial, global.installed())
+        assertEquals(launch, store.launchInputs())
         global.install(name, site("another.test"), "mirror")
         assertNotEquals(launch, store.launchInputs())
     }
@@ -166,6 +170,90 @@ class GlobalGeoStoreTest {
             assertFalse(inactive.exists())
             assertFalse(temp.root.list()!!.any { it.startsWith(".composite-") })
         }
+    }
+
+    @Test fun selectionCommitCanBeCancelledBeforeReplacingDataOrRelabellingTheSameBytes() {
+        assumeTrue(!System.getenv("KAKUSHI_HOST_JNI").isNullOrBlank())
+        val shared = store.globalGeoStore()
+        val initial = site("example.test")
+        shared.install(name, initial, "github", selectSource = true)
+        val before = ProfileStore.changes.value
+        for ((slot, input) in listOf(0 to initial, 1 to site("different.test"))) {
+            val pending = temp.root.resolve("geo-source.$slot-$name")
+            assertThrows(CancellationException::class.java) {
+                shared.install(name, input, "jsd-cf", selectSource = true) {
+                    if (pending.isFile) {
+                        assertEquals("jsd-cf", pending.readText())
+                        assertEquals(GeoSource.GitHub, readGeoSource(temp.root))
+                        throw CancellationException()
+                    }
+                }
+            }
+            assertEquals(before, ProfileStore.changes.value)
+            assertEquals(GeoSource.GitHub, readGeoSource(temp.root))
+            assertEquals("github", shared.source(name))
+            assertArrayEquals(initial.readBytes(), shared.open(name).use { it.readBytes() })
+            assertFalse(pending.exists())
+            assertFalse(shared.directory.resolve("1-$name").exists())
+        }
+    }
+
+    @Test fun processDeathOnEitherSideOfMarkerRenameIsResolvedBeforeReusingTheSlot() {
+        assumeTrue(!System.getenv("KAKUSHI_HOST_JNI").isNullOrBlank())
+        val shared = store.globalGeoStore()
+        val first = site("first.test")
+        val second = site("second.test")
+        shared.install(name, first, "github", selectSource = true)
+        val saved = temp.root.resolve("geo-source")
+        val pending = temp.root.resolve("geo-source.1-$name")
+        // The candidate and source were staged; the marker is still old.
+        second.copyTo(shared.directory.resolve("1-$name"))
+        pending.writeText("mirror")
+        assertEquals(GeoSource.GitHub, readGeoSource(temp.root))
+        assertEquals("github", shared.source(name))
+        shared.install(name, second, "mirror")
+        assertFalse(pending.exists())
+        assertEquals(GeoSource.GitHub, readGeoSource(temp.root))
+        // Now simulate a stop after the marker changed but before finalization.
+        pending.writeText("mirror")
+        assertEquals("github", saved.readText())
+        assertEquals(GeoSource.JsDelivr, readGeoSource(temp.root))
+        assertEquals("mirror", shared.source(name))
+        assertArrayEquals(second.readBytes(), shared.open(name).use { it.readBytes() })
+        shared.install(name, first, "manual")
+        assertFalse(pending.exists())
+        assertEquals("mirror", saved.readText())
+        assertEquals(GeoSource.JsDelivr, readGeoSource(temp.root))
+        assertEquals("manual", shared.source(name))
+        // An identical file and marker still allow a new explicit preference.
+        val before = shared.installed()
+        shared.install(name, first, "manual", selectSource = true)
+        assertEquals(GeoSource.Manual, readGeoSource(temp.root))
+        assertEquals(before, shared.installed())
+    }
+
+    @Test fun sourceIntentFailureLeavesBothSelectionsAndExistingFileIntact() {
+        assumeTrue(!System.getenv("KAKUSHI_HOST_JNI").isNullOrBlank())
+        val shared = store.globalGeoStore()
+        val initial = site("example.test")
+        shared.install(name, initial, "github", selectSource = true)
+        val update = site("different.test")
+        val pending = temp.root.resolve("geo-source.1-$name")
+        val slot = shared.directory.resolve("1-$name")
+        assertThrows(IllegalStateException::class.java) {
+            shared.install(name, update, "jsd-cf", selectSource = true) {
+                // Refuse the pending-source rename after staging the other slot.
+                if (slot.isFile && !pending.exists()) {
+                    assertTrue(pending.mkdir())
+                    pending.resolve("unrelated").writeText("keep")
+                }
+            }
+        }
+        assertEquals("keep", pending.resolve("unrelated").readText())
+        assertEquals("github", temp.root.resolve("geo-source").readText())
+        assertEquals("github", shared.source(name))
+        assertArrayEquals(initial.readBytes(), shared.open(name).use { it.readBytes() })
+        assertFalse(slot.exists())
     }
 
     @Test fun verifiedPublicationAndNativeStartupShareTheSameSlot() {

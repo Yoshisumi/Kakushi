@@ -83,6 +83,70 @@ class QrScannerTest {
         }
     }
 
+    @Test fun shortWindowsKeepTheEntireBounceAboveTheTorchAndInsideSafeEdges() {
+        for (density in listOf(1f, 2.625f)) {
+            for ((width, height) in listOf(480f to 240f, 640f to 280f, 480f to 320f, 640f to 360f)) {
+                val size = Size(width * density, height * density)
+                val safe = Rect(32f * density, 24f * density, size.width, size.height - 48f * density)
+                val margin = when (height) {
+                    320f -> 20f
+                    360f -> 44f
+                    else -> 8f
+                }
+                val torchTop = safe.bottom - (margin + 56f) * density
+                val peak = qrGuide(size, null, 0f, 1.05f, safe, density)
+                assertTrue(peak.width >= 80f * density)
+                assertTrue(peak.top >= safe.top + 9f * density)
+                assertTrue(peak.bottom <= torchTop - 9f * density)
+                assertTrue(peak.left >= safe.left && peak.right <= safe.right)
+                assertEquals(safe.center.x, peak.center.x, .01f)
+                val target = Rect(2f, torchTop, 60f, size.height)
+                for (scale in listOf(.97f, 1f, 1.05f)) {
+                    val frame = qrGuide(size, null, 0f, scale, safe, density)
+                    assertEquals(peak.center.y, frame.center.y, .01f)
+                    assertEquals(peak.width * scale / 1.05f, frame.width, .01f)
+                    assertEquals(frame, qrGuide(size, target, 0f, scale, safe, density))
+                    assertEquals(target, qrGuide(size, target, 1f, scale, safe, density))
+                }
+            }
+        }
+    }
+
+    @Test fun safeInsetsPreservePortraitAndAnEmptyGuideStillLocksOnTarget() {
+        val size = Size(1080f, 2400f)
+        val safe = Rect(0f, 96f, 1080f, 2256f)
+        assertEquals(qrGuide(size, null, 0f), qrGuide(size, null, 0f, safe = safe, density = 3f))
+        val tiny = Size(320f, 80f)
+        val target = Rect(12f, 10f, 54f, 52f)
+        assertFalse(qrGuide(tiny, null, 0f).isEmpty)
+        assertEquals(target, qrGuide(tiny, target, 1f))
+        val collapsed = Rect(0f, 40f, 320f, 40f)
+        assertTrue(qrGuide(tiny, null, 0f, safe = collapsed).isEmpty)
+        assertEquals(target, qrGuide(tiny, target, 1f, safe = collapsed))
+    }
+
+    @Test fun veryShortWindowsKeepBouncingClearOfTheSideTorch() {
+        for (density in listOf(1f, 2.625f)) {
+            for (height in listOf(96f, 84f, 80f, 56f, 40f, 20f)) {
+                val size = Size(320f * density, (height + 56f) * density)
+                val safe = Rect(16f * density, 24f * density, size.width - 12f * density, size.height - 32f * density)
+                val target = Rect(safe.right - 32f, safe.top, safe.right, safe.top + 32f)
+                val peak = qrGuide(size, null, 0f, 1.05f, safe, density)
+                assertTrue(peak.width >= height * .5f * density)
+                assertTrue(peak.left >= safe.left && peak.right <= safe.right - 64f * density)
+                assertTrue(peak.top >= safe.top + density && peak.bottom <= safe.bottom - density)
+                for (scale in listOf(.97f, 1f, 1.05f)) {
+                    val frame = qrGuide(size, null, 0f, scale, safe, density)
+                    assertEquals(peak.center.x, frame.center.x, .01f)
+                    assertEquals(peak.center.y, frame.center.y, .01f)
+                    assertEquals(peak.width * scale / 1.05f, frame.width, .01f)
+                    assertEquals(frame, qrGuide(size, target, 0f, scale, safe, density))
+                    assertEquals(target, qrGuide(size, target, 1f, scale, safe, density))
+                }
+            }
+        }
+    }
+
     @Test fun switchingToAlbumRejectsOldScanAndOldPictureAcrossRetry() {
         val request = QrRequest(false, QrTarget.Single)
         val scan = request.step as QrLive

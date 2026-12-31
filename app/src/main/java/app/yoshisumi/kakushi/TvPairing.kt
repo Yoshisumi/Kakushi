@@ -7,6 +7,7 @@ import android.os.SystemClock
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +22,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.key.*
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -142,7 +144,7 @@ internal fun HomeActivity.TvPairing(nav: TvNavigation, layout: TvLayout, draft: 
     LaunchedEffect(resumed, draft.answer) {
         if (!resumed || !television || lifecycle.currentState != Lifecycle.State.RESUMED) return@LaunchedEffect
         val (action, granted) = draft.consume() ?: return@LaunchedEffect
-        if (granted && hasLanPermission()) listen(action) else state.error = R.string.local_access_summary
+        if (granted && hasLanPermission()) listen(action) else state.error = R.string.local_access_denied
     }
     fun start(generate: Boolean) {
         if (draft.pending != null || starting || !loaded || lifecycle.currentState != Lifecycle.State.RESUMED) return
@@ -154,7 +156,7 @@ internal fun HomeActivity.TvPairing(nav: TvNavigation, layout: TvLayout, draft: 
             try { permission.launch(Manifest.permission.ACCESS_LOCAL_NETWORK) }
             catch (_: RuntimeException) {
                 draft.clearAction()
-                state.error = R.string.local_access_summary
+                state.error = R.string.local_access_denied
             }
         }
     }
@@ -353,13 +355,21 @@ internal fun TvConfirm(message: String, positive: String?, approval: Boolean = f
             DisposableEffect(reader) { onDispose { reader.cancel() } }
             val scope = rememberCoroutineScope()
             var reading by remember { mutableStateOf(false) }
+            var rowHeight by remember { mutableIntStateOf(0) }
+            val bottomPadding = with(LocalDensity.current) { 10.dp.roundToPx() }
             val buttons = @Composable {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TvButton(TvItem("cancel", stringResource(if (positive == null) android.R.string.ok
-                        else android.R.string.cancel)) { cancelDialog() }, Modifier.weight(1f).focusRequester(cancel),
-                        allowHold = false)
+                Row(Modifier.onSizeChanged { rowHeight = it.height }, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     fun ready() = scroll.viewportSize > 0 && !scroll.canScrollForward &&
                         !scroll.isScrollInProgress && !reader.moving
+                    TvButton(TvItem("cancel", stringResource(if (positive == null) android.R.string.ok
+                        else android.R.string.cancel)) { cancelDialog() }, Modifier.weight(1f).focusRequester(cancel),
+                        allowHold = false, inView = { height ->
+                            // Cancel can be fully visible while a taller approval
+                            // button or the bottom padding still needs scrolling.
+                            !compact || !scroll.isScrollInProgress && !reader.moving && rowHeight > 0 &&
+                                tvActionInView(scroll.viewportSize + (scroll.maxValue - scroll.value) -
+                                    bottomPadding - rowHeight + height, height, scroll.viewportSize)
+                        })
                     if (positive != null) TvButton(TvItem("approve", positive,
                         available = ready(), locked = scroll.viewportSize > 0 && scroll.canScrollForward) {
                         if (motion.entered && ready()) decide(true)
@@ -377,6 +387,7 @@ internal fun TvConfirm(message: String, positive: String?, approval: Boolean = f
                         else -> return@onPreviewKeyEvent false
                     }
                     if (it.type == KeyEventType.KeyDown) {
+                        if (compact && direction < 0 && !reading && scroll.canScrollBackward) top.requestFocus()
                         val moving = reader.move(scope, scroll, scroll.value) { position ->
                             (direction * maxOf(1f, scroll.viewportSize * .7f))
                                 .coerceIn(-position.toFloat(), (scroll.maxValue - position).toFloat())
@@ -390,9 +401,12 @@ internal fun TvConfirm(message: String, positive: String?, approval: Boolean = f
                     // In a short split window the buttons themselves may wrap.
                     // Scroll the whole dialog, starting at the message instead
                     // of focusing a button and jumping past the consent text.
-                    Column(keys.verticalScroll(scroll).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(message, Modifier.focusRequester(top).onFocusChanged { reading = it.isFocused }.focusable(),
-                            style = MaterialTheme.typography.bodyLarge)
+                    val ring = if (reading) Modifier.border(2.dp, MaterialTheme.colorScheme.primary,
+                        RoundedCornerShape(14.dp)) else Modifier
+                    Column(keys.focusRequester(top).onFocusChanged { reading = it.isFocused }.focusable()
+                        .then(ring).verticalScroll(scroll).padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(message, style = MaterialTheme.typography.bodyLarge)
                         buttons()
                     }
                 } else {

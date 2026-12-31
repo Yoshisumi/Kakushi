@@ -8,6 +8,8 @@ import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -82,9 +84,16 @@ private class ProfileDrag(private val list: LazyListState) {
 
 @Composable
 internal fun ProfileOrderDialog(
-    listing: ProfileListing, dismiss: () -> Unit, save: (String?, List<String>?) -> Unit,
+    listing: ProfileListing, dismiss: () -> Unit, beforeCancel: () -> Unit = {},
+    save: (String?, List<String>?) -> Unit,
 ) {
     val motion = rememberDialogMotion(dismiss)
+    fun cancel(): Boolean {
+        if (motion.closing) return false
+        beforeCancel()
+        return true
+    }
+    fun close() { if (cancel()) motion.close() }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val drag = remember(list) { ProfileDrag(list) }
@@ -130,12 +139,12 @@ internal fun ProfileOrderDialog(
             last = now
         }
     }
-    Dialog(onDismissRequest = { motion.close() },
+    Dialog(onDismissRequest = ::close,
         properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        motion.BackPreview()
+        motion.BackPreview(::cancel)
         Surface(motion.modifier.windowInsetsPadding(pageInsets()).widthIn(max = 660.dp).padding(14.dp),
             shape = MaterialTheme.shapes.extraLarge) {
-            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+            ProfileOrderFrame { viewport ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.p_order), Modifier.weight(1f).padding(12.dp),
                         style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -143,8 +152,8 @@ internal fun ProfileOrderDialog(
                         confirm(null)
                     }
                 }
-                LazyColumn(Modifier.weight(1f, fill = false), state = list,
-                    verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                LazyColumn(viewport, state = list,
+                    verticalArrangement = Arrangement.spacedBy(CardGap)) {
                     itemsIndexed(rows, key = { _, p -> p.id }) { index, p ->
                         val active = drag.id == p.id
                         val placement = if (!active) Modifier.animateItem() else Modifier.zIndex(1f)
@@ -182,13 +191,27 @@ internal fun ProfileOrderDialog(
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton({ motion.close() }) { Text(stringResource(android.R.string.cancel)) }
+                FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
+                    TextButton(::close) { Text(stringResource(android.R.string.cancel)) }
                     TextButton({ confirm(ids) }, enabled = !motion.closing && drag.id == null) {
                         Text(stringResource(R.string.p_save))
                     }
                 }
             }
+        }
+    }
+}
+
+// Keep headers out of the list: drag targets use the profile indices.
+@Composable
+private fun ProfileOrderFrame(content: @Composable (Modifier) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(12.dp)) {
+        val layout = DialogLayout(maxWidth, maxHeight, LocalDensity.current.fontScale)
+        val frame = rememberScrollState()
+        Column(if (layout.wholeScroll) Modifier.verticalScroll(frame) else Modifier) {
+            val viewport = if (layout.wholeScroll) Modifier.heightIn(max = layout.bodyHeight)
+                else Modifier.weight(1f, fill = false)
+            content(viewport)
         }
     }
 }

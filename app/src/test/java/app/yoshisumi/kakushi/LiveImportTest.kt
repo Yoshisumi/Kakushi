@@ -147,6 +147,40 @@ class LiveImportTest {
         assertNull(draft.take())
     }
 
+    @Test fun aGeoReplyBelongsOnlyToTheExactOpenRequest() = runBlocking {
+        add("First")
+        val consent = LocalConsent()
+        val original = LocalConsent.GeoPrompt()
+        consent.geoPrompt = original
+        consent.finishGeo(original, true)
+        assertTrue(original.result.await())
+        assertNull(consent.geoPrompt)
+
+        val cancelled = LocalConsent.GeoPrompt().apply {
+            start = LocalStart(active, ProfileStore.selectionGeneration, 1, starts.permit)
+        }
+        consent.geoPrompt = cancelled
+        consent.finishGeo(cancelled, false)
+        assertFalse(cancelled.result.await())
+        assertNull(consent.geoPrompt)
+
+        val current = LocalConsent.GeoPrompt().apply {
+            start = LocalStart(active, ProfileStore.selectionGeneration, 1, starts.permit)
+        }
+        consent.geoPrompt = current
+        consent.finishGeo(cancelled, true)
+        assertSame(current, consent.geoPrompt)
+        assertFalse(current.result.isCompleted)
+        assertNull(LocalConsent().geoPrompt)
+        starts.stop()
+        consent.finishGeo(current, true)
+        consent.finishGeo(current, false)
+        assertTrue(current.result.await())
+        assertSame(current, consent.geoPrompt)
+        assertThrows(ProfileConflict::class.java) { checkNotNull(current.start).verify(store, 1) }
+        Unit
+    }
+
     @Test fun restartConsentCannotRestoreAnOldServiceOrTurnIntoRootCapture() {
         val draft = LocalConsent()
         val vpn = NetworkSettings()

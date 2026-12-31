@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -39,6 +40,7 @@ internal fun dialogPreview(progress: Float, start: Float = 1f): Float =
 internal class DialogMotion {
     private val progress = Animatable(0f)
     private var afterDismiss by mutableStateOf<(() -> Unit)?>(null)
+    private var dismissed = false
     val closing get() = afterDismiss != null
     val entered get() = !closing && progress.value == 1f
     val modifier = Modifier.frame(editor = false)
@@ -92,14 +94,20 @@ internal class DialogMotion {
     }
 
     @Composable
-    fun Animate(dismiss: () -> Unit) {
+    fun Animate(dismiss: () -> Unit, retainedDraft: Boolean = false) {
         val onDismiss by rememberUpdatedState(dismiss)
         val action = afterDismiss
+        // A new Activity must not reopen a draft that was already dismissed.
+        // Drop it on an interrupted exit, without replaying the queued action.
+        if (retainedDraft) DisposableEffect(this) {
+            onDispose { if (closing && !dismissed) onDismiss() }
+        }
         LaunchedEffect(action) {
             if (action == null) {
                 progress.animateTo(1f, tween(220, easing = LinearOutSlowInEasing))
             } else {
                 progress.animateTo(0f, tween((140 * progress.value).roundToInt(), easing = FastOutLinearInEasing))
+                dismissed = true
                 onDismiss()
                 action()
             }
@@ -111,6 +119,13 @@ internal class DialogMotion {
 internal fun rememberDialogMotion(dismiss: () -> Unit): DialogMotion {
     val motion = remember { DialogMotion() }
     motion.Animate(dismiss)
+    return motion
+}
+
+@Composable
+internal fun rememberDraftMotion(dismiss: () -> Unit): DialogMotion {
+    val motion = remember { DialogMotion() }
+    motion.Animate(dismiss, retainedDraft = true)
     return motion
 }
 
@@ -147,10 +162,20 @@ internal fun Density.dialogLimits(
 @Composable
 internal fun Modifier.dialogBounds(): Modifier {
     val host = LocalWindowInfo.current
-    val safe = pageInsets()
+    val safe = if (LocalTelevision.current) tvWindowInsets() else pageInsets()
     return layout { measurable, constraints ->
         val child = measurable.measure(dialogLimits(host.containerSize, safe, layoutDirection, constraints))
         layout(child.width, child.height) { child.placeRelative(0, 0) }
+    }
+}
+
+// Same single-pass window constraints as KakushiAlertDialog, for pickers
+// and detail windows which draw their own Surface rather than an alert.
+@Composable
+internal fun BoundedDialog(onDismissRequest: () -> Unit, content: @Composable () -> Unit) {
+    val bounds = Modifier.dialogBounds().widthIn(max = 560.dp)
+    Dialog(onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(bounds, propagateMinConstraints = true) { content() }
     }
 }
 
@@ -173,8 +198,12 @@ internal fun KakushiAlertDialog(
     onDismissRequest: () -> Unit, modifier: Modifier = Modifier,
     title: (@Composable () -> Unit)? = null, text: @Composable () -> Unit,
     confirmButton: @Composable () -> Unit, dismissButton: (@Composable () -> Unit)? = null,
-    properties: DialogProperties = DialogProperties(), scrollBody: Boolean = false,
+    dismissOnBackPress: Boolean = true, scrollBody: Boolean = false,
 ) {
+    // A platform-width floating window can measure the same text field twice
+    // with different widths on every pass (e.g. 272 and 281 dp). Let our safe
+    // bounds and Material's width cap own the width in one pass instead.
+    val properties = DialogProperties(dismissOnBackPress = dismissOnBackPress, usePlatformDefaultWidth = false)
     BasicAlertDialog(onDismissRequest, modifier.dialogBounds(), properties) {
         Surface(shape = AlertDialogDefaults.shape, color = AlertDialogDefaults.containerColor) {
             BoxWithConstraints(propagateMinConstraints = true) {

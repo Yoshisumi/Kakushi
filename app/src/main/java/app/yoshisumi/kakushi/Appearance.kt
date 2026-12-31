@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,6 +50,32 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 
 internal val LocalNothing = staticCompositionLocalOf { false }
 internal val LocalTelevision = staticCompositionLocalOf { false }
+
+// Full-radius cards stand alone. Joined settings keep a much narrower seam.
+internal val CardGap = 6.dp
+
+@Composable
+internal fun groupedRowGap(): Dp = if (LocalNothing.current) 1.dp else 2.dp
+
+@Composable
+internal fun GroupedRows(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(groupedRowGap()), content = content)
+}
+
+// Page and TabBody already add one seam BETWEEN lazy items, not inside one.
+// Round the total first so fractional densities still match a plain 6 dp gap.
+@Composable
+internal fun pageCardPadding(): Dp {
+    val seam = groupedRowGap()
+    return with(LocalDensity.current) {
+        (CardGap.roundToPx() - seam.roundToPx()).toDp()
+    }
+}
+
+@Composable
+internal fun PageCardGap() {
+    Spacer(Modifier.height(pageCardPadding()))
+}
 
 // Clip the indication inside the existing card background, not the hit target.
 internal fun Modifier.roundedInput(radius: Dp = 12.dp) = clip(RoundedCornerShape(radius))

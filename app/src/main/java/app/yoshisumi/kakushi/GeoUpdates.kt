@@ -16,8 +16,9 @@ import android.os.Build
 import android.os.PersistableBundle
 import android.os.Process
 import android.net.Uri
-import java.io.File
 import androidx.core.content.edit
+import java.io.DataInputStream
+import java.io.File
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 import kotlinx.coroutines.*
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 private const val GEO_JOB = 0x4b5002
 private const val GEO_CONNECTED_JOB = 0x4b5085
+private const val GEO_DUE_JOB = 0x4b5087
 private const val DAYS = "days"
 private const val LAST = "last-complete"
 
@@ -39,41 +41,65 @@ internal fun geoPeriodMillis(days: Int): Long {
     return days * 86_400_000L
 }
 
+// Only the GeoBatch owner writes this snapshot. A recreated chooser skips
+// completed files even if cancellation raced the return from Dispatchers.IO.
+internal class GeoRefresh {
+    @Volatile var completed = emptySet<String>()
+        private set
+    private val downloaded = mutableSetOf<String>()
+    val allDownloaded get() = downloaded.containsAll(geoFiles)
+
+    fun installed(name: String, online: Boolean) {
+        if (online) downloaded.add(name) else downloaded.remove(name)
+        completed += name
+    }
+}
+
 internal object GeoUpdates {
     private val batch = GeoBatch()
     val running: StateFlow<Boolean> = batch.running
     val revision: StateFlow<Long> = batch.revision
 
-    suspend fun receive(context: Context, input: java.io.DataInputStream, progress: (String) -> Unit) {
+    suspend fun receive(context: Context, progress: (String) -> Unit,
+        listen: suspend (install: suspend (DataInputStream) -> Unit) -> Unit,
+    ) {
+        // Reserve before displaying the one-time QR. A scheduled job starting
+        // while the phone is scanning must not consume an accepted invitation.
         batch.run(exclusive = true) {
-            val base = context.noBackupFilesDir.canonicalFile
-            val files = mutableMapOf<String, File>()
-            val task = currentCoroutineContext()
-            try {
-                for (name in geoFiles) {
-                    progress(name)
-                    val file = File.createTempFile("geo-download-", ".tmp", base)
-                    files[name] = file
-                    file.outputStream().use { out -> input.readDatabase(out) { task.ensureActive() } }
-                    verifyDatabase(file, name)
-                }
-                val store = GlobalGeoStore(base)
-                for ((name, file) in files) store.install(name, file, GeoSource.Manual.id) { task.ensureActive() }
-                saveGeoSource(base, GeoSource.Manual)
-                files.size
-            } finally {
-                files.values.forEach { it.delete() }
-            }
+            listen { input -> installReceived(context, input, progress) }
+            geoFiles.size
         }
     }
 
-    suspend fun download(context: Context, source: GeoSource, requested: Set<String>,
-        progress: (GeoProgress) -> Unit): Int =
-        runDownload(context, source, requested, progress, manual = true) {
+    private suspend fun installReceived(context: Context, input: DataInputStream, progress: (String) -> Unit) {
+        val base = context.noBackupFilesDir.canonicalFile
+        val files = mutableMapOf<String, File>()
+        val task = currentCoroutineContext()
+        try {
+            for (name in geoFiles) {
+                task.ensureActive()
+                progress(name)
+                val file = File.createTempFile("geo-download-", ".tmp", base)
+                files[name] = file
+                file.outputStream().use { out -> input.readDatabase(out) { task.ensureActive() } }
+                verifyDatabase(file, name)
+            }
+            val store = GlobalGeoStore(base)
+            for ((name, file) in files) {
+                store.install(name, file, GeoSource.Manual.id, selectSource = true) { task.ensureActive() }
+            }
+        } finally {
+            files.values.forEach { it.delete() }
+        }
+    }
+
+    suspend fun download(context: Context, source: GeoSource, requested: Set<String>, round: GeoRefresh,
+        failed: (String, GeoFailure) -> Unit, progress: (GeoProgress) -> Unit): Int =
+        runDownload(context, source, requested, progress, manual = true, round = round, failed = failed) {
             it.openConnection() as HttpsURLConnection
         }
 
-    suspend fun local(context: Context, name: String, uri: Uri) {
+    suspend fun local(context: Context, name: String, uri: Uri, round: GeoRefresh) {
         batch.run(exclusive = true) {
             val base = context.noBackupFilesDir.canonicalFile
             require(name in geoFiles && uri.scheme == "content")
@@ -86,11 +112,11 @@ internal object GeoUpdates {
                         out.fd.sync()
                     }
                 }
-                GlobalGeoStore(base).install(name, staged, GeoSource.Manual.id) { task.ensureActive() }
+                GlobalGeoStore(base).install(name, staged, GeoSource.Manual.id, selectSource = true) { task.ensureActive() }
+                round.installed(name, online = false)
             } finally {
                 staged.delete()
             }
-            saveGeoSource(base, GeoSource.Manual)
             1
         }
     }
@@ -132,22 +158,26 @@ internal object GeoUpdates {
 
     private suspend fun runDownload(
         context: Context, source: GeoSource, requested: Set<String>, progress: (GeoProgress) -> Unit,
-        manual: Boolean, connected: () -> Boolean = { true }, open: (URL) -> HttpsURLConnection,
+        manual: Boolean, round: GeoRefresh = GeoRefresh(), connected: () -> Boolean = { true },
+        failed: (String, GeoFailure) -> Unit = { _, _ -> }, open: (URL) -> HttpsURLConnection,
     ): Int = batch.run(exclusive = true) {
         try {
             val base = context.applicationContext.noBackupFilesDir.canonicalFile
             require(source.root != null)
-            if (manual) saveGeoSource(base, source)
-            else if (readGeoSource(base) != source || !connected()) return@run 0
+            // A different owner may have completed while this job was binding.
+            if (!manual && (!connected() || !due(context, interval(context)) || readGeoSource(base) != source)) return@run 0
             val store = GlobalGeoStore(base)
             val task = currentCoroutineContext()
             val count = downloadGeoAssets(base, { name, staged, origin ->
-                store.install(name, staged, origin) {
+                store.install(name, staged, origin, selectSource = manual) {
                     task.ensureActive()
                     if (!connected()) throw CancellationException()
                 }
-            }, source, requested, progress, open)
-            if (count == geoFiles.size) preferences(context).edit { putLong(LAST, System.currentTimeMillis()) }
+                round.installed(name, online = true)
+            }, source, requested, progress, failed, open)
+            if (count > 0 && round.allDownloaded) {
+                preferences(context).edit { putLong(LAST, System.currentTimeMillis()) }
+            }
             count
         } catch (e: CancellationException) {
             throw e
@@ -160,6 +190,26 @@ internal object GeoUpdates {
         context.getSharedPreferences("geo-updates", Context.MODE_PRIVATE)
 
     fun interval(context: Context): Int = preferences(context).getInt(DAYS, 0)
+
+    private fun due(context: Context, days: Int) =
+        geoDue(days, preferences(context).getLong(LAST, 0), System.currentTimeMillis())
+
+    // Android may run a periodic job anywhere in its flex window. When that
+    // precedes LAST + period, keep one unmetered check for the actual due time.
+    @Synchronized private fun scheduleRemainder(context: Context, days: Int) {
+        if (interval(context) != days) return
+        val scheduler = checkNotNull(context.getSystemService(JobScheduler::class.java))
+        if (scheduler.getPendingJob(GEO_JOB)?.extras?.getInt(DAYS) != days) return
+        val elapsed = System.currentTimeMillis() - preferences(context).getLong(LAST, 0)
+        val wait = (geoPeriodMillis(days) - elapsed).coerceIn(0L, geoPeriodMillis(days))
+        val job = JobInfo.Builder(GEO_DUE_JOB, ComponentName(context, GeoUpdateJob::class.java))
+            .setExtras(PersistableBundle().apply { putInt(DAYS, days) })
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
+            .setMinimumLatency(wait)
+            .setPersisted(true)
+            .build()
+        check(scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS)
+    }
 
     // Called by :concord. The scheduler, unlike SharedPreferences, is shared
     // between processes. A missed period can be caught up on the next connection.
@@ -174,25 +224,33 @@ internal object GeoUpdates {
 
     suspend fun updateIfDue(context: Context, params: JobParameters): Boolean {
         val days = interval(context)
-        if (params.jobId == GEO_JOB && params.extras.getInt(DAYS) != days) return false
+        if (days == 0) return false
+        if ((params.jobId == GEO_JOB || params.jobId == GEO_DUE_JOB) && params.extras.getInt(DAYS) != days) return false
         val source = withContext(Dispatchers.IO) { readGeoSource(context.noBackupFilesDir) }
             ?.takeIf { it.root != null } ?: return false
-        if (!geoDue(days, preferences(context).getLong(LAST, 0), System.currentTimeMillis())) return false
+        if (!due(context, days)) {
+            if (params.jobId == GEO_JOB) withContext(Dispatchers.IO) { scheduleRemainder(context, days) }
+            return false
+        }
         val proxy = (context.applicationContext as KakushiApp).proxy
         proxy.startPage(false)
         try {
             val state = proxy.state
-            withTimeoutOrNull(5000) { awaitDeviceControlState { state.phase != "checking" } } ?: return false
+            withTimeoutOrNull(5000) { awaitDeviceControlState { state.phase != "checking" } }
+                ?: return interval(context) == days
             val session = state.sessionId
             fun connected() = state.homeControl.allowsGeoUpdate(session) && interval(context) == days
-            if (!connected() || running.value) return false
+            if (!connected() || !due(context, days)) return false
+            // The current owner may fail or be cancelled. Recheck eligibility
+            // and the last completed round when JobScheduler calls back.
+            if (running.value) return true
             return supervisorScope {
                 val transfer = async(Dispatchers.IO) { downloadScheduled(context, params, source, ::connected) }
                 val guard = launch {
                     while (transfer.isActive && connected()) delay(250)
                     if (transfer.isActive) transfer.cancel()
                 }
-                try { transfer.await() < geoFiles.size } finally { guard.cancel() }
+                try { transfer.await() < geoFiles.size && due(context, days) } finally { guard.cancel() }
             }
         } finally {
             proxy.stopPage(false)
@@ -234,6 +292,8 @@ internal object GeoUpdates {
         val period = geoPeriodMillis(days)
         val scheduler = checkNotNull(context.getSystemService(JobScheduler::class.java))
         val current = scheduler.getPendingJob(GEO_JOB)
+        val catchUp = scheduler.getPendingJob(GEO_DUE_JOB)
+        if (catchUp != null && (days == 0 || catchUp.extras.getInt(DAYS) != days)) scheduler.cancel(GEO_DUE_JOB)
         if (days == 0) {
             if (current != null) scheduler.cancel(GEO_JOB)
             if (scheduler.getPendingJob(GEO_CONNECTED_JOB) != null) scheduler.cancel(GEO_CONNECTED_JOB)

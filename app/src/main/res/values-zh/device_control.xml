@@ -8,7 +8,7 @@
     <string name="device_control_title">远程控制</string>
     <string name="device_control_group_number">代理组 %1$d</string>
     <string name="device_control_resume">恢复对方设备的流量接管</string>
-    <string name="device_control_offline">请检查设备地址、网络连接和对方的远程控制开关。</string>
+    <string name="device_control_offline">请检查设备地址和网络连接，并确认对方已开启远程控制。</string>
     <string name="device_control_failed">操作失败，请在对方设备上检查 Kakushi。</string>
     <string name="device_control_timeout">未收到确认，请刷新查看当前状态。</string>
     <string name="device_control_changed">连接或列表已变化，请刷新后重新选择。</string>

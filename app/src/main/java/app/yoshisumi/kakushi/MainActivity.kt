@@ -190,7 +190,6 @@ abstract class ImportActivity : KakushiActivity() {
 }
 
 class HomeActivity : ImportActivity() {
-    private var geoPrompt by mutableStateOf<CompletableDeferred<Boolean>?>(null)
     internal lateinit var tabs: TabNavigation
         private set
     internal var tvPairRequest by mutableIntStateOf(0)
@@ -211,6 +210,8 @@ class HomeActivity : ImportActivity() {
         super.onCreate(savedInstanceState)
         tabs = TabNavigation(savedInstanceState?.getString("mainTab"))
         manualGroupsOnly = savedInstanceState?.getBoolean("manualGroups") == true
+        // Reattach only the preflight waiter, never a transfer or service start.
+        consent.geoPrompt?.takeIf { it.start != null }?.let { prepareStart(geo = it) }
         if (savedInstanceState == null && intent.getBooleanExtra("tvPair", false)) tvPairRequest++
         // An interrupted Android 12 switch can leave two icons even after
         // an OS upgrade. Reconcile in the background on a fresh launch.
@@ -230,23 +231,23 @@ class HomeActivity : ImportActivity() {
                             runCatching { readGeoSource(noBackupFilesDir) == null && availableGeo().size < geoFiles.size }
                                 .getOrDefault(false)
                         }
-                        if (first && geoPrompt == null && !state.running && !state.preparing && tvPairRequest == 0)
-                            geoPrompt = CompletableDeferred()
+                        if (first && consent.geoPrompt == null && !state.running && !state.preparing && tvPairRequest == 0)
+                            consent.geoPrompt = LocalConsent.GeoPrompt()
                         checked = true
                     }
                 }
-                geoPrompt?.let { prompt ->
-                    key(prompt) {
-                        GeoChooser { ready ->
-                            geoPrompt = null
-                            prompt.complete(ready)
+                val promptDialog: @Composable () -> Unit = {
+                    consent.geoPrompt?.let { prompt ->
+                        key(prompt) {
+                            GeoChooser(choice = prompt.choice) { ready -> consent.finishGeo(prompt, ready) }
                         }
                     }
                 }
                 if (LocalTelevision.current) {
-                    TvHome(options, ::toggle)
+                    TvHome(options, ::toggle, promptDialog)
                     return@KakushiTheme
                 }
+                promptDialog()
                 val current = tabs.current
                 pages.SaveableStateProvider(current.name) {
                     when (current) {
@@ -301,24 +302,30 @@ class HomeActivity : ImportActivity() {
         } else if (!control.add) prepareStart(control)
     }
 
-    private fun prepareStart(control: HomeControl? = null, returned: LocalStart? = null) {
+    private fun prepareStart(
+        control: HomeControl? = null, returned: LocalStart? = null, geo: LocalConsent.GeoPrompt? = null,
+    ) {
         if (state.preparing || consent.pending != null) {
-            if (returned != null) state.error = R.string.start_retry
+            if (geo != null && consent.geoPrompt === geo) consent.geoPrompt = null
+            if (returned != null || geo != null) state.error = R.string.start_retry
             return
         }
         lifecycleScope.launch {
             state.preparing = true
             try {
                 val permit = (application as KakushiApp).starts.permit
-                val start = returned ?: withContext(Dispatchers.IO) {
+                val start = returned ?: geo?.start ?: withContext(Dispatchers.IO) {
                     applicationContext.profileStore().localStart(checkNotNull(control).profileVersion,
                         lastStartedSession(), permit)
                 }
-                if (returned == null && withContext(Dispatchers.IO) { availableGeo().size < geoFiles.size }) {
-                    val prompt = geoPrompt ?: CompletableDeferred<Boolean>().also { geoPrompt = it }
-                    if (!prompt.await()) return@launch
-                    start.checkSelection()
+                if (geo != null || returned == null && withContext(Dispatchers.IO) { availableGeo().size < geoFiles.size }) {
+                    val prompt = geo ?: consent.geoPrompt ?: LocalConsent.GeoPrompt().also { consent.geoPrompt = it }
+                    prompt.start = start
+                    if (!prompt.result.await()) return@launch
                     lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
+                    if (consent.geoPrompt !== prompt) return@launch
+                    consent.geoPrompt = null
+                    start.checkSelection()
                 }
                 // Consent can precede the first service reply after onStart.
                 state.awaitProfileWrite()
@@ -389,6 +396,8 @@ class HomeActivity : ImportActivity() {
 class SettingsActivity : KakushiActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A TV switch can recreate the window before the phone dialog exits.
+        if (television) return finish()
         setContent { KakushiTheme { Settings(it, state, back = ::finish) } }
     }
 }

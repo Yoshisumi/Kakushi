@@ -218,7 +218,7 @@ internal fun TabBody(
     val nothing = LocalNothing.current
     val split = second != null && layout.split
     val padding = pageContentPadding()
-    val spacing = Arrangement.spacedBy(if (nothing) 1.dp else 2.dp)
+    val spacing = Arrangement.spacedBy(groupedRowGap())
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Box(contentAlignment = Alignment.TopCenter) {
             Row(Modifier.pageWidth(nothing, split || grid).fillMaxHeight(),

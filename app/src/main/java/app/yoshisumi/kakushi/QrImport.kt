@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
@@ -114,26 +116,41 @@ internal fun QrImport(context: Context, draft: BatchImportDraft, enabled: Boolea
             if (text == null) draft.finishQr(request) else draft.receiveQr(request, text)
         }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        @Composable fun Choice(label: String, icon: Int, photo: Boolean) {
-            OutlinedButton(onClick = {
-                if (preview == null || raw != draft.raw) return@OutlinedButton
-                draft.beginQr(photo, preview) ?: return@OutlinedButton
-                haptics.step()
-            }, enabled = enabled, modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)) {
-                Icon(painterResource(icon), null, Modifier.size(20.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(label)
-            }
-        }
-        Choice(stringResource(R.string.scan), R.drawable.scan, photo = false)
-        Choice(stringResource(R.string.photo), R.drawable.photo, photo = true)
+    QrChoices(enabled) { photo ->
+        if (preview == null || raw != draft.raw) return@QrChoices
+        draft.beginQr(photo, preview) ?: return@QrChoices
+        haptics.step()
     }
     AnimatedContent(draft.inputIssue, label = "Import input feedback") { message ->
         if (message != null) Text(stringResource(message),
             color = if (message == R.string.batch_tip) MaterialTheme.colorScheme.onSurfaceVariant
                 else MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+internal fun QrChoices(enabled: Boolean, choose: (Boolean) -> Unit) {
+    val scan = stringResource(R.string.scan)
+    val photoLabel = stringResource(R.string.photo)
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge
+    val widest = maxOf(measurer.measure(scan, style).size.width, measurer.measure(photoLabel, style).size.width)
+    val choiceWidth = with(LocalDensity.current) { widest.toDp() + 42.dp } // padding, icon and gap
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val stacked = maxWidth < choiceWidth * 2 + CardGap
+        @Composable fun Choice(label: String, icon: Int, photo: Boolean, modifier: Modifier) {
+            OutlinedButton(onClick = { choose(photo) }, enabled = enabled, modifier = modifier,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)) {
+                Icon(painterResource(icon), null, Modifier.size(20.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(label)
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(CardGap),
+            verticalArrangement = Arrangement.spacedBy(CardGap), maxItemsInEachRow = if (stacked) 1 else 2) {
+            Choice(scan, R.drawable.scan, false, Modifier.weight(1f))
+            Choice(photoLabel, R.drawable.photo, true, Modifier.weight(1f))
+        }
     }
 }

@@ -23,12 +23,19 @@
     <string name="geo_source_global">グローバル</string>
     <string name="geo_source_mirror">ミラー</string>
     <string name="geo_download_done">グローバルデータベースを更新しました</string>
-    <string name="geo_download_partial">3 件のデータベースのうち %1$d 件を更新しました</string>
-    <string name="geo_download_failed">データベースのダウンロードに失敗しました。ネットワーク接続を確認して、もう一度お試しください。</string>
+    <string name="geo_download_partial">%2$d 件のデータベースのうち %1$d 件を更新しました</string>
+    <string name="geo_download_failed">ダウンロードできませんでした。再試行するか、別の取得元を選択してください。</string>
+    <string name="geo_download_connect">ダウンロードサーバーに接続できません</string>
+    <string name="geo_download_tls">TLS 接続に失敗しました</string>
+    <string name="geo_download_data">応答が無効か不完全です</string>
+    <string name="geo_download_store">データベースの検証または保存に失敗しました</string>
+    <string name="geo_update_busy">別のデータベース更新が進行中です</string>
+    <string name="geo_changed">端末のデータベースまたはプロファイルが変更されました。ファイルを確認してから再送信してください。</string>
     <string name="geo_schedule_failed">自動更新を設定できませんでした</string>
     <string name="geo_priority">現在のプロファイルに手動でインポートしたファイルがグローバルデータベースより優先されます。</string>
     <string name="geo_manual_section">現在のプロファイル · %1$s</string>
     <string name="local_access">ローカルネットワークの権限</string>
+    <string name="local_access_denied">ローカルネットワークにアクセスできません。端末の設定で許可してください。</string>
     <string name="local_access_summary">LAN 内の端末とのペア設定や遠隔操作、プロキシや DNS サーバーへのアクセスに使用</string>
     <string name="geo_source_pick">地理データベースの取得元</string>
     <string name="geo_phone">スマートフォンから読み込む</string>
@@ -37,5 +44,5 @@
     <string name="geo_send">データベースを 3 件送信</string>
     <string name="geo_existing">端末のデータベースを使用</string>
     <string name="geo_selected">ファイルを選択済み</string>
-    <string name="geo_unmetered">プロキシに接続中で、従量制でないネットワークの場合のみ自動更新します。</string>
+    <string name="geo_unmetered">従量制でないネットワークで、プロキシに接続中かつ一時停止していない場合のみ自動更新します。</string>
 </resources>

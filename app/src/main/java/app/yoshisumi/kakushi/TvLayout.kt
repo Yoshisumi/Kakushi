@@ -70,10 +70,8 @@ internal fun InterfaceModeRow(options: Appearance, first: Boolean = false, last:
                         if (selected) motion.close()
                         else if (!motion.closing) {
                             haptics.step()
-                            motion.close {
-                                options.changeInterfaceMode(mode)
-                                activity?.finish()
-                            }
+                            motion.close { activity?.finish() }
+                            options.changeInterfaceMode(mode)
                         }
                     }, verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(selected, null)
@@ -126,6 +124,13 @@ internal class TvRailSize(height: Float) {
         else -> 2
     }
     val button = if (height >= 282f) 54 else 48
+}
+
+// Already excludes the dialog margins and content padding. Keep the code
+// at the top of a single viewport even when the instructions span pages.
+internal class TvGeoLayout(width: Float, height: Float, fontScale: Float) {
+    val side = minOf(240f, width - 2f, height - 2f).coerceAtLeast(0f)
+    val inline = width - side - 16f >= 220f * fontScale.coerceAtLeast(1f)
 }
 
 internal val LocalTvEnd = compositionLocalOf { 0.dp }

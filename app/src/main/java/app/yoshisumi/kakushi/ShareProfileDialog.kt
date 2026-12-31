@@ -79,10 +79,15 @@ private fun ShareProfileContent(profile: ProfileInfo) {
     }
     when (val state = result) {
         null -> CircularProgressIndicator()
-        ShareProfileResult.Unavailable -> Text(stringResource(R.string.share_profile_unavailable))
-        ShareProfileResult.TooLong -> Text(stringResource(R.string.share_profile_too_long))
+        ShareProfileResult.Unavailable -> ShareMessage(R.string.share_profile_unavailable)
+        ShareProfileResult.TooLong -> ShareMessage(R.string.share_profile_too_long)
         is ShareProfileResult.Code -> ShareProfileQr(state.modules)
     }
+}
+
+@Composable
+private fun ShareMessage(message: Int) {
+    Text(stringResource(message), Modifier.verticalScroll(rememberScrollState()))
 }
 
 @Composable
@@ -90,7 +95,7 @@ private fun ShareProfileQr(modules: BitMatrix) {
     val label = stringResource(R.string.share_profile_qr)
     var fits by remember(modules) { mutableStateOf(true) }
     Box(Modifier.size(280.dp).onSizeChanged { fits = minOf(it.width, it.height) >= modules.width }) {
-        if (!fits) Text(stringResource(R.string.share_profile_unavailable))
+        if (!fits) ShareMessage(R.string.share_profile_unavailable)
         else Canvas(Modifier.fillMaxSize().semantics { contentDescription = label }) {
             drawModules(modules)
         }

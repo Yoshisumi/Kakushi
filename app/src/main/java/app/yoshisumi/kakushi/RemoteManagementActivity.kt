@@ -43,6 +43,10 @@ internal class RemoteDevice(private val app: KakushiApp, private val peer: Devic
     val name = peer.name
     val id = peer.id
 
+    // Use the same grant for the command owner and for the transport. An ID
+    // alone may refer to a replacement record after a route edit.
+    fun bind(writes: RemoteWrites) = writes.bind(peer)
+
     suspend fun call(
         op: String, args: JSONObject = JSONObject(), input: File? = null, output: File? = null,
     ): JSONObject {

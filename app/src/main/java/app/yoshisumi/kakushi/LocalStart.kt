@@ -1,6 +1,10 @@
 package app.yoshisumi.kakushi
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.CompletableDeferred
 
 internal const val EXTRA_LOCAL_START = "localStart"
 
@@ -93,6 +97,23 @@ internal class RestartConsent(
 }
 
 internal class LocalConsent : ViewModel() {
+    // Permission-only pages do not retain an action to run after a grant.
+    enum class LanRequest { Idle, Pending, Denied }
+    var lanRequest by mutableStateOf(LanRequest.Idle)
+
+    class GeoPrompt {
+        val choice = GeoChoice()
+        val result = CompletableDeferred<Boolean>()
+        // A first-run choice has no Start. Only retain the exact request
+        // captured before the document provider took over the foreground.
+        var start: LocalStart? = null
+    }
+    var geoPrompt by mutableStateOf<GeoPrompt?>(null)
+    fun finishGeo(prompt: GeoPrompt, ready: Boolean) {
+        if (geoPrompt !== prompt || !prompt.result.complete(ready)) return
+        if (prompt.start == null || !ready) geoPrompt = null
+    }
+
     var pending: LocalStart? = null
     fun take() = pending.also { pending = null }
     var restart: RestartConsent? = null

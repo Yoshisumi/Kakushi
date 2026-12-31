@@ -45,6 +45,7 @@ internal class ProfileOperations : ViewModel {
     var busy by mutableStateOf(false)
         private set
     var error by mutableStateOf<Int?>(null)
+    var batchResult by mutableStateOf<ProfileUpdateResult?>(null)
     var profileSearch by mutableStateOf<String?>(null)
     var editor by mutableStateOf<ProfileTextDraft?>(null)
         private set

@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -18,6 +19,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.*
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 
@@ -64,6 +66,19 @@ private fun LazyGridLayoutInfo.cell(index: Int, id: String) =
 // Each press has its own identity, including two requests for the same cell
 // in one frame. A cancelled scroll must not erase a more recent destination.
 private class TvGridTarget(val index: Int, val restore: Boolean = false)
+
+private class TvGridTile {
+    val requester = FocusRequester()
+    var contentHeight by mutableIntStateOf(0)
+}
+
+// Include the last partial line, but not a focused title being read in
+// several steps. Its neighbours should remain compact and easy to reach.
+internal inline fun tvGridLineHeight(
+    first: Int, columns: Int, count: Int, viewport: Int, height: (Int) -> Int,
+): Int = (first until minOf(first + columns, count)).maxOfOrNull { index ->
+    height(index).takeIf { it <= viewport } ?: 0
+} ?: 0
 
 // The next line might not be composed yet. Estimate only until the first
 // pixels appear, then use its actual height, including on a ragged last row.
@@ -137,11 +152,12 @@ internal fun TvGrid(
     val ids = remember(rows) { rows.map { it.id } }
     val first = remember { tvInitialRow(nav.tvGridStart(ids, rows, preferSelection, null), columns) }
     val grid = rememberLazyGridState(initialFirstVisibleItemIndex = first)
+    val viewport = remember(grid) { derivedStateOf { grid.layoutInfo.safeHeight } }
     val request = nav.request
     val tail = LocalTvEnd.current
     val restart = LocalTvRestart.current
     val window = LocalWindowInfo.current
-    val attached = remember { mutableMapOf<String, FocusRequester>() }
+    val attached = remember { mutableStateMapOf<String, TvGridTile>() }
     fun active() = request == nav.request && !nav.inRail && window.isWindowFocused
 
     // null means a fresh navigation request. Capture ownership before the
@@ -171,7 +187,7 @@ internal fun TvGrid(
         try {
             grid.reveal(index, id, initial = target.restore && !placed)
             if (pending !== target || !active() || grid.layoutInfo.cell(index, id) == null) return@LaunchedEffect
-            if (attached[id]?.requestFocus() == true) {
+            if (attached[id]?.requester?.requestFocus() == true) {
                 placed = true
                 if (rememberPosition) nav.rememberRow(id, index)
             }
@@ -191,14 +207,25 @@ internal fun TvGrid(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         itemsIndexed(rows, key = { _, row -> row.id }) { index, row ->
-            val requester = remember(row.id) { FocusRequester() }
+            val tile = remember(row.id) { TvGridTile() }
             val reader = remember(row.id, request) { TvReader() }
             DisposableEffect(reader) { onDispose { reader.cancel() } }
-            DisposableEffect(row.id, requester) {
-                attached[row.id] = requester
-                onDispose { attached.remove(row.id, requester) }
+            DisposableEffect(row.id, tile) {
+                attached[row.id] = tile
+                onDispose { attached.remove(row.id, tile) }
             }
-            val modifier = Modifier.focusRequester(requester).onFocusChanged {
+            // Only the padded content shrinks when an expanded title loses
+            // focus. Measuring the stretched surface would lock in its height.
+            val firstInLine = index - index % columns
+            val lineHeight by remember(ids, columns, firstInLine) {
+                derivedStateOf {
+                    tvGridLineHeight(firstInLine, columns, ids.size, viewport.value) {
+                        attached[ids[it]]?.contentHeight ?: 0
+                    }
+                }
+            }
+            val minimum = with(LocalDensity.current) { lineHeight.toDp() }
+            val modifier = Modifier.heightIn(min = minimum).focusRequester(tile.requester).onFocusChanged {
                 if (!it.isFocused) reader.cancel()
                 if (it.isFocused && active() && rememberPosition && pending == null)
                     nav.rememberRow(row.id, index)
@@ -247,6 +274,7 @@ internal fun TvGrid(
                 true
             }
             TvButton(row, modifier, movingFocus = pending?.let { it.index == index },
+                measureContent = { tile.contentHeight = it },
                 inView = { height ->
                     val info = grid.layoutInfo
                     val cell = info.cell(index, row.id)

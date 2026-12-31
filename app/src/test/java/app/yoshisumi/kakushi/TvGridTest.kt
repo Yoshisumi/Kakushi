@@ -23,6 +23,22 @@ class TvGridTest {
         }
     }
 
+    @Test fun aGridLineTracksOnlyItsOwnContentThatFitsInTheSafePane() {
+        val tiles = intArrayOf(85, 116, 89, 54, 66)
+        fun line(first: Int, columns: Int = 3, safe: Int = 360) =
+            tvGridLineHeight(first, columns, tiles.size, safe, tiles::get)
+        assertEquals(116, line(0))
+        assertEquals(66, line(3))
+        tiles[1] = 360
+        assertEquals(360, line(0))
+        assertEquals(89, line(0, safe = 359))
+        tiles[1] = 54
+        assertEquals(89, line(0))
+        assertEquals(85, line(0, columns = 2))
+        assertEquals(66, line(4, columns = 2))
+        assertEquals(0, line(0, safe = 0))
+    }
+
     @Test fun neighboringLinesMoveByOneRowNotAWholeScreen() {
         for (height in listOf(54, 87, 120)) for (count in 2..9) {
             val step = height + 8

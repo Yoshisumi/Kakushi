@@ -1,4 +1,5 @@
 <resources>
+    <string name="access_read_failed">Không thể tải danh sách ứng dụng đã cài đặt.</string>
     <string name="access_allow">Danh sách cho phép</string>
     <string name="access_deny">Danh sách loại trừ</string>
     <string name="access_counts">Cho phép: %1$d · Loại trừ: %2$d</string>

@@ -56,7 +56,7 @@ internal fun DataInputStream.readDatabase(out: OutputStream, active: () -> Unit)
 // A separate ephemeral LAN socket has no dispatch path to device management.
 // Accept one authenticated upload only. Closing the dialog cancels both sockets.
 internal suspend fun Context.receiveGeo(show: (String?) -> Unit, progress: (String) -> Unit) =
-    withContext(Dispatchers.IO) {
+    GeoUpdates.receive(this, progress) { install ->
         val lan = deviceLans().first()
         val identity = deviceIdentity
         ServerSocket().use { listener ->
@@ -78,7 +78,7 @@ internal suspend fun Context.receiveGeo(show: (String?) -> Unit, progress: (Stri
                             listener.close()
                             show(null)
                             socket.soTimeout = 30000
-                            GeoUpdates.receive(this@receiveGeo, input, progress)
+                            install(input)
                             DataOutputStream(channel.output).apply { writeInt(GEO_MAGIC); flush() }
                             Unit
                         }
@@ -90,40 +90,33 @@ internal suspend fun Context.receiveGeo(show: (String?) -> Unit, progress: (Stri
         }
     }
 
-internal fun Context.availableGeo() = profileStore().let { store ->
-    store.geoResources()?.installed ?: store.globalGeoStore().installed()
-}
+internal fun Context.availableGeo() = profileStore().geoSendSnapshot().installed
 
-private fun Context.openDatabase(name: String, uri: Uri?): InputStream {
-    if (uri != null) {
-        require(uri.scheme == "content")
-        return requireNotNull(contentResolver.openInputStream(uri))
-    }
-    val store = profileStore()
-    return store.snapshot {
-        val geo = store.geoResources()
-        val file = geo?.installed?.get(name)
-        if (geo == null || file == null || file.global) return@snapshot store.globalGeoStore().open(name)
-        val dir = if (file.cached) store.concordGeoHome(geo.profile) else store.resolve(geo.profile, "")
-        val path = dir.resolve(file.name)
-        require(path.canonicalFile == path && geoKind(path.name) == name)
-        path.inputStream()
-    }
-}
-
-internal suspend fun Context.sendGeo(target: PairTarget, selected: Map<String, Uri>, progress: (String) -> Unit) =
+internal suspend fun Context.sendGeo(
+    target: PairTarget, selected: Map<String, Uri>, expected: GeoSendSnapshot?, progress: (String) -> Unit,
+) =
     withContext(Dispatchers.IO) {
         require(target.endpoint.address != null)
+        val documents = selected.toMap()
         withRemoteWork(noBackupFilesDir) { directory ->
-            val files = geoFiles.map { name ->
-                progress(name)
-                val file = directory.resolve(name)
-                openDatabase(name, selected[name]).use { input ->
-                    file.outputStream().use { out -> input.copyBounded(out, GEO_MAX) { ensureActive() } }
+            ensureActive()
+            val files = withGeoSendDefaults(documents.keys, expected, { profileStore() }) { defaults ->
+                geoFiles.map { name ->
+                    ensureActive()
+                    progress(name)
+                    val file = directory.resolve(name)
+                    val input = defaults[name] ?: documents.getValue(name).let { uri ->
+                        require(uri.scheme == "content")
+                        requireNotNull(contentResolver.openInputStream(uri))
+                    }
+                    input.use {
+                        file.outputStream().use { out -> input.copyBounded(out, GEO_MAX) { ensureActive() } }
+                    }
+                    verifyDatabase(file, name)
+                    file
                 }
-                verifyDatabase(file, name)
-                file
             }
+            ensureActive()
             contact(target.endpoint, target.pin, joining = false, managing = true) { channel ->
                 val out = DataOutputStream(BufferedOutputStream(channel.output))
                 out.geoHeader(target)

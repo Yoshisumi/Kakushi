@@ -144,6 +144,20 @@ class WifiPolicyTest {
         assertEquals(false, NetworkSnapshot.Ready(NetworkSettings(routeSystemTraffic = false)).wifiPolicyAllowed)
     }
 
+    @Test fun anOpenDraftCannotMoveBetweenVpnAndRootFiles() {
+        fun inMode(mode: CaptureMode) = NetworkSnapshot.Ready(NetworkSettings(captureMode = mode))
+        assertFalse(inMode(CaptureMode.VPN).wifiPolicyModeChanged(null))
+        assertFalse(inMode(CaptureMode.VPN).wifiPolicyModeChanged(true))
+        assertTrue(inMode(CaptureMode.VPN).wifiPolicyModeChanged(false))
+        for (mode in listOf(CaptureMode.TPROXY, CaptureMode.EBPF)) {
+            assertTrue(inMode(mode).wifiPolicyModeChanged(true))
+            assertFalse(inMode(mode).wifiPolicyModeChanged(false))
+        }
+        assertFalse(NetworkSnapshot.Damaged.wifiPolicyModeChanged(true))
+        assertFalse(NetworkSnapshot.Unavailable.wifiPolicyModeChanged(false))
+        assertFalse(NetworkSnapshot.Ready(NetworkSettings(routeSystemTraffic = false)).wifiPolicyModeChanged(false))
+    }
+
     @Test fun absentPolicyDefaultsToUnrestrictedCapture() {
         val file = File(folder.root, "wifi")
         val defaults = WifiPolicyFile(file).read()

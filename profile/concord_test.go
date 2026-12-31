@@ -364,15 +364,23 @@ func TestConcordGeoCache(t *testing.T) {
 }
 
 func TestAndroidGeoSource(t *testing.T) {
-	for source, prefix := range map[string]string{"github": "https://github.com/", "mirror": "https://cdn.jsdelivr.net/", "manual": ""} {
+	for source, prefix := range map[string]string{
+		"github": "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/",
+		"mirror": "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/",
+		"jsd-cf": "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/",
+		"manual": "",
+	} {
 		root := mapping()
 		setField(root, "geox-url", scalar("ignored"))
 		if androidGeoSource(root, source) != nil || fieldValue(root, "geo-auto-update") != "false" {
 			t.Fatal(source)
 		}
-		for _, key := range []string{"mmdb", "geosite", "asn"} {
+		if !globalGeoPointer.MatchString("1:" + source) {
+			t.Fatal("unsupported database source marker", source)
+		}
+		for key, file := range map[string]string{"mmdb": "geoip.metadb", "geosite": "geosite.dat", "asn": "GeoLite2-ASN.mmdb"} {
 			url := fieldValue(overrideChild(root, "geox-url"), key)
-			if !strings.HasPrefix(url, prefix) || (source == "manual") != (url == "") {
+			if source == "manual" && url != "" || source != "manual" && url != prefix+file {
 				t.Fatal(source, key)
 			}
 		}

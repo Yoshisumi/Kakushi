@@ -172,8 +172,9 @@ internal fun InspectLogs(proxy: ProxyClient, back: () -> Unit) {
         item {
             InspectSearch(query) { query = it }
             Choices(listOf(stringResource(R.string.inspect_all), "D", "I", "W", "E"), level) { level = it }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically) {
+                Column {
                     Text("${visible.size} · ${stringResource(R.string.inspect_redacted)}",
                         style = MaterialTheme.typography.labelMedium)
                     if (reading == LogReading.Manual) Text(stringResource(R.string.log_manual),

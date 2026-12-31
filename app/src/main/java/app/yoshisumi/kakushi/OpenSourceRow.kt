@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material3.*
@@ -12,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -107,15 +110,15 @@ private fun DependencyList(document: NoticeDocument, dismiss: () -> Unit) {
         val terms = SearchTerms(query)
         if (terms.isEmpty) entries else entries?.filter { terms.matches(it.title, it.declaration) }
     }
-    NoticeSheet(dismiss) {
-        if (entries == null) NoticeLoading()
+    NoticeSheet(dismiss) { viewport ->
+        if (entries == null) NoticeLoading(viewport)
         else {
             NoticeTitle(stringResource(document.title))
             InspectSearch(query) {
                 query = it
                 scroll.requestScrollToItem(0)
             }
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = scroll) {
+            LazyColumn(viewport, state = scroll) {
                 if (entries.isEmpty()) item { Text(stringResource(R.string.notices_error)) }
                 else if (filtered.isNullOrEmpty()) item { Text(stringResource(R.string.inspect_empty)) }
                 else items(filtered, key = { it.title }) { entry ->
@@ -135,8 +138,8 @@ private fun DependencyList(document: NoticeDocument, dismiss: () -> Unit) {
 }
 
 @Composable
-private fun ColumnScope.NoticeLoading() {
-    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+private fun NoticeLoading(modifier: Modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) { CircularProgressIndicator() }
 }
 
 @Composable
@@ -145,11 +148,11 @@ private fun NoticeReader(title: String, dismiss: () -> Unit, read: () -> List<St
         value = withContext(Dispatchers.IO) { try { read() } catch (_: IOException) { emptyList() } }
     }
     val scroll = rememberLazyListState()
-    NoticeSheet(dismiss) {
+    NoticeSheet(dismiss) { viewport ->
         val content = blocks
-        if (content == null) NoticeLoading()
+        if (content == null) NoticeLoading(viewport)
         else {
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = scroll,
+            LazyColumn(viewport, state = scroll,
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item { NoticeTitle(title) }
                 if (content.isEmpty()) item { Text(stringResource(R.string.notices_error)) }
@@ -160,7 +163,7 @@ private fun NoticeReader(title: String, dismiss: () -> Unit, read: () -> List<St
 }
 
 @Composable
-private fun NoticeSheet(dismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+private fun NoticeSheet(dismiss: () -> Unit, content: @Composable (Modifier) -> Unit) {
     val motion = rememberDialogMotion(dismiss)
     Dialog(onDismissRequest = { motion.close() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         motion.BackPreview()
@@ -170,10 +173,17 @@ private fun NoticeSheet(dismiss: () -> Unit, content: @Composable ColumnScope.()
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
-            Column(Modifier.padding(start = 20.dp, top = 20.dp, end = 20.dp)) {
-                content()
-                TextButton({ motion.close() }, Modifier.align(Alignment.End)) {
-                    Text(stringResource(R.string.back))
+            BoxWithConstraints(Modifier.padding(start = 20.dp, top = 20.dp, end = 20.dp)) {
+                val layout = DialogLayout(maxWidth, maxHeight, LocalDensity.current.fontScale)
+                val frame = rememberScrollState()
+                // Keep search composed across IME resizes, even when the title scrolls away.
+                Column(if (layout.wholeScroll) Modifier.verticalScroll(frame) else Modifier) {
+                    val viewport = if (layout.wholeScroll) Modifier.height(layout.bodyHeight)
+                        else Modifier.weight(1f)
+                    content(viewport.fillMaxWidth())
+                    TextButton({ motion.close() }, Modifier.align(Alignment.End)) {
+                        Text(stringResource(R.string.back))
+                    }
                 }
             }
         }

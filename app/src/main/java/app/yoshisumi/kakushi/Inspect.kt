@@ -11,7 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -53,7 +53,7 @@ internal fun InspectPage(proxy: ProxyClient, back: () -> Unit) {
     val running = proxy.state.running
     if (!running) {
         Page(stringResource(R.string.inspect_tools), back = back) {
-            item { Section(stringResource(if (proxy.state.idle) R.string.idle else R.string.checking)) }
+            item { SectionNote(stringResource(if (proxy.state.idle) R.string.idle else R.string.checking)) }
         }
         return
     }
@@ -113,6 +113,10 @@ internal fun inspectRowColor(checked: Boolean) = with(MaterialTheme.colorScheme)
 }
 
 @Composable
+internal fun inspectAction(label: Int, target: String) =
+    if (target.isBlank()) stringResource(label) else "${stringResource(label)} · $target"
+
+@Composable
 internal fun InspectRow(
     title: String, detail: String, modifier: Modifier = Modifier, checked: Boolean = false,
     contentModifier: Modifier = Modifier,
@@ -152,7 +156,7 @@ internal fun InspectStatus(loading: Boolean, failed: Boolean, refreshEmpty: Bool
         loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
         else -> {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { Section(stringResource(R.string.inspect_empty)) }
+                Box(Modifier.weight(1f)) { SectionNote(stringResource(R.string.inspect_empty)) }
                 if (refreshEmpty) Action(stringResource(R.string.inspect_refresh), Icons.Rounded.Refresh, retry)
             }
         }
@@ -182,14 +186,14 @@ private fun InspectOverview(proxy: ProxyClient, back: () -> Unit) {
     Page(stringResource(R.string.inspect_tools), back = back) {
         item {
             if (result == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-            else if (result.has("error")) Section(stringResource(R.string.inspect_failed))
+            else if (result.has("error")) SectionNote(stringResource(R.string.inspect_failed))
             else {
                 val rss = result.optLong("rss")
                 val memory = if (rss > 0) "  ·  ${stringResource(R.string.home_widget_rss)} " +
                     Formatter.formatShortFileSize(context, rss) else ""
-                Section(stringResource(R.string.inspect_uptime) + " · " +
+                SectionNote(stringResource(R.string.inspect_uptime) + " · " +
                     DateUtils.formatElapsedTime(result.optLong("uptime") / 1000) + memory)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(CardGap)) {
                     listOf("up" to R.string.upload, "down" to R.string.download).forEach { (key, label) ->
                         val speed = if (key == "up") proxy.state.up else proxy.state.down
                         InspectRow(stringResource(label), Formatter.formatShortFileSize(context, result.optLong(key)) +
@@ -387,21 +391,24 @@ private fun InspectList(
                 byTraffic = it
                 reload()
             }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (rows.isEmpty()) "0" else "${from + 1}–$next / $total", Modifier.weight(1f))
-                if (pages.size > 1) Action(stringResource(R.string.inspect_prev), Icons.AutoMirrored.Rounded.ArrowBack) {
-                    if (data === result) previous(result)
-                }
-                if (canAdvance) Action(stringResource(R.string.inspect_next), Icons.AutoMirrored.Rounded.ArrowForward) {
-                    if (current() && data === result) {
-                        snapshot = token
-                        before = 0
-                        refreshRules = false
-                        history = pages + cursor
-                        refresh++
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically) {
+                Text(if (rows.isEmpty()) "0" else "${from + 1}–$next / $total")
+                Row {
+                    if (pages.size > 1) Action(stringResource(R.string.inspect_prev), Icons.AutoMirrored.Rounded.ArrowBack) {
+                        if (data === result) previous(result)
                     }
+                    if (canAdvance) Action(stringResource(R.string.inspect_next), Icons.AutoMirrored.Rounded.ArrowForward) {
+                        if (current() && data === result) {
+                            snapshot = token
+                            before = 0
+                            refreshRules = false
+                            history = pages + cursor
+                            refresh++
+                        }
+                    }
+                    Action(stringResource(R.string.inspect_refresh), Icons.Rounded.Refresh) { reload() }
                 }
-                Action(stringResource(R.string.inspect_refresh), Icons.Rounded.Refresh) { reload() }
                 if (connections && total > 0) TextButton(onClick = { confirm = true }, enabled = !closing) {
                     Text(stringResource(R.string.inspect_close_all))
                 }
@@ -412,7 +419,8 @@ private fun InspectList(
             if (poll?.closeFailed == true) Text(stringResource(R.string.inspect_failed), color = MaterialTheme.colorScheme.error)
         }
         inspectStatus(result == null, result?.has("error") == true, rows.isEmpty()) { reload() }
-        items(rows, key = { if (connections) it.getString("id") else it.getInt("number") }) { row ->
+        itemsIndexed(rows, key = { _, row -> if (connections) row.getString("id") else row.getInt("number") }) { index, row ->
+            if (index > 0) PageCardGap()
             if (connections) {
                 val route = listOf("network", "process", "rule", "chain").map { row.optString(it) }
                     .filter(String::isNotEmpty).joinToString(" · ")
@@ -432,8 +440,9 @@ private fun InspectList(
                             selected = identity
                         }
                     }
-                    InspectRow(row.optString("target"), "$since   $route\n$up\n$down", open) {
-                        if (!closing) Action(stringResource(R.string.inspect_close), Icons.Rounded.Close) {
+                    val target = row.optString("target")
+                    InspectRow(target, "$since   $route\n$up\n$down", open) {
+                        if (!closing) Action(inspectAction(R.string.inspect_close, target), Icons.Rounded.Close) {
                             if (data === result) close(row.getString("id"))
                         }
                     }

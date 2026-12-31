@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -164,12 +165,15 @@ internal fun GroupsPage(state: Dashboard, manualOnly: Boolean, home: () -> Boole
         } else {
             val rows = nodeRowCount(filter.visible.size, columns)
             items(rows, key = { "group:${filter.visible[it * columns].title}" }) { row ->
-                Row(Modifier.animateItem().fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(layout.gap.dp)) {
+                val equalHeight = columns > 1
+                Row(Modifier.animateItem().fillMaxWidth()
+                    .then(if (equalHeight) Modifier.height(IntrinsicSize.Min) else Modifier),
+                    horizontalArrangement = Arrangement.spacedBy(layout.gap.dp)) {
                     repeat(columns) { column ->
                         val index = row * columns + column
                         val group = filter.visible.getOrNull(index)
                         if (group == null) Spacer(Modifier.weight(1f)) else key(group.title) {
-                            Box(Modifier.weight(1f)) {
+                            Box(Modifier.weight(1f).fillMaxHeight(), propagateMinConstraints = true) {
                                 GroupRow(group, routes, row == 0, index + columns >= filter.visible.size,
                                     state.running && state.groupsLoaded, openGroup)
                             }
@@ -430,7 +434,6 @@ internal fun Page(
     bottom: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    val nothing = LocalNothing.current
     val scroll = remember(list) {
         { if (list.firstVisibleItemIndex > 0) Int.MAX_VALUE else list.firstVisibleItemScrollOffset }
     }
@@ -438,7 +441,7 @@ internal fun Page(
         val padding = pageContentPadding()
         LazyColumn(modifier.fillMaxSize(), state = list,
             contentPadding = padding,
-            verticalArrangement = Arrangement.spacedBy(if (nothing) 1.dp else 2.dp),
+            verticalArrangement = Arrangement.spacedBy(groupedRowGap()),
         ) {
             if (large) item(contentType = "largeTitle") { LargeTitle(title, handoff, scroll) }
             content()
@@ -460,6 +463,10 @@ internal fun Page(
         }
     }
 }
+
+// Keep both layers on the same fade interval, finishing before the headline scrolls out.
+private fun compactTitleAlpha(scroll: Int, handoff: Float): Float =
+    ((scroll / handoff - .2f) / .8f).coerceIn(0f, 1f)
 
 @Composable
 internal fun PageFrame(
@@ -485,7 +492,7 @@ internal fun PageFrame(
                 Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (back != null) Action(stringResource(R.string.back), Icons.AutoMirrored.Rounded.ArrowBack, back)
                     Text(title, Modifier.weight(1f).padding(start = 8.dp).graphicsLayer {
-                        alpha = if (!large) 1f else ((scroll() - handoff) / 20.dp.toPx()).coerceIn(0f, 1f)
+                        alpha = if (large) compactTitleAlpha(scroll(), handoff) else 1f
                     }, style = if (back != null) MaterialTheme.typography.titleLarge
                         else MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     HeaderRestart()
@@ -506,7 +513,7 @@ internal fun PageFrame(
 @Composable
 internal fun LargeTitle(title: String, handoff: Float, scroll: () -> Int) {
     Text(title, Modifier.padding(start = 8.dp, bottom = 20.dp).graphicsLayer {
-        alpha = ((1f - scroll() / handoff) / .8f).coerceIn(0f, 1f)
+        alpha = 1f - compactTitleAlpha(scroll(), handoff)
     }, style = MaterialTheme.typography.headlineLarge)
 }
 
@@ -545,8 +552,13 @@ internal fun HeaderActions(vararg actions: HeaderAction) {
 }
 
 @Composable
-internal fun Section(text: String) {
-    Text(text, Modifier.padding(start = 8.dp, top = 20.dp, bottom = if (LocalNothing.current) 14.dp else 8.dp),
+internal fun Section(text: String) = SectionNote(text, Modifier.semantics { heading() })
+
+// Counts, empty states and progress use the section style, but aren't
+// destinations for accessibility "next heading" navigation.
+@Composable
+internal fun SectionNote(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier.padding(start = 8.dp, top = 20.dp, bottom = if (LocalNothing.current) 14.dp else 8.dp),
         style = MaterialTheme.typography.labelLarge,
         color = if (LocalNothing.current) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
 }
@@ -702,7 +714,8 @@ private fun Speed(title: String, bytes: Long, total: Long, modifier: Modifier, r
 internal fun Choices(labels: List<String>, current: Int, enabled: Boolean = true, reselect: Boolean = false,
                      select: (Int) -> Unit) {
     val haptics = LocalHapticFeedback.current
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp).height(IntrinsicSize.Min).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         labels.forEachIndexed { index, label ->
             ChoiceButton(label, index == current, enabled) {
                 if (reselect || index != current) {
@@ -719,7 +732,7 @@ private fun RowScope.ChoiceButton(label: String, selected: Boolean, enabled: Boo
     val colors = MaterialTheme.colorScheme
     val progress by animateFloatAsState(if (selected) 1f else 0f, tween(180), label = "Choice")
     val surface = lerp(colors.surfaceContainer, colors.primary, progress)
-    Surface(selected, onClick = click, modifier = Modifier.weight(1f), enabled = enabled,
+    Surface(selected, onClick = click, modifier = Modifier.weight(1f).fillMaxHeight(), enabled = enabled,
         shape = RoundedCornerShape((12f + 12f * progress).dp),
         color = surface,
         contentColor = readableForeground(surface, lerp(colors.onSurface, colors.onPrimary, progress)),
@@ -735,7 +748,7 @@ internal fun Settings(options: Appearance, state: Dashboard, back: () -> Unit) {
     val title = stringResource(R.string.settings)
     val scroll = rememberScrollState()
     val layout = LocalPageLayout.current
-    val gap = Arrangement.spacedBy(if (LocalNothing.current) 1.dp else 2.dp)
+    val gap = Arrangement.spacedBy(groupedRowGap())
     // This menu has a fixed, small number of rows. Keep them composed so a
     // fling never subcomposes a switch, icon or permission launcher mid-frame.
     PageFrame(title, back, null, { scroll.value }, expanded = layout.split) { large, handoff ->

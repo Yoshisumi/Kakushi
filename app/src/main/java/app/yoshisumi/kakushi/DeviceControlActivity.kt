@@ -1,15 +1,9 @@
 package app.yoshisumi.kakushi
 
-import android.Manifest
-import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings as SystemSettings
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -25,6 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -32,17 +27,125 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+// A route edit can replace the grant without changing its public id.
+internal class RemoteWrites : ViewModel() {
+    private var peer: DevicePeer? = null
+    private var current: RemoteCommands? = null
+
+    fun bind(target: DevicePeer): RemoteCommands {
+        if (target !== peer) {
+            current?.invalidate()
+            peer = target
+            current = RemoteCommands(viewModelScope)
+        }
+        return checkNotNull(current)
+    }
+}
+
+internal class RemoteCommands(private val scope: CoroutineScope?) : ControlWrites {
+    private var valid = true
+    private var pending: Job? = null
+    private class Failure(val label: Int)
+    private val failures = mutableStateListOf<Failure>()
+    override val startup = ControlStartup()
+    private var receipt: Pair<Tool, ToolBatchFeedback>? = null
+    var tool = Tool.Overview
+    var choice = 0
+    var paused by mutableStateOf(false)
+    var level by mutableIntStateOf(0)
+    var dnsType by mutableIntStateOf(0)
+    var batch by mutableStateOf<ToolBatch?>(null)
+        private set
+
+    fun invalidate() {
+        valid = false
+        pending?.cancel()
+        failures.clear()
+    }
+
+    override suspend fun awaitWrite() { pending?.join() }
+
+    fun takeReceipt(tab: Tool): ToolBatchFeedback? {
+        val saved = receipt ?: return null
+        receipt = null
+        return saved.second.takeIf { saved.first == tab }
+    }
+
+    // Only this owner translates a failed write. Neither a detached observer
+    // nor a new reader has to retain the response or handle the same error.
+    fun commit(progress: ToolBatch? = null, write: suspend () -> Unit): Deferred<Boolean> {
+        if (scope == null || !valid || pending != null) return CompletableDeferred(false)
+        batch = progress
+        val tab = tool
+        val job = scope.async(start = CoroutineStart.UNDISPATCHED) {
+            ensureActive()
+            try {
+                write()
+                true
+            } catch (e: Exception) {
+                ensureActive()
+                val label = when {
+                    e is TimeoutCancellationException || e is java.net.SocketTimeoutException -> R.string.device_control_timeout
+                    e !is DeviceControlFailure || e.code == "unconfirmed" -> R.string.remote_unconfirmed
+                    progress == null -> controlExplanation(e)
+                    else -> remoteError(e)
+                }
+                failures.add(Failure(label))
+                false
+            } finally {
+                if (valid && progress != null && progress.planned > 0) {
+                    receipt = tab to ToolBatchFeedback(progress.planned, progress.completed)
+                }
+            }
+        }
+        pending = job
+        job.invokeOnCompletion {
+            if (pending === job) {
+                pending = null
+                batch = null
+            }
+        }
+        return job
+    }
+
+    override suspend fun control(write: suspend () -> Unit) = commit(write = write).await()
+
+    fun client(send: suspend (JSONObject) -> JSONObject) = DeviceControlClient(this, send)
+
+    @Composable
+    fun Feedback() {
+        val context = LocalContext.current
+        val failure = failures.firstOrNull() ?: return
+        LifecycleResumeEffect(failure) {
+            if (failures.remove(failure)) context.automationMessage(failure.label)
+            onPauseOrDispose {}
+        }
+    }
+}
 
 class DeviceControlActivity : KakushiActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val id = intent.getStringExtra("device")?.takeIf { it.isNotBlank() } ?: return finish()
         val app = applicationContext
+        val writes = ViewModelProvider(this)[RemoteWrites::class.java]
         setContent {
             KakushiTheme {
                 var loaded by remember { mutableStateOf(false) }
@@ -68,7 +171,9 @@ class DeviceControlActivity : KakushiActivity() {
                 if (showLanPermission(peer, title)) return@KakushiTheme
                 // A replacement record (including a manually edited route) must
                 // never inherit the previous record's picker or live actions.
-                val client = remember(peer) { DeviceControlClient { app.sendDeviceCommand(peer, it) } }
+                val commands = remember(peer) { writes.bind(peer) }
+                commands.Feedback()
+                val client = remember(commands) { commands.client { app.sendDeviceCommand(peer, it) } }
                 InspectWhileVisible(client) { client.observeRoutes(app.deviceRoutes(checkNotNull(peer.endpoint))) }
                 DeviceControlScreen(title, client, ::finish) { area ->
                     if (DeviceStore.peers.value.any { it === peer } && client.status?.management == true &&
@@ -87,41 +192,16 @@ class DeviceControlActivity : KakushiActivity() {
 @Composable
 internal fun KakushiActivity.showLanPermission(peer: DevicePeer?, title: String): Boolean {
     if (Build.VERSION.SDK_INT < 37 || peer?.endpoint?.address == null) return false
-    var allowed by remember { mutableStateOf(hasLanPermission()) }
-    LifecycleResumeEffect(Unit) {
-        allowed = hasLanPermission()
-        onPauseOrDispose {}
-    }
-    if (allowed) return false
-    var requesting by remember { mutableStateOf(false) }
-    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        requesting = false
-        allowed = it && hasLanPermission()
-    }
-    fun ask() {
-        if (requesting) return
-        requesting = true
-        try {
-            request.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
-        } catch (_: ActivityNotFoundException) {
-            requesting = false
-            automationMessage(R.string.no_settings)
-        }
-    }
+    val lan = rememberLanAccess()
+    if (lan.allowed) return false
     Page(title, back = ::finish, actions = {
         // System settings also let the user recover from a permanent denial.
-        Action(stringResource(R.string.settings), Icons.Rounded.Settings, !requesting) {
-            try {
-                startActivity(Intent(SystemSettings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.fromParts("package", packageName, null)))
-            } catch (_: ActivityNotFoundException) {
-                automationMessage(R.string.no_settings)
-            }
-        }
+        Action(stringResource(R.string.settings), Icons.Rounded.Settings, !lan.pending, lan::settings)
     }) {
         item {
             SettingRow(Icons.Rounded.Home, stringResource(R.string.local_access),
-                enabled = !requesting, onClick = ::ask)
+                if (lan.denied) stringResource(lan.summary) else null, multilineSummary = true,
+                enabled = !lan.pending, onClick = lan::select)
         }
     }
     return true
@@ -162,7 +242,7 @@ private fun DeviceControlScreen(
     }) {
         if (state == null) {
             item {
-                if (notice == null || client.pending) Section(stringResource(R.string.checking))
+                if (notice == null || client.pending) SectionNote(stringResource(R.string.checking))
                 else SettingRow(Icons.Rounded.Refresh, stringResource(R.string.inspect_refresh),
                     stringResource(notice), multilineSummary = true) { client.refresh() }
             }
@@ -222,7 +302,7 @@ private fun DeviceControlScreen(
             }
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(if (LocalNothing.current) 1.dp else 2.dp)) {
+            GroupedRows {
                 Section(stringResource(if (state.management) R.string.remote_complete else R.string.remote_basic))
                 if (state.management) {
                     SettingRow(Icons.AutoMirrored.Rounded.List, stringResource(R.string.p_profiles),
@@ -270,7 +350,9 @@ private fun DeviceControlScreen(
             if (groups.page.rows.size > 8) item { ControlPager(groups, client, enabled) }
         }
     }
-    client.picker?.let { choices ->
+    // apply() clears the live picker immediately. Keep only its exiting rows.
+    var exiting by remember(client) { mutableStateOf<DeviceControlList?>(null) }
+    (exiting ?: client.picker)?.let { choices ->
         val page = groups?.page
         val index = page?.rows?.indexOfFirst { it.id == choices.request.group } ?: -1
         val label = when {
@@ -278,7 +360,7 @@ private fun DeviceControlScreen(
             page != null && index >= 0 -> remoteGroupTitle(page.rows[index].name, page.offset + index)
             else -> stringResource(R.string.inspect_proxies)
         }
-        ControlPicker(label, choices, client)
+        ControlPicker(label, choices, client) { exiting = it }
     }
 }
 
@@ -309,11 +391,15 @@ private fun ControlPager(list: DeviceControlList, client: DeviceControlClient, e
 }
 
 @Composable
-private fun ControlPicker(title: String, list: DeviceControlList, client: DeviceControlClient) {
-    val motion = rememberDialogMotion(client::dismissPicker)
+private fun ControlPicker(title: String, list: DeviceControlList, client: DeviceControlClient,
+    exiting: (DeviceControlList?) -> Unit = {}) {
+    val motion = rememberDialogMotion {
+        exiting(null)
+        client.dismissPicker()
+    }
     val haptics = LocalHapticFeedback.current
     val enabled = client.actionsEnabled && !motion.closing
-    Dialog(onDismissRequest = { motion.close() }) {
+    BoundedDialog(onDismissRequest = { motion.close() }) {
         motion.BackPreview()
         Surface(motion.modifier.semantics { paneTitle = title }, shape = MaterialTheme.shapes.extraLarge) {
             PagedPickerColumn {
@@ -333,7 +419,11 @@ private fun ControlPicker(title: String, list: DeviceControlList, client: Device
                                     if (list !== client.picker || !client.actionsEnabled || motion.closing) return@selectable
                                     val command = list.choice(item)
                                     if (command != null) haptics.step()
-                                    motion.close { if (command != null) client.apply(command) }
+                                    motion.close()
+                                    if (command != null) {
+                                        exiting(list)
+                                        client.apply(command)
+                                    }
                                 }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 val name = if (item.name != "[…]") item.name else {
                                     val type = if (list.request.group == null) R.string.profile else R.string.session_usage_node

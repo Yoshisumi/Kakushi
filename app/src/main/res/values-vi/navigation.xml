@@ -23,12 +23,19 @@
     <string name="geo_source_global">Toàn cục</string>
     <string name="geo_source_mirror">Nguồn dự phòng</string>
     <string name="geo_download_done">Đã cập nhật cơ sở dữ liệu toàn cục</string>
-    <string name="geo_download_partial">Đã cập nhật %1$d/3 cơ sở dữ liệu</string>
-    <string name="geo_download_failed">Không tải được cơ sở dữ liệu. Hãy kiểm tra kết nối mạng rồi thử lại.</string>
+    <string name="geo_download_partial">Đã cập nhật %1$d/%2$d cơ sở dữ liệu</string>
+    <string name="geo_download_failed">Tải xuống thất bại. Hãy thử lại hoặc chọn nguồn khác.</string>
+    <string name="geo_download_connect">Không thể kết nối với máy chủ tải xuống</string>
+    <string name="geo_download_tls">Kết nối TLS thất bại</string>
+    <string name="geo_download_data">Phản hồi không hợp lệ hoặc không đầy đủ</string>
+    <string name="geo_download_store">Không thể xác minh hoặc lưu cơ sở dữ liệu</string>
+    <string name="geo_update_busy">Một tác vụ cập nhật cơ sở dữ liệu khác đang chạy</string>
+    <string name="geo_changed">Cơ sở dữ liệu hoặc hồ sơ trên thiết bị đã thay đổi. Hãy kiểm tra lại các tệp trước khi gửi.</string>
     <string name="geo_schedule_failed">Không thể thiết lập cập nhật tự động</string>
     <string name="geo_priority">Các tệp được nhập thủ công vào cấu hình hiện tại được ưu tiên hơn cơ sở dữ liệu toàn cục.</string>
     <string name="geo_manual_section">Cấu hình hiện tại · %1$s</string>
     <string name="local_access">Quyền truy cập mạng cục bộ</string>
+    <string name="local_access_denied">Chưa có quyền truy cập mạng cục bộ. Hãy cấp quyền trong phần cài đặt hệ thống.</string>
     <string name="local_access_summary">Dùng để ghép nối, điều khiển thiết bị và truy cập proxy, máy chủ DNS trên mạng nội bộ</string>
     <string name="geo_source_pick">Nguồn cơ sở dữ liệu địa lý</string>
     <string name="geo_phone">Nhập từ điện thoại</string>
@@ -37,5 +44,5 @@
     <string name="geo_send">Gửi 3 cơ sở dữ liệu</string>
     <string name="geo_existing">Dùng dữ liệu trên thiết bị</string>
     <string name="geo_selected">Đã chọn tệp</string>
-    <string name="geo_unmetered">Chỉ tự động cập nhật khi đã kết nối proxy trên mạng không tính phí theo lưu lượng.</string>
+    <string name="geo_unmetered">Chỉ tự động cập nhật trên mạng không tính phí theo lưu lượng khi proxy đã kết nối và không bị tạm dừng.</string>
 </resources>

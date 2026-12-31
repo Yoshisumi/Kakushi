@@ -183,26 +183,35 @@ internal fun CoreSettings(state: Dashboard) {
         stringResource(if (error) R.string.core_save_error else R.string.core_read_error),
         Modifier.padding(8.dp), color = MaterialTheme.colorScheme.error)
     if (options == null) {
-        if (!readError || busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (!readError || busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(bottom = if (readError) CardGap else 0.dp))
         val damaged = snapshot?.damaged == true
-        if (readError) {
+        val confirm = if (damaged) rememberSaveable { mutableStateOf(false) } else null
+        if (readError) GroupedRows {
             SettingRow(Icons.Rounded.Refresh, stringResource(R.string.net_retry), last = !damaged, enabled = !busy) {
                 haptics.step()
                 coreEditor.refresh(context::coreFile)
             }
-        }
-        if (damaged) {
-            var confirm by rememberSaveable { mutableStateOf(false) }
-            SettingRow(Icons.Rounded.Settings, stringResource(R.string.core_reset), first = false, enabled = editable) {
+            if (confirm != null) SettingRow(Icons.Rounded.Settings, stringResource(R.string.core_reset),
+                first = false, enabled = editable) {
                 haptics.step()
-                confirm = true
+                confirm.value = true
             }
-            if (confirm) {
-                val motion = rememberDialogMotion { confirm = false }
-                KakushiAlertDialog(scrollBody = true, modifier = motion.modifier, onDismissRequest = { motion.close() },
+        }
+        if (confirm != null) {
+            var leaving by remember { mutableStateOf(false) }
+            if (confirm.value || leaving) {
+                val motion = rememberDialogMotion { leaving = false }
+                fun beginExit(): Boolean {
+                    if (motion.closing) return false
+                    confirm.value = false
+                    leaving = true
+                    return true
+                }
+                fun close() { if (beginExit()) motion.close() }
+                KakushiAlertDialog(scrollBody = true, modifier = motion.modifier, onDismissRequest = ::close,
                     title = { Text(stringResource(R.string.core_reset)) },
                     text = {
-                        motion.BackPreview()
+                        motion.BackPreview(::beginExit)
                         Text(stringResource(R.string.core_reset_hint))
                     },
                     confirmButton = {
@@ -215,12 +224,12 @@ internal fun CoreSettings(state: Dashboard) {
                                         canReset = { state.canEditSettings && state.running == online },
                                         online = online, file = context::coreFile)
                                 }
-                                motion.close()
+                                close()
                             }
                         }) { Text(stringResource(R.string.probe_reset)) }
                     },
                     dismissButton = {
-                        TextButton({ motion.close() }) { Text(stringResource(android.R.string.cancel)) }
+                        TextButton(::close) { Text(stringResource(android.R.string.cancel)) }
                     })
             }
         }
@@ -231,22 +240,34 @@ internal fun CoreSettings(state: Dashboard) {
         save { it.copy(congestion = controllers[index]) }
     }
     Spacer(Modifier.height(12.dp))
-    SettingRow(Icons.Rounded.Settings, "MTU", options.mtu.toString(), last = false, enabled = writable) {
-        editMtu = true
-    }
-    SettingRow(Icons.Rounded.Close, stringResource(R.string.core_close_switch), first = false,
-        checked = options.closeOnSwitch, enabled = writable) {
-        save { it.copy(closeOnSwitch = !it.closeOnSwitch) }
+    GroupedRows {
+        SettingRow(Icons.Rounded.Settings, "MTU", options.mtu.toString(), last = false, enabled = writable) {
+            editMtu = true
+        }
+        SettingRow(Icons.Rounded.Close, stringResource(R.string.core_close_switch), first = false,
+            checked = options.closeOnSwitch, enabled = writable) {
+            save { it.copy(closeOnSwitch = !it.closeOnSwitch) }
+        }
     }
     ProbeSettingsRow()
     if (editMtu || leavingMtu) {
-        val motion = rememberDialogMotion { editMtu = false; leavingMtu = false }
-        var text by rememberSaveable { mutableStateOf(options.mtu.toString()) }
+        val motion = rememberDialogMotion { leavingMtu = false }
+        fun beginExit(): Boolean {
+            if (motion.closing) return false
+            editMtu = false
+            leavingMtu = true
+            return true
+        }
+        fun close() { if (beginExit()) motion.close() }
+        // Do not restore an outgoing draft on the next manual open.
+        var text by rememberSaveable(stateSaver = androidx.compose.runtime.saveable.Saver<String, String>(
+            save = { if (leavingMtu) null else it }, restore = { it },
+        )) { mutableStateOf(options.mtu.toString()) }
         val mtu = text.toIntOrNull()?.takeIf { it in 1280..9000 }
-        KakushiAlertDialog(scrollBody = true, modifier = motion.modifier, onDismissRequest = { motion.close() },
+        KakushiAlertDialog(scrollBody = true, modifier = motion.modifier, onDismissRequest = ::close,
             title = { Text("MTU") },
             text = {
-                motion.BackPreview()
+                motion.BackPreview(::beginExit)
                 OutlinedTextField(text, { text = it.filter(Char::isDigit).take(4) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true, isError = mtu == null, supportingText = { Text("1280 – 9000") })
@@ -259,14 +280,12 @@ internal fun CoreSettings(state: Dashboard) {
                             save { it.copy(mtu = mtu) }
                         }
                         // Submit before starting the cancellable exit animation.
-                        leavingMtu = true
-                        editMtu = false
-                        motion.close()
+                        close()
                     }
                 }) { Text(stringResource(R.string.ov_save)) }
             },
             dismissButton = {
-                TextButton({ motion.close() }) { Text(stringResource(android.R.string.cancel)) }
+                TextButton(::close) { Text(stringResource(android.R.string.cancel)) }
             })
     }
 }

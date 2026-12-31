@@ -7,8 +7,11 @@ import kotlinx.coroutines.launch
 
 // The user's column count is explicit. On narrow cells move actions below the
 // label instead of silently changing the number of nodes per row.
-internal fun nodeCellWidth(widthDp: Float, columns: Int): Float =
-    ((widthDp - 4f * (columns - 1)) / columns).coerceAtLeast(0f)
+internal fun nodeCellWidth(widthDp: Float, columns: Int, gapDp: Float = 6f): Float =
+    ((widthDp - gapDp * (columns - 1)) / columns).coerceAtLeast(0f)
+
+internal fun stackNodeActions(widthDp: Float, columns: Int, fontScale: Float) =
+    columns > 1 || widthDp < 112f + 208f * fontScale
 
 internal const val NODE_REFLOW_MS = 280
 

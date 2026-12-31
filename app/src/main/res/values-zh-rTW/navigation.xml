@@ -23,7 +23,7 @@
     <string name="geo_send">傳送三份資料庫</string>
     <string name="geo_existing">使用本機資料庫</string>
     <string name="geo_selected">已選擇檔案</string>
-    <string name="geo_unmetered">僅在已連線至 Proxy 伺服器且使用非計量付費網路時自動更新。</string>
+    <string name="geo_unmetered">僅在已連線至 Proxy 伺服器、未暫停且使用非計量付費網路時自動更新。</string>
     <string name="geo_never">關閉</string>
     <string name="geo_daily">每天</string>
     <string name="geo_weekly">每週</string>
@@ -31,11 +31,18 @@
     <string name="geo_source_global">全域</string>
     <string name="geo_source_mirror">備用來源</string>
     <string name="geo_download_done">全域資料庫已更新</string>
-    <string name="geo_download_partial">已更新 %1$d/3 份資料庫</string>
-    <string name="geo_download_failed">資料庫下載失敗，請檢查網路連線後再試一次</string>
+    <string name="geo_download_partial">已更新 %1$d/%2$d 份資料庫</string>
+    <string name="geo_download_failed">下載失敗，請重試或選擇其他來源</string>
+    <string name="geo_download_connect">無法連線至下載伺服器</string>
+    <string name="geo_download_tls">TLS 連線失敗</string>
+    <string name="geo_download_data">回應無效或不完整</string>
+    <string name="geo_download_store">無法驗證或儲存資料庫</string>
+    <string name="geo_update_busy">另一項地理資料庫更新正在進行中</string>
+    <string name="geo_changed">本機資料庫或設定檔已變更，請重新確認後再傳送。</string>
     <string name="geo_schedule_failed">無法設定自動更新</string>
     <string name="geo_priority">目前設定檔中手動匯入的檔案優先於全域資料庫</string>
     <string name="geo_manual_section">目前設定檔 · %1$s</string>
     <string name="local_access">區域網路權限</string>
-    <string name="local_access_summary">用於連結及控制區域網路中的裝置，以及存取區域網路中的 Proxy 與 DNS 伺服器</string>
+    <string name="local_access_denied">請在系統設定中允許存取區域網路</string>
+    <string name="local_access_summary">用於在區域網路中連結及控制裝置，並存取 Proxy 與 DNS 伺服器</string>
 </resources>

@@ -1,4 +1,5 @@
 <resources>
+    <string name="access_read_failed">설치된 앱 목록을 불러올 수 없습니다.</string>
     <string name="access_allow">허용 목록</string>
     <string name="access_deny">제외 목록</string>
     <string name="access_counts">허용 %1$d · 제외 %2$d</string>

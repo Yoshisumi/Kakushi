@@ -50,9 +50,50 @@ internal class DeviceControlList(
     }
 }
 
-// A screen owns one serial stream of actions. No queued taps, retries of
-// mutations, or durable screen state. The lifecycle cancels even dialog loads.
-internal class DeviceControlClient(private val send: suspend (JSONObject) -> JSONObject) {
+internal fun controlExplanation(e: Exception) = when ((e as? DeviceControlFailure)?.code) {
+    "local" -> R.string.device_control_local
+    "busy" -> R.string.device_control_busy
+    "stale" -> R.string.device_control_changed
+    "timeout" -> R.string.device_control_timeout
+    "profile" -> R.string.device_control_profile
+    "failed", "offline", "invalid" -> R.string.device_control_failed
+    else -> R.string.device_control_offline
+}
+
+internal class ControlStartup {
+    private enum class State { None, AwaitingStart, StopRequested }
+    private var state = State.None
+    val expectingStart get() = state == State.AwaitingStart
+
+    fun stopRequested() { state = State.StopRequested }
+    fun startAccepted() { state = State.AwaitingStart }
+
+    fun observe(status: DeviceControlStatus): Boolean {
+        val failed = expectingStart && status.idle
+        // A stop may take several reads to displace the old starting phase.
+        // A failed read supplies no evidence that the transition has ended.
+        state = when {
+            status.phase != "starting" -> State.None
+            state == State.StopRequested -> State.StopRequested
+            else -> State.AwaitingStart
+        }
+        return failed
+    }
+}
+
+internal interface ControlWrites {
+    val startup: ControlStartup
+    suspend fun awaitWrite()
+    suspend fun control(write: suspend () -> Unit): Boolean
+}
+
+// Only accepted mutations outlive the observer. Reads and picker loads
+// remain children of the current route and visible window.
+internal class DeviceControlClient(
+    private val writes: ControlWrites? = null,
+    private val send: suspend (JSONObject) -> JSONObject,
+) {
+    private val startup = writes?.startup ?: ControlStartup()
     var status by mutableStateOf<DeviceControlStatus?>(null)
         private set
     var groups by mutableStateOf<DeviceControlList?>(null)
@@ -72,6 +113,7 @@ internal class DeviceControlClient(private val send: suspend (JSONObject) -> JSO
     suspend fun observeRoutes(routes: Flow<*>) = routes.distinctUntilChanged().collectLatest { observe() }
 
     suspend fun observe(pause: suspend (Long) -> Unit = { delay(it) }) = coroutineScope {
+        writes?.awaitWrite()
         owner = this
         try {
             var tick = 0
@@ -104,7 +146,10 @@ internal class DeviceControlClient(private val send: suspend (JSONObject) -> JSO
     private suspend fun exchange(request: DeviceControlRequest): JSONObject {
         val reply = withTimeoutOrNull(12_000) { send(request.json()) } ?: throw DeviceControlFailure("timeout")
         currentCoroutineContext().ensureActive()
-        if (reply.opt("ok") != true) throw DeviceControlFailure(reply.optString("error"))
+        if (reply.opt("ok") != true) {
+            val code = (reply.opt("error") as? String)?.takeIf { it.isNotBlank() }
+            throw DeviceControlFailure(code ?: "unconfirmed")
+        }
         return reply
     }
 
@@ -123,7 +168,7 @@ internal class DeviceControlClient(private val send: suspend (JSONObject) -> JSO
                 block()
             } catch (e: Exception) {
                 ensureActive()
-                message = explanation(e)
+                message = controlExplanation(e)
                 picker = null
                 groups = null
                 status = null
@@ -133,19 +178,9 @@ internal class DeviceControlClient(private val send: suspend (JSONObject) -> JSO
         }
     }
 
-    private fun explanation(e: Exception) = when ((e as? DeviceControlFailure)?.code) {
-        "local" -> R.string.device_control_local
-        "busy" -> R.string.device_control_busy
-        "stale" -> R.string.device_control_changed
-        "timeout" -> R.string.device_control_timeout
-        "profile" -> R.string.device_control_profile
-        "failed", "offline", "invalid" -> R.string.device_control_failed
-        else -> R.string.device_control_offline
-    }
-
-    private suspend fun update(includeGroups: Boolean, expectStart: Boolean = false) {
+    private suspend fun update(includeGroups: Boolean) {
         val current = DeviceControlStatus(exchange(DeviceControlRequest("status")))
-        if (expectStart && current.idle) message = R.string.device_control_failed
+        if (startup.observe(current)) message = R.string.device_control_failed
         if (status?.view != current.view) groups = null
         status = current
         if (!current.running || current.busy || groups != null && !includeGroups) return
@@ -156,7 +191,7 @@ internal class DeviceControlClient(private val send: suspend (JSONObject) -> JSO
             currentCoroutineContext().ensureActive()
             // A slow group inspection must leave the stop control available.
             groups = null
-            message = explanation(e)
+            message = controlExplanation(e)
         }
     }
 
@@ -164,8 +199,7 @@ internal class DeviceControlClient(private val send: suspend (JSONObject) -> JSO
         if (picker != null) return null
         return execute {
             message = null
-            // Only a passive refresh inherits the previous startup expectation.
-            update(includeGroups, expectStart = status?.phase == "starting")
+            update(includeGroups)
         }
     }
 
@@ -203,14 +237,17 @@ internal class DeviceControlClient(private val send: suspend (JSONObject) -> JSO
         execute {
             dismissPicker()
             message = null
-            try {
+            val write: suspend () -> Unit = {
+                if (request.op == "stop") startup.stopRequested()
                 exchange(request)
-            } catch (e: DeviceControlFailure) {
-                message = explanation(e)
-                update(includeGroups = true)
-                return@execute
+                if (request.op == "start") startup.startAccepted()
             }
-            update(includeGroups = true, expectStart = request.op == "start")
+            if (writes != null) writes.control(write) else try {
+                write()
+            } catch (e: DeviceControlFailure) {
+                message = controlExplanation(e)
+            }
+            update(includeGroups = true)
         }
     }
 }

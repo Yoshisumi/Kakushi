@@ -23,7 +23,7 @@
     <string name="geo_send">发送三份数据库</string>
     <string name="geo_existing">使用本机数据库</string>
     <string name="geo_selected">已选择文件</string>
-    <string name="geo_unmetered">仅在代理已连接且网络非计费时自动更新。</string>
+    <string name="geo_unmetered">仅在代理已连接、未暂停且网络非计费时自动更新。</string>
     <string name="geo_never">关闭</string>
     <string name="geo_daily">每天</string>
     <string name="geo_weekly">每周</string>
@@ -31,11 +31,18 @@
     <string name="geo_source_global">全局</string>
     <string name="geo_source_mirror">备用源</string>
     <string name="geo_download_done">全局数据库已更新</string>
-    <string name="geo_download_partial">已更新 %1$d/3 份数据库</string>
-    <string name="geo_download_failed">数据库下载失败，请检查网络后重试</string>
+    <string name="geo_download_partial">已更新 %1$d/%2$d 份数据库</string>
+    <string name="geo_download_failed">下载失败，请重试或选择其他来源</string>
+    <string name="geo_download_connect">无法连接下载服务器</string>
+    <string name="geo_download_tls">TLS 连接失败</string>
+    <string name="geo_download_data">响应无效或不完整</string>
+    <string name="geo_download_store">数据库校验或保存失败</string>
+    <string name="geo_update_busy">另一项地理数据库更新正在进行</string>
+    <string name="geo_changed">本机数据库或配置已变更，请重新核对后发送。</string>
     <string name="geo_schedule_failed">无法设置自动更新</string>
     <string name="geo_priority">当前配置手动导入的文件优先于全局数据库</string>
     <string name="geo_manual_section">当前配置 · %1$s</string>
     <string name="local_access">本地网络权限</string>
+    <string name="local_access_denied">请在系统设置中允许访问本地网络</string>
     <string name="local_access_summary">用于配对和控制局域网设备，以及访问局域网内的代理和 DNS 服务器</string>
 </resources>

@@ -5,7 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -221,7 +221,7 @@ internal fun InspectNodes(
             }
         }
         list
-    }) { list, resize, cellContent ->
+    }) { list, resize, cellContent, stacked ->
         nodeHeader {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
@@ -260,7 +260,7 @@ internal fun InspectNodes(
                 }
                 val runningProbe = testing
                 if (runningProbe != null) {
-                    Text(progress, Modifier.weight(1f, fill = false))
+                    Text(progress)
                     Action(stringResource(android.R.string.cancel), Icons.Rounded.Close) { runningProbe.cancel() }
                 } else {
                     Action(stringResource(R.string.probe_title), Icons.Rounded.Settings) {
@@ -297,8 +297,8 @@ internal fun InspectNodes(
                     select(node.name)
                 }
             } else if (checked) cell.semantics { selected = true } else cell
-            NodeCell(node, routes.selection(node.name, node.type), cellInput, cellContent, columns, checked, node.name in batch,
-                testing == null && !loading && ready) {
+            NodeCell(node, routes.selection(node.name, node.type), cellInput, cellContent, columns, stacked,
+                checked, node.name in batch, testing == null && !loading && ready) {
                 haptics.step()
                 probe(listOf(node))
             }
@@ -313,7 +313,7 @@ private fun LazyGridScope.nodeHeader(content: @Composable ColumnScope.() -> Unit
 }
 
 @Composable
-private fun NodeToolbar(subtitle: String, testing: Boolean, actions: @Composable RowScope.() -> Unit) {
+private fun NodeToolbar(subtitle: String, testing: Boolean, actions: @Composable () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val stacked = testing || maxWidth < 192.dp + 140.dp * LocalDensity.current.fontScale
         Column {
@@ -321,7 +321,9 @@ private fun NodeToolbar(subtitle: String, testing: Boolean, actions: @Composable
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically) {
                 if (!stacked) Text(subtitle, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                actions()
+                FlowRow(horizontalArrangement = Arrangement.End, itemVerticalAlignment = Alignment.CenterVertically) {
+                    actions()
+                }
             }
         }
     }
@@ -340,7 +342,7 @@ private fun NodeAction(label: String, drawable: Int, enabled: Boolean, click: ()
 private fun NodePage(
     title: String, back: () -> Unit, columns: Int, embedded: Boolean,
     listState: @Composable () -> LazyGridState,
-    content: LazyGridScope.(LazyGridState, Modifier, Modifier) -> Unit,
+    content: LazyGridScope.(LazyGridState, Modifier, Modifier, Boolean) -> Unit,
 ) {
     val list = listState()
     val scroll = remember(list) {
@@ -348,7 +350,8 @@ private fun NodePage(
     }
     val body: @Composable (Boolean, Float) -> Unit = { large, handoff ->
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val target = nodeCellWidth(maxWidth.value, columns).dp
+            val target = nodeCellWidth(maxWidth.value, columns, CardGap.value).dp
+            val stacked = stackNodeActions(target.value, columns, LocalDensity.current.fontScale)
             val width = animateDpAsState(target, tween(NODE_REFLOW_MS), label = "Node width")
             // Measure text at its destination width once. Rewrapping it at
             // every intermediate pixel would repeatedly move all later rows.
@@ -362,13 +365,13 @@ private fun NodePage(
             }
             LazyVerticalGrid(GridCells.Fixed(columns), Modifier.fillMaxSize(), state = list,
                 contentPadding = pageContentPadding(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalArrangement = Arrangement.spacedBy(if (LocalNothing.current) 1.dp else 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(CardGap),
+                verticalArrangement = Arrangement.spacedBy(CardGap),
             ) {
                 if (large) item(span = { GridItemSpan(maxLineSpan) }, contentType = "largeTitle") {
                     LargeTitle(title, handoff, scroll)
                 }
-                content(list, resize, cellContent)
+                content(list, resize, cellContent, stacked)
             }
         }
     }
@@ -377,25 +380,39 @@ private fun NodePage(
 }
 
 @Composable
+internal fun ProbeNodeRow(node: InspectNode, enabled: Boolean, probe: () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        NodeCell(node, null, Modifier.fillMaxWidth(), Modifier, 1,
+            stacked = stackNodeActions(maxWidth.value, 1, LocalDensity.current.fontScale),
+            checked = false, probing = false, canProbe = enabled, probe = probe)
+    }
+}
+
+@Composable
 private fun NodeCell(
-    node: InspectNode, choice: String?, modifier: Modifier, content: Modifier, columns: Int, checked: Boolean,
+    node: InspectNode, choice: String?, modifier: Modifier, content: Modifier, columns: Int, stacked: Boolean, checked: Boolean,
     probing: Boolean, canProbe: Boolean, probe: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val title = if (choice == null) node.name else "${node.name} → $choice"
     val latency: @Composable () -> Unit = {
         if (!probing) node.ms?.let { ms ->
+            val slot = if (stacked) Modifier else Modifier.widthIn(max = 104.dp * LocalDensity.current.fontScale)
             if (ms == 0) Text(stringResource(R.string.inspect_unreachable),
+                modifier = slot,
                 color = if (checked) LocalContentColor.current else colors.error,
                 style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            else Text("$ms ms", style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else Text("$ms ms", slot, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
     val action: @Composable () -> Unit = {
-        if (probing) CircularProgressIndicator(Modifier.padding(12.dp).size(22.dp), strokeWidth = 2.dp)
-        else if (canProbe) Action(stringResource(R.string.inspect_test, node.name), Icons.Rounded.Refresh, probe)
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            if (probing) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+            else if (canProbe) Action(stringResource(R.string.inspect_test, node.name), Icons.Rounded.Refresh, probe)
+        }
     }
-    if (columns == 1) {
-        InspectRow(if (choice == null) node.name else "${node.name} → $choice", node.type, modifier, checked, content) {
+    if (!stacked) {
+        InspectRow(title, node.type, modifier, checked, content) {
             if (checked) Icon(Icons.Rounded.Check, null, Modifier.padding(end = 6.dp))
             latency()
             action()
@@ -406,18 +423,21 @@ private fun NodeCell(
     val ink = readableForeground(background, if (checked) colors.onPrimaryContainer else colors.onSurface)
     val detail = if (checked) ink else readableForeground(background, colors.onSurfaceVariant)
     Surface(modifier, shape = RoundedCornerShape(16.dp), color = background, contentColor = ink) {
-        Column(content.padding(start = if (columns == 3) 8.dp else 12.dp, top = 10.dp, end = 4.dp)) {
-            Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (choice == null) node.name else "${node.name} → $choice",
-                    Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
-                    minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        val inset = if (columns == 3) 8.dp else 12.dp
+        Column(content.padding(top = 10.dp)) {
+            Row(Modifier.fillMaxWidth().padding(start = inset, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f),
+                    style = if (columns == 1) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
+                    minLines = if (columns == 1) 1 else 2, maxLines = if (columns == 1) Int.MAX_VALUE else 2,
+                    overflow = TextOverflow.Ellipsis)
                 if (checked) Icon(Icons.Rounded.Check, null, Modifier.size(16.dp))
             }
-            Text(node.type, style = MaterialTheme.typography.labelMedium, color = detail,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (columns > 1 || node.type.isNotBlank()) Text(node.type, Modifier.padding(start = inset, end = 4.dp),
+                style = if (columns == 1) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.labelMedium,
+                color = detail, maxLines = if (columns == 1) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis)
             FlowRow(Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-                latency()
+                horizontalArrangement = Arrangement.End, itemVerticalAlignment = Alignment.CenterVertically) {
+                if (!probing && node.ms != null) Box(Modifier.padding(horizontal = 6.dp)) { latency() }
                 action()
             }
         }
@@ -475,14 +495,16 @@ internal fun InspectProviders(proxy: ProxyClient, back: () -> Unit) {
         item {
             Choices(listOf(stringResource(R.string.inspect_proxies), stringResource(R.string.inspect_rules)), kind) { kind = it }
             InspectSearch(query) { query = it }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(visible.size.toString(), Modifier.weight(1f))
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically) {
+                Text(visible.size.toString())
                 TextButton(enabled = !loading && updating == null && updatable.isNotEmpty(),
                     onClick = { update(updatable) }) { Text(stringResource(R.string.inspect_update_all)) }
             }
         }
         inspectStatus(loading, failed, visible.isEmpty(), terms.isEmpty && updating == null) { refresh++ }
-        items(visible, key = { "${it.getString("kind")}:${it.getString("name")}" }) { row ->
+        itemsIndexed(visible, key = { _, row -> "${row.getString("kind")}:${row.getString("name")}" }) { index, row ->
+            if (index > 0) PageCardGap()
             val name = row.getString("name")
             val input = if (kind == 0) Modifier.roundedInput(16.dp).clickable {
                 context.openInspection("nodes", name)
@@ -496,7 +518,7 @@ internal fun InspectProviders(proxy: ProxyClient, back: () -> Unit) {
                 if (updating?.let { id(it) } == id(row)) {
                     CircularProgressIndicator(Modifier.padding(12.dp).size(22.dp), strokeWidth = 2.dp)
                 } else if (updating == null && row.optBoolean("update")) {
-                    Action(stringResource(R.string.inspect_update), Icons.Rounded.Refresh) { update(listOf(row)) }
+                    Action(inspectAction(R.string.inspect_update, name), Icons.Rounded.Refresh) { update(listOf(row)) }
                 }
             }
         }

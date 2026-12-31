@@ -36,6 +36,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
@@ -70,6 +75,8 @@ private fun Context.loadAccessApps(): List<AccessApp> {
     }
 }
 
+private data class AccessDiff(val mode: AccessMode, val before: Set<String>, val replacement: Set<String>)
+
 @Composable
 private fun AccessConfirmation(
     target: AccessMode, saved: Set<String>, replacement: Set<String>, dismiss: () -> Unit, apply: () -> Unit,
@@ -89,9 +96,11 @@ private fun AccessConfirmation(
             }
         },
         confirmButton = { TextButton(enabled = !motion.closing, onClick = {
+            if (motion.closing) return@TextButton
+            motion.close()
             if (added.isNotEmpty() && removed.isNotEmpty()) haptics.step()
             else haptics.toggle(added.isNotEmpty())
-            motion.close(apply)
+            apply()
         }) {
             Text(stringResource(android.R.string.ok))
         } },
@@ -103,7 +112,8 @@ private fun AccessPage(state: Dashboard, back: () -> Unit) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-    val settings = NetworkEditor.current()
+    val snapshot = NetworkEditor.observe()
+    val settings = (snapshot as? NetworkSnapshot.Ready)?.settings
     var apps by remember { mutableStateOf<List<AccessApp>?>(null) }
     var failed by remember { mutableStateOf(false) }
     var search by rememberSaveable { mutableStateOf("") }
@@ -115,13 +125,15 @@ private fun AccessPage(state: Dashboard, back: () -> Unit) {
     val canManage = editable && settings != null && apps != null && !failed
     var preview by remember(target, saved, apps, canManage) { mutableStateOf<Set<String>?>(null) }
     val icons = remember { LruCache<String, ImageBitmap>(64) }
-    LifecycleResumeEffect(context) {
+    var reload by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(context, reload) {
         val job = scope.launch {
             failed = false
             try {
                 apps = withContext(Dispatchers.IO) { context.loadAccessApps() }
             } catch (_: RuntimeException) {
                 ensureActive()
+                apps = null
                 failed = true
             }
         }
@@ -155,16 +167,28 @@ private fun AccessPage(state: Dashboard, back: () -> Unit) {
         if (apps != null && !failed) update { it.editList(target, change) }
     }
     fun noMatch() = Toast.makeText(context, R.string.net_no_match, Toast.LENGTH_SHORT).show()
-    preview?.let { replacement ->
-        AccessConfirmation(target, saved, replacement, { preview = null }) {
+    // A fast write can invalidate preview before the exit animation finishes.
+    var exiting by remember { mutableStateOf<AccessDiff?>(null) }
+    (exiting ?: preview?.let { AccessDiff(target, saved, it) })?.let { diff ->
+        AccessConfirmation(diff.mode, diff.before, diff.replacement, { exiting = null; preview = null }) {
+            exiting = diff
             edit { current ->
-                check(current == saved)
-                replacement
+                check(current == diff.before)
+                diff.replacement
             }
         }
     }
     Page(stringResource(R.string.net_apps), back = back) {
-        val s = settings ?: return@Page
+        if (settings == null) {
+            item {
+                if (snapshot == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                else AccessRetry(if (snapshot == NetworkSnapshot.Damaged) R.string.net_damaged else R.string.net_io_error) {
+                    NetworkEditor.update(context)
+                }
+            }
+            return@Page
+        }
+        val s = settings
         item {
             Choices(listOf(stringResource(R.string.access_allow), stringResource(R.string.access_deny)),
                 if (target == AccessMode.ALLOW) 0 else 1) {
@@ -185,10 +209,14 @@ private fun AccessPage(state: Dashboard, back: () -> Unit) {
                         search = ""
                     }
                 })
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                FilterChip(onlySelected, {
+            FlowRow(Modifier.fillMaxWidth()) {
+                // A missing package index is not an empty selection: the
+                // stored list may expand to multiple apps sharing each UID.
+                if (apps != null) FilterChip(onlySelected, {
                     onlySelected = !onlySelected
                     haptics.toggle(onlySelected)
+                }, leadingIcon = if (!onlySelected) null else {
+                    { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
                 }, label = {
                     AnimatedContent(selected.size, label = "Selected apps") {
                         Text(stringResource(R.string.net_count, it))
@@ -248,19 +276,30 @@ private fun AccessPage(state: Dashboard, back: () -> Unit) {
             }
             Column(Modifier.animateContentSize()) {
                 when {
-                    failed -> Section(stringResource(R.string.net_io_error))
+                    failed -> AccessRetry(R.string.access_read_failed) { reload++ }
                     apps == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
-                    visible.isEmpty() -> Section(stringResource(R.string.net_no_match))
+                    visible.isEmpty() -> SectionNote(stringResource(R.string.net_no_match))
                     target == AccessMode.ALLOW && s.mode == target && selected.isEmpty() ->
-                        Section(stringResource(R.string.net_empty_allow))
+                        SectionNote(stringResource(R.string.net_empty_allow))
                 }
             }
         }
         items(visible, key = { it.name }) { app ->
-            AccessRow(app, app.name in selected, canManage, icons, Modifier.animateItem()) {
+            AccessRow(app, app.name in selected, canManage, icons,
+                Modifier.animateItem().padding(top = pageCardPadding())) {
                 edit { index.batch(it, listOf(app.name), AccessBatch.INVERT) }
             }
         }
+    }
+}
+
+@Composable
+private fun AccessRetry(message: Int, retry: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    Text(stringResource(message), Modifier.padding(8.dp), color = MaterialTheme.colorScheme.error)
+    SettingRow(Icons.Rounded.Refresh, stringResource(R.string.net_retry)) {
+        haptics.step()
+        retry()
     }
 }
 
@@ -320,11 +359,21 @@ private fun AccessMenu(label: Int, sort: Boolean = false, enabled: Boolean = tru
 }
 
 @Composable
-private fun AccessItem(label: Int, close: () -> Unit, checked: Boolean = false,
-                       toggleTo: Boolean? = null, click: () -> Unit) {
+private fun AccessItem(label: Int, close: () -> Unit, checked: Boolean? = null,
+                        toggleTo: Boolean? = null, click: () -> Unit) {
     val haptics = LocalHapticFeedback.current
-    DropdownMenuItem(modifier = Modifier.roundedInput(), text = { Text(stringResource(label)) },
-        trailingIcon = { if (checked) Icon(Icons.Rounded.Check, null) }, onClick = {
+    DropdownMenuItem(modifier = Modifier.roundedInput().semantics {
+        if (checked != null) {
+            if (toggleTo == null) {
+                role = Role.RadioButton
+                selected = checked
+            } else {
+                role = Role.Checkbox
+                toggleableState = ToggleableState(checked)
+            }
+        }
+    }, text = { Text(stringResource(label)) },
+        trailingIcon = { if (checked == true) Icon(Icons.Rounded.Check, null) }, onClick = {
             if (toggleTo == null) haptics.step() else haptics.toggle(toggleTo)
             close()
             click()

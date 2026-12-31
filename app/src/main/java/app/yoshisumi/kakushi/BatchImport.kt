@@ -6,12 +6,10 @@ import android.content.ClipboardManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.foundation.text.input.then
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
@@ -103,9 +101,10 @@ internal fun ImportDialog(dismiss: () -> Unit, file: () -> Unit, link: (String) 
         modifier = motion.modifier,
         onDismissRequest = { close() },
         title = { Text(stringResource(R.string.import_profile)) },
+        scrollBody = true,
         text = {
             motion.BackPreview(draft::leave)
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (state.running) Text(stringResource(R.string.import_live), style = MaterialTheme.typography.bodyMedium)
                 FilledTonalButton(onClick = { continueWith(file) }, enabled = ready, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.choose))
@@ -121,7 +120,7 @@ internal fun ImportDialog(dismiss: () -> Unit, file: () -> Unit, link: (String) 
                             textObfuscationMode = TextObfuscationMode.Hidden)
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton(enabled = ready, onClick = {
                         if (!state.readyForImport || !draft.editable || pasted != draft.pasted) return@TextButton
                         if (pasted != null) draft.clearBatch()
@@ -190,14 +189,14 @@ private fun AgentEditor(draft: BatchImportDraft, enabled: Boolean) {
         enabled = enabled, modifier = Modifier.fillMaxWidth(),
         singleLine = true, isError = !valid, label = { Text("User-Agent") },
         placeholder = { Text(defaultAgent) },
-        supportingText = { Text(stringResource(if (valid) R.string.batch_agent else R.string.batch_agent_invalid)) },
-        trailingIcon = {
-            TextButton(enabled = enabled && valid, onClick = {
-                val current = draft.editingAgent ?: return@TextButton
-                if (draft.editable && validDownloadAgent(current)) {
-                    prefs.edit { putString(AGENT_KEY, current.trim()) }
-                    draft.editingAgent = null
-                }
-            }) { Text(stringResource(R.string.p_save)) }
-        })
+        supportingText = { Text(stringResource(if (valid) R.string.batch_agent else R.string.batch_agent_invalid)) })
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+        TextButton(enabled = enabled && valid, onClick = {
+            val current = draft.editingAgent ?: return@TextButton
+            if (draft.editable && validDownloadAgent(current)) {
+                prefs.edit { putString(AGENT_KEY, current.trim()) }
+                draft.editingAgent = null
+            }
+        }) { Text(stringResource(R.string.p_save)) }
+    }
 }

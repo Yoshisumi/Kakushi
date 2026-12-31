@@ -86,7 +86,10 @@ private fun GeoInterval(current: Int, dismiss: () -> Unit, select: (Int) -> Unit
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 for ((days, label) in updatePeriods) {
                     SettingsRadioOption(stringResource(label), days == current) {
-                        motion.close { if (days != current) select(days) }
+                        if (!motion.closing) {
+                            motion.close()
+                            if (days != current) select(days)
+                        }
                     }
                 }
             }
@@ -130,6 +133,7 @@ internal class ResourceTasks : ViewModel {
     internal constructor(scope: CoroutineScope) : super(scope)
 
     var pending by mutableStateOf<GeoRequest?>(null)
+    var sources by mutableStateOf<GeoChoice?>(null)
     var started by mutableStateOf(false)
     var running by mutableStateOf(false)
         private set
@@ -223,8 +227,9 @@ class ResourcesActivity : KakushiActivity() {
         val revision by GeoUpdates.revision.collectAsStateWithLifecycle()
         val app = applicationContext
         var choosing by remember { mutableStateOf(false) }
-        var sources by remember { mutableStateOf(false) }
-        if (sources) GeoChooser(refresh = true) { sources = false }
+        tasks.sources?.let { choice ->
+            key(choice) { GeoChooser(refresh = true, choice = choice) { tasks.sources = null } }
+        }
         val period by produceState<Int?>(null, tasks.periodVersion, resumeVersion) {
             value = withContext(Dispatchers.IO) { GeoUpdates.interval(app) }
         }
@@ -300,20 +305,20 @@ class ResourcesActivity : KakushiActivity() {
                         else -> R.string.geo_download_all
                     }),
                     if (global?.isFailure == true) stringResource(R.string.read_failed) else null,
-                    enabled = !busy && global != null, last = false) { sources = true }
+                    enabled = !busy && global != null, last = false) { tasks.sources = GeoChoice() }
             }
             item {
                 SettingRow(Icons.Rounded.DateRange, stringResource(R.string.geo_auto_update),
                     stringResource(period?.let { updatePeriods[it] } ?: R.string.loading),
                     enabled = !tasks.busy && period != null, first = false, last = !showGlobalFiles) { choosing = true }
             }
-            if (tasks.running || updating || result == null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             if (showGlobalFiles) itemsIndexed(geoFiles) { index, name ->
                 val file = files[name]
-                val source = when (info?.sources?.get(name)) {
-                    "github" -> "GitHub"
-                    "manual" -> stringResource(R.string.geo_manual)
-                    "mirror" -> "jsDelivr · ${stringResource(R.string.geo_source_mirror)}"
+                val origin = GeoSource.entries.find { it.id == info?.sources?.get(name) }
+                val source = when (origin) {
+                    GeoSource.Manual -> stringResource(R.string.geo_manual)
+                    GeoSource.GitHub -> origin.label
+                    GeoSource.JsDelivr, GeoSource.JsDelivrCf -> "${origin.label} · ${stringResource(R.string.geo_source_mirror)}"
                     else -> null
                 }
                 val summary = if (file == null) stringResource(R.string.geo_missing)
@@ -321,8 +326,13 @@ class ResourcesActivity : KakushiActivity() {
                 SettingRow(ImageVector.vectorResource(R.drawable.network), geoTitle(name), summary,
                     first = false, last = index == geoFiles.lastIndex, multilineSummary = true)
             }
+            if (tasks.running || updating || result == null) item {
+                PageCardGap()
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
             item {
-                Section(current?.let { stringResource(R.string.geo_manual_section, it.profile.name) } ?: stringResource(when {
+                if (current != null) Section(stringResource(R.string.geo_manual_section, current.profile.name))
+                else SectionNote(stringResource(when {
                     result == null -> R.string.loading
                     result?.isFailure == true -> R.string.read_failed
                     else -> R.string.import_profile

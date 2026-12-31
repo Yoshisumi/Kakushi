@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.ViewModel
 import java.lang.ref.WeakReference
 
@@ -121,7 +120,7 @@ private fun GroupPicker(groups: List<Group>, current: String, choose: (String) -
         if (terms.isEmpty) groups else groups.filter { terms.matches(it.title, it.selectedMember.orEmpty(), it.type) }
     }
     val motion = rememberDialogMotion(close)
-    Dialog(onDismissRequest = { motion.close() }) {
+    BoundedDialog(onDismissRequest = { motion.close() }) {
         motion.BackPreview()
         val title = stringResource(R.string.groups)
         Surface(motion.modifier.semantics { paneTitle = title }, shape = MaterialTheme.shapes.extraLarge) {
