@@ -1,0 +1,22 @@
+<resources>
+    <string name="openwrt_profiles">Send YAML, update subscriptions and manage backups</string>
+    <string name="openwrt_local">Check the profile or change this setting in LuCI on the router.</string>
+    <string name="openwrt_luci">Manage subscriptions, network settings and geodata in LuCI → Services → Kakushi.</string>
+    <string name="openwrt_kernel">Core for next start</string>
+    <string name="openwrt_stop_kernel">Stop the proxy before switching cores.</string>
+    <string name="openwrt_confirm_kernel">Use %1$s the next time the router starts the proxy?</string>
+    <string name="openwrt_pause">Pause traffic interception</string>
+    <string name="openwrt_confirm_pause">Pause traffic and DNS interception on the router? The core and dashboard will keep running.</string>
+    <string name="openwrt_network">Traffic interception settings · Read only</string>
+    <string name="openwrt_core_only">Core only</string>
+    <string name="openwrt_capture">Traffic interception</string>
+    <string name="openwrt_router">Router traffic</string>
+    <string name="openwrt_lan">LAN traffic</string>
+    <string name="openwrt_subscription">Subscription</string>
+    <string name="openwrt_view">View YAML</string>
+    <string name="openwrt_send">Send a standalone YAML file (up to 10 MiB). It may contain credentials. The router will keep its current selection.</string>
+    <string name="openwrt_backup">Back up YAML files only, up to 128 profiles and 18 MiB in total. Files may contain credentials. Subscription links and shared resources stay on the router.</string>
+    <string name="openwrt_restore">Restore only trusted backups containing standalone YAML files (up to 10 MiB each). The router will add copies and keep its current selection.</string>
+    <string name="openwrt_profile_error">Check the name and YAML. OpenWrt accepts standalone profiles up to 10 MiB without scripts, private keys or extra listeners.</string>
+    <string name="openwrt_backup_limit">The backup exceeds 18 MiB. Select fewer profiles.</string>
+</resources>

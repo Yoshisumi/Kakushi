@@ -7,6 +7,16 @@ import org.junit.Test
 import java.util.Base64
 
 class BatchLinksTest {
+    @Test fun naiveLinksAreNodesAndNeverSubscriptionUrls() {
+        val links = "naive+https://localhost:443#A\nnaive+quic://localhost:443#B"
+        val batch = parseBatch(links)
+        assertNull(batch.issue)
+        assertTrue(batch.subscriptions.isEmpty())
+        assertEquals(links, batch.nodes)
+        assertEquals(3, parseBatch("$links\nhttps://example.invalid/list").issue)
+        assertFalse(isNodeLink("naive+http://example.invalid"))
+    }
+
     @Test fun lineNumbersIncludeLeadingBlankLinesAndDoNotCountCrLfTwice() {
         val prefix = "\r\n \n\ufeff"
         val first = "https://first.invalid"

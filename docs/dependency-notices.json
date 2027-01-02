@@ -1253,6 +1253,13 @@
     {
       "declaration": "BSD-3-Clause",
       "files": {
+        "LICENSE": "cca0bd3c4fcdba74145ef9d49c62337e2c9fbf9368288f11d0547f1b0273219f"
+      },
+      "title": "Rust · curve25519-dalek 4.1.4"
+    },
+    {
+      "declaration": "BSD-3-Clause",
+      "files": {
         "LICENSE": "9a4eec2812a40c48df5d728f1829c7ca081178ff4baad9ba2c5ff424bf656077"
       },
       "title": "Rust · curve25519-dalek 5.1.0"
@@ -2624,6 +2631,13 @@
     {
       "declaration": "MIT",
       "files": {
+        "LICENSE": "976ad3d07927343ab99b31510625acba89eac8e0e517c712925620ddeda91b70"
+      },
+      "title": "Rust · rquickjs 0.15.0"
+    },
+    {
+      "declaration": "MIT",
+      "files": {
         "https://raw.githubusercontent.com/DelSkayn/rquickjs/d7ef5eeae702fea24c03643064de454f1c1dd4b0/LICENSE": "976ad3d07927343ab99b31510625acba89eac8e0e517c712925620ddeda91b70"
       },
       "title": "Rust · rquickjs-core 0.14.0"
@@ -2631,9 +2645,23 @@
     {
       "declaration": "MIT",
       "files": {
+        "https://raw.githubusercontent.com/DelSkayn/rquickjs/65683b3eb73a1818287357ddf2c3fddd23d281d4/LICENSE": "976ad3d07927343ab99b31510625acba89eac8e0e517c712925620ddeda91b70"
+      },
+      "title": "Rust · rquickjs-core 0.15.0"
+    },
+    {
+      "declaration": "MIT",
+      "files": {
         "quickjs/LICENSE": "96f73f9d2a16c21a36b418f06073be26e7d6d5e7c1bc99756b21a4f2c74ef171"
       },
       "title": "Rust · rquickjs-sys 0.14.0"
+    },
+    {
+      "declaration": "MIT",
+      "files": {
+        "quickjs/LICENSE": "96f73f9d2a16c21a36b418f06073be26e7d6d5e7c1bc99756b21a4f2c74ef171"
+      },
+      "title": "Rust · rquickjs-sys 0.15.0"
     },
     {
       "declaration": "Apache-2.0\nGitHub redirected warp-tech/russh to repository ID 456693383 (Eugeny/russh).",
@@ -2810,7 +2838,23 @@
         "LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
         "LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
       },
+      "title": "Rust · serde 1.0.230"
+    },
+    {
+      "declaration": "MIT OR Apache-2.0",
+      "files": {
+        "LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+      },
       "title": "Rust · serde_core 1.0.229"
+    },
+    {
+      "declaration": "MIT OR Apache-2.0",
+      "files": {
+        "LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+      },
+      "title": "Rust · serde_core 1.0.230"
     },
     {
       "declaration": "MIT OR Apache-2.0",
@@ -3541,6 +3585,13 @@
       "declared": "MIT",
       "files": {
         "https://raw.githubusercontent.com/DelSkayn/rquickjs/d7ef5eeae702fea24c03643064de454f1c1dd4b0/LICENSE": "976ad3d07927343ab99b31510625acba89eac8e0e517c712925620ddeda91b70"
+      }
+    },
+    "rquickjs-core 0.15.0": {
+      "crate": "4e1d41096cc0f517c0549e590c4aeca7ddde905b5e8db4a30b184210378f5bc5",
+      "declared": "MIT",
+      "files": {
+        "https://raw.githubusercontent.com/DelSkayn/rquickjs/65683b3eb73a1818287357ddf2c3fddd23d281d4/LICENSE": "976ad3d07927343ab99b31510625acba89eac8e0e517c712925620ddeda91b70"
       }
     },
     "russh 0.65.1": {

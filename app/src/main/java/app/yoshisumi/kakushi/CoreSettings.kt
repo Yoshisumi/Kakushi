@@ -1,6 +1,10 @@
 package app.yoshisumi.kakushi
 
 import android.content.Context
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -8,13 +12,16 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +35,7 @@ internal data class CoreOptions(
     val congestion: String = "cubic",
     val closeOnSwitch: Boolean = false,
     val mtu: Int = 1500,
+    val kernel: Kernel = Kernel.CONCORD,
 ) {
     init {
         require(congestion in controllers && mtu in 1280..9000)
@@ -58,10 +66,12 @@ internal class CoreFile(private val file: File) {
                     null -> require(listOf("congestion", "closeOnSwitch", "mtu").all(data::containsKey))
                     else -> throw InvalidCoreSettings()
                 }
+                val kernelId = data.getProperty("kernel", Kernel.CONCORD.id)
                 CoreOptions(
                     data.getProperty("congestion", "cubic"),
                     data.getProperty("closeOnSwitch", "false").toBooleanStrict(),
                     data.getProperty("mtu", "1500").toInt(),
+                    Kernel.entries.firstOrNull { it.id == kernelId } ?: throw InvalidCoreSettings(),
                 )
             } catch (_: IllegalArgumentException) {
                 throw InvalidCoreSettings()
@@ -74,6 +84,7 @@ internal class CoreFile(private val file: File) {
             setProperty("congestion", options.congestion)
             setProperty("closeOnSwitch", options.closeOnSwitch.toString())
             setProperty("mtu", options.mtu.toString())
+            setProperty("kernel", options.kernel.id)
         }.store(out, null)
     }
 
@@ -105,18 +116,39 @@ internal class CoreEditor(private val queue: SettingsQueue) {
 
     fun refresh(file: () -> CoreFile) = queue.read { load(file) }
 
+    private fun edit(file: () -> CoreFile, change: (CoreOptions) -> CoreOptions) {
+        try {
+            current.value = CoreSnapshot(file().update(change))
+        } catch (e: Exception) {
+            // A failed edit may be the first indication of corruption.
+            load(file)
+            throw e
+        }
+    }
+
     fun update(store: () -> ProfileStore, file: () -> CoreFile, change: (CoreOptions) -> CoreOptions) =
         queue.submit {
             store().snapshot {
-                try {
-                    current.value = CoreSnapshot(file().update(change))
-                } catch (e: Exception) {
-                    // A failed edit may be the first indication of corruption.
-                    load(file)
-                    throw e
-                }
+                edit(file) { previous -> change(previous).also { check(it.kernel == previous.kernel) } }
             }
         }
+
+    // A service can acquire the session lease before its status reaches the UI.
+    // A rejected switch is not a failed disk write and must not block the next start.
+    fun switchKernel(
+        store: () -> ProfileStore, file: () -> CoreFile, kernel: Kernel, canSwitch: () -> Boolean,
+    ) = queue.submit {
+        if (!canSwitch()) return@submit false
+        try {
+            store().exclusiveSnapshot {
+                if (!canSwitch()) return@exclusiveSnapshot false
+                edit(file) { it.copy(kernel = kernel) }
+                true
+            }
+        } catch (_: ProfileBusy) {
+            false
+        }
+    }
 
     fun reset(
         store: () -> ProfileStore, canReset: () -> Boolean = { true }, online: Boolean = false, file: () -> CoreFile,
@@ -143,34 +175,85 @@ internal class CoreEditor(private val queue: SettingsQueue) {
 
 private val coreEditor = CoreEditor(routingWrites)
 
+internal val Kernel.displayName get() = when (this) {
+    Kernel.CONCORD -> "Concord"
+    Kernel.KAKUSU -> "Kakusu"
+}
+
+internal val Kernel.displayVersion: String get() = when (this) {
+    Kernel.CONCORD -> BuildConfig.CONCORD_REVISION
+    Kernel.KAKUSU -> BuildConfig.KAKUSU_VERSION
+}
+
+internal val Dashboard.canSwitchKernel get() = idle && canEditSettings
+// A tap accepted before Home started preparing is already ahead of its
+// readForStart in routingWrites. Let it finish under the session lease.
+internal val Dashboard.canCommitKernel get() = idle && !importing
+internal val Dashboard.kernelLocked get() = running || phase == "starting" || phase == "stopping"
+
+@Composable
+private fun rememberCoreSnapshot(): CoreSnapshot? {
+    val context = LocalContext.current.applicationContext
+    val revision by routingWrites.changes.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(context, revision) {
+        coreEditor.refresh(context::coreFile)
+        onPauseOrDispose {}
+    }
+    return coreEditor.snapshot.collectAsStateWithLifecycle().value
+}
+
+// A missing file resolves to Concord in CoreFile. Never label a pending or
+// damaged read as Concord while the actual selection may be Kakusu.
+@Composable
+internal fun rememberSelectedKernel(): Kernel? = rememberCoreSnapshot()?.options?.kernel
+
+@Composable
+private fun KernelPicker(kernel: Kernel, enabled: Boolean, locked: Boolean, select: (Kernel) -> Unit) {
+    val title = stringResource(R.string.kernel_title)
+    Crossfade(kernel, Modifier.fillMaxWidth().animateContentSize(tween(180)),
+        animationSpec = tween(160), label = "Core version") {
+        Section("$title · ${it.displayVersion}")
+    }
+    val emphasis = animateFloatAsState(if (locked) .62f else 1f, tween(180), label = "Core lock")
+    Box(Modifier.graphicsLayer { alpha = emphasis.value }) {
+        Choices(Kernel.entries.map { it.displayName }, kernel.ordinal, enabled) { select(Kernel.entries[it]) }
+    }
+    Text(stringResource(R.string.kernel_naive_hint), Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp),
+        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    VerticalOptions(locked) {
+        Row(Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(Icons.Rounded.Lock, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+            Text(stringResource(R.string.kernel_disconnect), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
 @Composable
 internal fun CoreSettings(state: Dashboard) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    LifecycleResumeEffect(context) {
-        coreEditor.refresh(context::coreFile)
-        onPauseOrDispose {}
-    }
-    val snapshot by coreEditor.snapshot.collectAsState()
+    val snapshot = rememberCoreSnapshot()
     val options = snapshot?.options
     val readError = snapshot != null && options == null
     var busy by remember { mutableStateOf(false) }
-    var error by remember(readError) { mutableStateOf(false) }
+    var error by remember(readError, state.kernelLocked) { mutableIntStateOf(0) }
     var editMtu by rememberSaveable { mutableStateOf(false) }
     var leavingMtu by remember { mutableStateOf(false) }
     val editable = state.canEditSettings && !busy
     val writable = options != null && editable
-    fun submit(action: () -> Deferred<Unit>) {
+    val switchable = state.canSwitchKernel && !busy
+    fun submit(action: () -> Deferred<*>) {
         if (!state.canEditSettings || busy) return
         busy = true
         val result = action()
         scope.launch {
             try {
-                result.await()
-                error = false
+                error = if (result.await() == false && !state.kernelLocked) R.string.kernel_disconnect else 0
             } catch (_: Exception) {
-                error = true
+                error = R.string.core_save_error
             } finally {
                 busy = false
             }
@@ -179,8 +262,8 @@ internal fun CoreSettings(state: Dashboard) {
     fun save(change: (CoreOptions) -> CoreOptions) {
         if (writable) submit { coreEditor.update(context::profileStore, context::coreFile, change) }
     }
-    if (error || readError) Text(
-        stringResource(if (error) R.string.core_save_error else R.string.core_read_error),
+    if (error != 0 || readError) Text(
+        stringResource(if (error != 0) error else R.string.core_read_error),
         Modifier.padding(8.dp), color = MaterialTheme.colorScheme.error)
     if (options == null) {
         if (!readError || busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(bottom = if (readError) CardGap else 0.dp))
@@ -192,7 +275,8 @@ internal fun CoreSettings(state: Dashboard) {
                 coreEditor.refresh(context::coreFile)
             }
             if (confirm != null) SettingRow(Icons.Rounded.Settings, stringResource(R.string.core_reset),
-                first = false, enabled = editable) {
+                if (state.kernelLocked) stringResource(R.string.kernel_disconnect) else null,
+                first = false, enabled = switchable, multilineSummary = true) {
                 haptics.step()
                 confirm.value = true
             }
@@ -212,17 +296,20 @@ internal fun CoreSettings(state: Dashboard) {
                     title = { Text(stringResource(R.string.core_reset)) },
                     text = {
                         motion.BackPreview(::beginExit)
-                        Text(stringResource(R.string.core_reset_hint))
+                        Column {
+                            Text(stringResource(R.string.core_reset_hint, CoreOptions().kernel.displayName))
+                            VerticalOptions(state.kernelLocked) {
+                                Text(stringResource(R.string.kernel_disconnect), Modifier.padding(top = 8.dp))
+                            }
+                        }
                     },
                     confirmButton = {
-                        TextButton(enabled = editable && !motion.closing, onClick = {
-                            if (editable && !motion.closing) {
+                        TextButton(enabled = switchable && !motion.closing, onClick = {
+                            if (state.canSwitchKernel && !busy && !motion.closing) {
                                 haptics.step()
                                 submit {
-                                    val online = state.running
                                     coreEditor.reset(context::profileStore,
-                                        canReset = { state.canEditSettings && state.running == online },
-                                        online = online, file = context::coreFile)
+                                        canReset = { state.canSwitchKernel }, file = context::coreFile)
                                 }
                                 close()
                             }
@@ -234,6 +321,11 @@ internal fun CoreSettings(state: Dashboard) {
             }
         }
         return
+    }
+    KernelPicker(options.kernel, switchable, state.kernelLocked) { kernel ->
+        if (state.canSwitchKernel && kernel != options.kernel) submit {
+            coreEditor.switchKernel(context::profileStore, context::coreFile, kernel) { state.canCommitKernel }
+        }
     }
     Section(stringResource(R.string.core_congestion))
     Choices(listOf("CUBIC", "Reno", "BBR"), controllers.indexOf(options.congestion), writable) { index ->

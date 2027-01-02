@@ -41,11 +41,15 @@ TProxy / eBPF 同时开启 DNS 劫持、且没有明确设置 `sniffer.enable` �
 
 ## 客户端与服务
 
-Kakushi 自 0.3.3 起只运行 **Concord**。原生 Compose 界面通过共享的 `ProxyClient` 和 Messenger 访问 `:concord` 进程中的 `ProxyService`。一个进程只承载一个会话；退出时释放进程级原生状态。`Dashboard` 用会话 ID 区分短暂重绑与真正重连，避免旧概览、分页和选组状态串用。
+Android 0.9.0-alpha-r1 在原有 Concord 之外提供 Kakusu。原生 Compose 界面通过共享的 `ProxyClient` 和 Messenger 访问 `:concord` 进程中的 `ProxyService`。一个进程只承载一个会话；退出时释放进程级原生状态。`Dashboard` 用会话 ID 区分短暂重绑与真正重连，避免旧概览、分页和选组状态串用。
 
 正常停止后，旧 Binder 断开时若仍有页面持有绑定，就主动重绑一次，减少系统自动恢复的退避等待。停止请求和 `stopping` 回执共用同一标记，避免重复重绑。新绑定仍需实际 `STATUS` 回执才能启用启动按钮；未预期的进程断开由 Android 自动恢复。
 
-服务由 `ConcordBackend` 直接管理，`ConcordSession` 通过 FlClash 的 JNI 桥传递 RPC 帧。启动依次协商能力、初始化私有目录与上联、带手动选择应用配置、检查结果、启动引擎。VPN Service 向 `tun.start` 移交 Android 建立的 TUN。实验性 Root 接管走独立的透明入站。仅使用本机代理时至少需要一个本地端口。没有第二个引擎或自动切换路径。
+服务由 `ConcordBackend` 直接管理，`ConcordSession` 通过 FlClash 的 JNI 桥传递 RPC 帧。启动依次协商能力、初始化私有目录与上联、带手动选择应用配置、检查结果、启动引擎。VPN Service 向 `tun.start` 移交 Android 建立的 TUN。实验性 Root 接管走独立的透明入站。仅使用本机代理时至少需要一个本地端口。
+
+内核 ID 纳入启动快照和设置写入锁。两个引擎有独立的 JNI 类、动态库和 C 符号；会话与描述符按快照绑定，失败时不自动换核。离线校验只从所选库句柄查找入口。保留 `concord/<profile>` 目录以复用资源；Kakusu 首次从既有选点迁移，随后分别写入，防止切回 Concord 时恢复不支持的节点。
+
+Android 的 `system://` 查询在进入队列时记录网络版本，后台重试沿用同一版本。更新上联时清除缓存和查询表仍可能留下尚未执行的任务，因此在取得系统解析器快照时再校验一次：拒绝早于该解析器最新上联的请求。已发出的旧查询不得写回新网络的缓存或地址映射。
 
 ## 0.8.0：全局地理数据库
 

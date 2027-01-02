@@ -77,7 +77,7 @@ internal class TvCoreEdits : ViewModel() {
 
     fun submit(
         nav: TvNavigation, state: Dashboard, error: Int, back: Boolean = true,
-        reportInvalid: Boolean = back, action: () -> Deferred<*>,
+        reportInvalid: Boolean = back, rejection: Int = R.string.ov_invalid, action: () -> Deferred<*>,
     ) {
         if (busy || !state.canEditSettings || nav.inRail || nav.section != TvSection.Settings) return
         val request = nav.request
@@ -88,7 +88,7 @@ internal class TvCoreEdits : ViewModel() {
                 // A false reset means its snapshot expired. The queue has
                 // already published the new document or read error.
                 val accepted = pending.await() != false
-                if (reportInvalid && !accepted) state.error = R.string.ov_invalid
+                if (reportInvalid && !accepted) state.error = rejection
                 if (accepted && back && request == nav.request) nav.settingsBack()
             } catch (e: CancellationException) {
                 throw e
@@ -126,11 +126,13 @@ internal fun HomeActivity.TvCoreSettings(nav: TvNavigation) {
     val values = displayed.values?.takeIf { displayed.issue == null }
     val page = nav.settingsPage
     val writable = state.canEditSettings && !edits.busy
+    val switchable = state.canSwitchKernel && !edits.busy
+    val locked = state.kernelLocked
     val resumed = lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
     val approval by DeviceHost.gate.approval.collectAsStateWithLifecycle()
     val active = resumed && state.notice == null && approval == null && !nav.inRail
     val request = nav.request
-    var confirm by remember(request, active, writable, state.sessionId, snapshot, displayed) {
+    var confirm by remember(request, active, writable, switchable, state.sessionId, snapshot, displayed) {
         mutableStateOf<CoreConfirmation?>(null)
     }
     fun saveCore(back: Boolean = true, change: (CoreOptions) -> CoreOptions) {
@@ -167,20 +169,27 @@ internal fun HomeActivity.TvCoreSettings(nav: TvNavigation) {
                         core.refresh(app::coreFile)
                     }
                     if (snapshot?.damaged == true) {
-                        rows += TvItem("core-reset", stringResource(R.string.core_reset), available = writable) {
-                            val online = state.running
+                        rows += TvItem("core-reset", stringResource(R.string.core_reset),
+                            if (locked) stringResource(R.string.kernel_disconnect) else null,
+                            available = switchable, fullText = true, locked = locked) {
                             val session = state.sessionId
-                            confirm = CoreConfirmation(getString(R.string.core_reset_hint), getString(R.string.probe_reset)) {
-                                edits.submit(nav, state, R.string.core_save_error, back = false) {
+                            confirm = CoreConfirmation(getString(R.string.core_reset_hint, CoreOptions().kernel.displayName),
+                                getString(R.string.probe_reset)) {
+                                if (dashboard.canSwitchKernel) edits.submit(nav, state, R.string.core_save_error, back = false) {
                                     core.reset(app::profileStore, canReset = {
-                                        dashboard.canEditSettings && dashboard.running == online &&
-                                            dashboard.sessionId == session
-                                    }, online = online, file = app::coreFile)
+                                        dashboard.canSwitchKernel && dashboard.sessionId == session
+                                    }, file = app::coreFile)
                                 }
                             }
                         }
                     }
                 } else {
+                    val kernel = options.kernel
+                    rows += TvItem("kernel", stringResource(R.string.kernel_title),
+                        "${kernel.displayName} · ${kernel.displayVersion}",
+                        available = switchable, fullText = true, locked = locked) {
+                        if (dashboard.canSwitchKernel) nav.settingsOpen("core/kernel")
+                    }
                     rows += TvItem("congestion", stringResource(R.string.core_congestion),
                         controllerNames[controllers.indexOf(options.congestion)], available = writable) {
                         nav.settingsOpen("core/congestion")
@@ -215,6 +224,22 @@ internal fun HomeActivity.TvCoreSettings(nav: TvNavigation) {
                 }
             }
             page == "core/probe" -> TvProbeOptions(nav, writable && active)
+            page == "core/kernel" && options != null -> {
+                title = stringResource(R.string.kernel_title)
+                preferSelection = true
+                for (kernel in Kernel.entries) {
+                    val selected = kernel == options.kernel
+                    rows += TvItem(kernel.id, kernel.displayName, kernel.displayVersion, selected = selected,
+                        available = switchable, locked = locked, fullText = true) {
+                        if (active && request == nav.request && dashboard.canSwitchKernel) {
+                            if (selected) nav.settingsBack()
+                            else edits.submit(nav, dashboard, R.string.core_save_error, rejection = R.string.kernel_disconnect) {
+                                core.switchKernel(app::profileStore, app::coreFile, kernel) { dashboard.canCommitKernel }
+                            }
+                        }
+                    }
+                }
+            }
             page == "core/congestion" && options != null -> {
                 title = stringResource(R.string.core_congestion)
                 preferSelection = true
@@ -282,7 +307,7 @@ internal fun HomeActivity.TvCoreSettings(nav: TvNavigation) {
                 }
                 if (rows.isEmpty()) rows += TvItem("back", stringResource(R.string.back), stringResource(when {
                     values == null -> R.string.ov_error
-                    options == null && (page == "core/mtu" || page == "core/congestion") -> R.string.core_read_error
+                    options == null && page in setOf("core/kernel", "core/mtu", "core/congestion") -> R.string.core_read_error
                     else -> R.string.inspect_empty
                 })) { nav.settingsBack() }
             }
@@ -290,6 +315,16 @@ internal fun HomeActivity.TvCoreSettings(nav: TvNavigation) {
         if (rows.isNotEmpty()) TvList(nav, rows, preferSelection,
             animateChanges = page.startsWith("core/group/") || page == "core/changed") {
             Text(title, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleMedium)
+            // Keep the explanation readable at full contrast even when TV
+            // Material dims a locked row. Its height moves the list with it.
+            if ((page == "core" || page == "core/kernel") && options != null) {
+                Text(stringResource(R.string.kernel_naive_hint), Modifier.padding(bottom = 8.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                VerticalOptions(locked) {
+                    Text(stringResource(R.string.kernel_disconnect), Modifier.padding(bottom = 8.dp),
+                        color = MaterialTheme.colorScheme.primary)
+                }
+            }
         }
     }
     confirm?.let { target ->

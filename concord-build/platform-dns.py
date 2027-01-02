@@ -7,6 +7,7 @@ HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE.parent / "tools"))
 from sources import PINS, read
+import kakusu_input as fork
 
 source = (HERE.parent / "FlClash/concord").resolve()
 revision = PINS["FlClash/concord"][1]
@@ -21,7 +22,8 @@ def patch(relative, edits):
     dest = stage / relative
     if dest.resolve() != dest or not dest.is_file() or dest.stat().st_nlink != 1:
         raise SystemExit(f"unsafe source path: {relative}")
-    original = read(source, "cat-file", "blob", f"{revision}:{relative}")
+    original = (fork.files()[relative][0] if "--kakusu" in sys.argv else
+                read(source, "cat-file", "blob", f"{revision}:{relative}"))
     text = original.decode()
     for old, new in edits:
         if text.count(old) != 1:
@@ -179,11 +181,119 @@ patch("crates/dns/src/enhance.rs", [
      "self.enhancer.insert_mappings([*ip], host, None, epoch);"),
 ])
 
+# A failed flight notifies its caller before scheduling its background retry.
+# Cache eviction detaches its channel, but cannot unschedule a queued task.
+# Stamp the flight at registration; keep that stamp even with a fresh deadline.
+patch("crates/dns/src/dialer.rs", [
+    ("pub(crate) struct Cx {", """pub(crate) struct Cx {
+    pub network_stamp: u64,"""),
+    ("            deadline: Instant::now() + DNS_TIMEOUT,", """            network_stamp: crate::system::network_stamp(),
+            deadline: Instant::now() + DNS_TIMEOUT,"""),
+])
+patch("crates/dns/src/resolver.rs", [
+    ("type FlightKey = (String, bool, Arc<[concord_common::dial::DnsHop]>);", """type FlightKey = (String, bool, Arc<[concord_common::dial::DnsHop]>, u64);
+
+tokio::task_local! {
+    static PARENT_NETWORK: u64;
+}
+
+fn flight_network() -> u64 {
+    PARENT_NETWORK
+        .try_with(|stamp| *stamp)
+        .unwrap_or_else(|_| crate::system::network_stamp())
+}"""),
+    # The global clock orders publications; it is not itself a coalescing
+    # boundary. Only an invalidation of *this group* can split a flight.
+    ("struct GroupState {", """struct GroupState {
+    network_stamp: u64,"""),
+    ("                flights: HashMap::new(),", """                network_stamp: crate::system::network_stamp(),
+                flights: HashMap::new(),"""),
+    ("        state.flights.clear();", """        state.network_stamp = crate::system::network_stamp();
+        state.flights.clear();"""),
+    ("        let key = (", "        let mut key = ("),
+    ("            dialer::through(),", """            dialer::through(),
+            flight_network(),"""),
+    ("            // A flight task that panicked", """            key.3 = key.3.min(state.network_stamp);
+            // A flight task that panicked"""),
+    # A stale-while-revalidate hit may be held across a switch. Return the
+    # stamp under the same lock, without increasing the size of cache entries.
+    ("""    fn cached(&self, query: &hickory_proto::op::Query) -> Option<Entry> {
+        msg::with_cache_key(query, |key| lock(&self.state).cache.get(key))
+    }""", """    fn cached(&self, query: &hickory_proto::op::Query) -> Option<(Entry, u64)> {
+        msg::with_cache_key(query, |key| {
+            let mut state = lock(&self.state);
+            if flight_network() < state.network_stamp {
+                return None;
+            }
+            Some((state.cache.get(key)?, state.network_stamp))
+        })
+    }"""),
+    ("""        Entry {
+            msg: cached,
+            expire,
+            upstream,
+        }: Entry,
+    ) -> (Arc<Message>, Age) {""", """        held: (Entry, u64),
+    ) -> (Arc<Message>, Age) {
+        let (entry, stamp) = held;
+        let Entry {
+            msg: cached,
+            expire,
+            upstream,
+        } = entry;"""),
+    ("            self.join_flight(asked, initiator, Retry::Never);", """            PARENT_NETWORK.sync_scope(stamp, || {
+                self.join_flight(asked, initiator, Retry::Never);
+            });"""),
+    ("            let result = group.run_query(&asked, Cx::new(initiator)).await;", """            let cx = Cx {
+                network_stamp: key.3,
+                ..Cx::new(initiator)
+            };
+            let result = group.run_query(&asked, cx).await;"""),
+    # A scheduled AAAA task or a bootstrap lookup may start *after* a switch.
+    # Keep their original stamp in the coalescing key as well as the request.
+    ("        let a = question(host, RecordType::A)?;", """        let stamp = flight_network().min(lock(&self.state).network_stamp);
+        let a = question(host, RecordType::A)?;"""),
+    ("""        if let Some(cached) =
+            self.dual_from_cache(host, &Asked::of(&a)?, &Asked::of(&aaaa)?, initiator)
+        {""", """        let a_query = Asked::of(&a)?;
+        let aaaa_query = Asked::of(&aaaa)?;
+        if let Some(cached) = PARENT_NETWORK.sync_scope(stamp, || {
+            self.dual_from_cache(host, &a_query, &aaaa_query, initiator)
+        }) {"""),
+    ("""            query_trail::on_trail(async move {
+                group.addresses_of(&aaaa, RecordType::AAAA, initiator).await
+            }),
+        );
+        let v4 = self.addresses_of(&a, RecordType::A, initiator).await;""", """            PARENT_NETWORK.scope(
+                stamp,
+                query_trail::on_trail(async move {
+                    group.addresses_of(&aaaa, RecordType::AAAA, initiator).await
+                }),
+            ),
+        );
+        let v4 = PARENT_NETWORK
+            .scope(stamp, self.addresses_of(&a, RecordType::A, initiator))
+            .await;"""),
+    ("""        let found = if ipv6 {
+            self.lookup_dual(host, initiator).await?
+        } else {
+            self.lookup_v4(host, initiator).await?
+        };""", """        let found = PARENT_NETWORK
+            .scope(cx.network_stamp, async {
+                if ipv6 {
+                    self.lookup_dual(host, initiator).await
+                } else {
+                    self.lookup_v4(host, initiator).await
+                }
+            })
+            .await?;"""),
+])
+
 # Take a single snapshot of the mode and its payload. An unavailable platform
 # resolver must never enter the empty-address fallback, even with DNS disabled.
 patch("crates/dns/src/system.rs", [
     insert("struct Refreshed {", "platform-client.rs"),
-    ("handed_over: Mutex<Option<Vec<SocketAddr>>>", "handed_over: Mutex<Option<SystemSource>>"),
+    ("handed_over: Mutex<Option<Vec<SocketAddr>>>", "handed_over: Mutex<Option<(u64, SystemSource)>>"),
     ("""    pub(crate) fn set(&self, servers: Vec<SocketAddr>) {
         {
             let mut slot = lock(&self.handed_over);
@@ -198,8 +308,9 @@ patch("crates/dns/src/system.rs", [
         let mut slot = lock(&self.handed_over);
         // Detach flights before cancellation can trigger a retry on the new network.
         // Keep the next snapshot private until the old pipes are closed.
+        let stamp = DNS_CLOCK.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
         reset();
-        if let Some(SystemSource::Platform(client)) = slot.replace(source) {
+        if let Some((_, SystemSource::Platform(client))) = slot.replace((stamp, source)) {
             client.retire();
         }
     }"""),
@@ -225,10 +336,17 @@ patch("crates/dns/src/system.rs", [
     }
 
     pub(crate) fn set_blacklist("""),
-    ("pub(crate) fn servers(&self) -> Vec<SocketAddr>", "fn servers(&self) -> SystemSource"),
+    ("pub(crate) fn servers(&self) -> Vec<SocketAddr>", "fn servers(&self, issued: u64) -> SystemSource"),
+    ("        if let Some(servers) = lock(&self.handed_over).as_ref() {", """        if let Some((published, servers)) = lock(&self.handed_over).as_ref() {
+            if *published > issued {
+                return SystemSource::Unavailable;
+            }"""),
     ("return fresh.servers.clone();", "return SystemSource::Servers(fresh.servers.clone());"),
     ("\n        servers\n", "\n        SystemSource::Servers(servers)\n"),
-    ("        let mut addrs = self.servers.servers();", """        let mut addrs = match self.servers.servers() {
+    ("    fn current(&self)", "    fn current(&self, issued: u64)"),
+    ("let (clients, _) = self.current();", "let (clients, _) = self.current(cx.network_stamp);"),
+    ("let (clients, fallback) = self.current();", "let (clients, fallback) = self.current(u64::MAX);"),
+    ("        let mut addrs = self.servers.servers();", """        let mut addrs = match self.servers.servers(issued) {
             SystemSource::Unavailable => return (Vec::new(), false),
             SystemSource::Platform(client) => return (vec![client], false),
             SystemSource::Servers(addrs) => addrs,

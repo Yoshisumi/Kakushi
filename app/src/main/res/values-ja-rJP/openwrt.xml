@@ -1,0 +1,22 @@
+<resources>
+    <string name="openwrt_profiles">YAML の送信、サブスクリプションの更新、バックアップの管理</string>
+    <string name="openwrt_local">ルーターの LuCI でプロファイルを確認するか、この設定を変更してください。</string>
+    <string name="openwrt_luci">サブスクリプション、ネットワーク設定、地理データベースは LuCI → サービス → Kakushi で管理できます。</string>
+    <string name="openwrt_kernel">次回の起動時に使うコア</string>
+    <string name="openwrt_stop_kernel">プロキシを停止するとコアを切り替えられます。</string>
+    <string name="openwrt_confirm_kernel">ルーターで次にプロキシを起動するときに %1$s を使いますか？</string>
+    <string name="openwrt_pause">トラフィックの取り込みを一時停止</string>
+    <string name="openwrt_confirm_pause">ルーターでトラフィックと DNS の取り込みを一時停止しますか？コアとダッシュボードは動作を続けます。</string>
+    <string name="openwrt_network">取り込み設定 · 読み取り専用</string>
+    <string name="openwrt_core_only">コアのみ実行</string>
+    <string name="openwrt_capture">トラフィックの取り込み</string>
+    <string name="openwrt_router">ルーター自身の通信</string>
+    <string name="openwrt_lan">LAN の通信</string>
+    <string name="openwrt_subscription">サブスクリプション</string>
+    <string name="openwrt_view">YAML を表示</string>
+    <string name="openwrt_send">単独で使える YAML ファイル（最大 10 MiB）を送信します。ファイルに認証情報が含まれる場合があります。現在の選択は変わりません。</string>
+    <string name="openwrt_backup">YAML のみを最大 128 件、合計 18 MiB までバックアップします。ファイルに認証情報が含まれる場合があります。購読 URL と共有リソースはルーターに残ります。</string>
+    <string name="openwrt_restore">単独で使える YAML ファイル（各 10 MiB まで）のみを含む信頼できるバックアップを選択してください。現在の選択を維持してコピーを追加します。</string>
+    <string name="openwrt_profile_error">名前と YAML を確認してください。OpenWrt にはスクリプト、秘密鍵、追加のリスナーを含まない、単独で使えるプロファイル（最大 10 MiB）を送信できます。</string>
+    <string name="openwrt_backup_limit">バックアップが 18 MiB を超えています。選択するプロファイルを減らしてください。</string>
+</resources>

@@ -20,7 +20,7 @@
     <string name="startup_node">無法載入 Proxy 節點，請檢查通訊協定、參數及節點間的參照。</string>
     <string name="startup_group">無法套用 Proxy 群組，請檢查成員、預設選擇和循環參照。</string>
     <string name="startup_mode">Proxy 模式無效或與設定檔不符，請檢查模式與覆寫設定。</string>
-    <string name="startup_state">Concord 未達預期執行狀態，請重新連線並檢查核心設定。</string>
+    <string name="startup_state">無法確認核心執行狀態，請重新連線並檢查核心設定。</string>
     <string name="startup_apply_timeout">套用設定檔逾時，請檢查網路及地理資料庫與規則的下載來源。</string>
-    <string name="startup_timeout">等候 Concord 回應逾時，請檢查網路後重試。</string>
+    <string name="startup_timeout">等候核心回應逾時，請檢查網路後重試。</string>
 </resources>

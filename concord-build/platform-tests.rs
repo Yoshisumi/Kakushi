@@ -214,6 +214,73 @@ async fn kakushi_explicit_empty_blocks_default_but_legacy_empty_and_valid_server
 }
 
 #[tokio::test]
+async fn kakushi_detached_flight_must_not_send_on_restored_network() {
+    let selected = serve_udp(answer_with(Ipv4Addr::new(10, 6, 0, 4)), Duration::ZERO).await;
+    let (resolver, _) = build(&config(&["system://".to_string()]));
+    let slots = Arc::new(tokio::sync::Semaphore::new(32));
+    resolver.set_system_network(0, Vec::new(), slots.clone());
+
+    // On the single-thread runtime the flight is registered, but its task
+    // cannot have run yet. A queued retry crosses precisely the same boundary.
+    let pending = lookup_v4(&resolver, "detached.test");
+    tokio::pin!(pending);
+    assert!(futures_util::poll!(&mut pending).is_pending());
+    resolver.set_system_network(0, vec![selected.addr], slots);
+    assert!(pending.await.is_err());
+    assert_eq!(selected.hits(), 0);
+    assert_eq!(
+        lookup_v4(&resolver, "detached.test").await.unwrap(),
+        vec![ip("10.6.0.4")]
+    );
+    assert_eq!(selected.hits(), 1);
+}
+
+#[tokio::test]
+async fn kakushi_other_resolver_cannot_split_a_shared_flight() {
+    let server = serve_udp(answer_with(Ipv4Addr::new(10, 6, 0, 6)), Duration::ZERO).await;
+    let (resolver, _) = build(&config(&["system://".to_string()]));
+    let (other, _) = build(&config(&["system://".to_string()]));
+    resolver.set_system_servers(vec![server.addr]);
+    let first = lookup_v4(&resolver, "shared.test");
+    tokio::pin!(first);
+    assert!(futures_util::poll!(&mut first).is_pending());
+    other.set_system_servers(vec![server.addr]);
+    let next = lookup_v4(&resolver, "shared.test");
+    tokio::pin!(next);
+    assert!(futures_util::poll!(&mut next).is_pending());
+    assert_eq!(first.await.unwrap(), vec![ip("10.6.0.6")]);
+    assert_eq!(next.await.unwrap(), vec![ip("10.6.0.6")]);
+    assert_eq!(server.hits(), 1);
+}
+
+#[tokio::test]
+async fn kakushi_dual_and_bootstrap_inherit_the_original_network() {
+    let server = serve_udp(answer_with(Ipv4Addr::new(10, 6, 0, 5)), Duration::ZERO).await;
+    let (resolver, _) = build(&config(&["system://".to_string()]));
+    let slots = Arc::new(tokio::sync::Semaphore::new(32));
+    resolver.set_system_network(0, Vec::new(), slots.clone());
+    let cx = crate::dialer::Cx::new(Initiator::App);
+    let pending = resolver.main.lookup_dual("both.test", Initiator::App);
+    tokio::pin!(pending);
+    assert!(futures_util::poll!(&mut pending).is_pending());
+    resolver.set_system_network(0, vec![server.addr], slots);
+    assert!(pending.await.is_err());
+    assert!(
+        resolver
+            .main
+            .lookup_ips("boot.test", true, cx)
+            .await
+            .is_err()
+    );
+    assert_eq!(server.hits(), 0);
+    assert_eq!(
+        lookup_v4(&resolver, "boot.test").await.unwrap(),
+        vec![ip("10.6.0.5")]
+    );
+    assert_eq!(server.hits(), 1);
+}
+
+#[tokio::test]
 async fn kakushi_late_reply_cannot_overwrite_new_reverse_mapping() {
     let old = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let addr = Ipv4Addr::new(93, 184, 216, 34);

@@ -6,9 +6,14 @@ import java.io.File
 // Import only manual choices from the legacy cache, once per profile.
 internal class CoreSelections(
     base: File, private val profile: File, private val sources: List<String> = emptyList(),
+    kernel: Kernel = Kernel.CONCORD,
 ) {
     private val directory = File(base.canonicalFile, "concord/${profile.name}")
-    private val file = File(directory, ".kakushi-selections.json")
+    private val original = File(directory, ".kakushi-selections.json")
+    private val file = when (kernel) {
+        Kernel.CONCORD -> original
+        Kernel.KAKUSU -> File(directory, ".kakushi-selections-kakusu.json")
+    }
     private var values = JSONObject()
 
     fun open(legacy: () -> JSONObject = {
@@ -18,9 +23,12 @@ internal class CoreSelections(
         try {
             require(file.canonicalFile == file.absoluteFile)
             val migrate = !file.exists()
-            val saved = if (migrate) legacy() else {
-                require(file.length() in 2..LIMIT)
-                JSONObject(file.readText())
+            // Seed Kakusu once from the old snapshot. Never copy a later
+            // Naive-only choice back into Concord or erase it on a switch.
+            val source = if (migrate) original else file
+            val saved = if (!source.exists()) legacy() else {
+                require(source.canonicalFile == source && source.isFile && source.length() in 2..LIMIT)
+                JSONObject(source.readText())
             }
             require(saved.length() <= 4096)
             values = JSONObject()

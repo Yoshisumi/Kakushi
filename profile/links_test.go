@@ -38,6 +38,53 @@ func TestNodeProtocols(t *testing.T) {
 	}
 }
 
+func TestNaiveLinksAndSubscriptions(t *testing.T) {
+	user, pass, pin := linkRandom(t, 8), linkRandom(t, 12), linkRandom(t, 32)
+	h2 := "naive+https://" + user + ":" + pass + "%40%2B@n.invalid?backend=rust&sni=s.invalid&fingerprint=" + pin +
+		"&extra-headers=" + url.QueryEscape("X-Test: one:two\r\nY-Test: three") + "&insecure-concurrency=2#H2"
+	h3 := "naive+quic://[2001:db8::1]:8443?udp=true&udp-over-tcp=1&udp-over-tcp-version=2#H3"
+	p := linkProxy(t, h2)
+	if p["type"] != "naive" || p["quic"] != false || p["port"] != float64(443) || p["name"] != "H2" ||
+		p["sni"] != "s.invalid" || p["fingerprint"] != pin || p["username"] != user || p["password"] != pass+"@+" ||
+		p["headers"].(map[string]any)["X-Test"] != "one:two" || p["insecure-concurrency"] != float64(2) ||
+		p["udp"] != nil || p["skip-cert-verify"] != nil {
+		t.Fatal("Naive H2 options changed")
+	}
+	p = linkProxy(t, h3)
+	if p["type"] != "naive" || p["quic"] != true || p["port"] != float64(8443) || p["server"] != "2001:db8::1" ||
+		p["udp"] != true || p["udp-over-tcp"] != true || p["udp-over-tcp-version"] != float64(2) {
+		t.Fatal("Naive H3/UoT options changed")
+	}
+	input := h2 + "\nsocks5://s.invalid:1080#other\n" + h3
+	for _, text := range []string{input, base64.RawURLEncoding.EncodeToString([]byte(input))} {
+		res, source := linkFixture(t, text, true)
+		if res["count"] != 3 || len(res) != 1 {
+			t.Fatal("mixed subscription not staged")
+		}
+		cmd := concordInput(t, source)
+		group := overrideChild(workDocument(t, cmd), "proxy-groups").Content[0]
+		assertItems(t, group, "proxies", "other")
+		cmd.Kernel = "kakusu"
+		group = overrideChild(workDocument(t, cmd), "proxy-groups").Content[0]
+		assertItems(t, group, "proxies", "H2", "other", "H3")
+	}
+}
+
+func TestNaiveLinkFailuresLeaveStagingIntact(t *testing.T) {
+	for _, query := range []string{
+		"backend=%zz", "backend=", "backend=rust&backend=chromium", "sni=x.invalid&sni=y.invalid",
+		"udp-over-tcp=invalid", "udp-over-tcp-version=3", "extra-headers=X-A:1%0D%0Ax-a:2",
+		"extra-headers=X-A:1%0AX-B:2", "extra-headers=%3A1", "insecure-concurrency=bad",
+		"fingerprint=bad", "security=none", "pbk=bad", "udp-proxy=DIRECT", "dialer-proxy=other",
+	} {
+		text := "socks5://ok.invalid:1080\nnaive+https://n.invalid?" + query
+		r, after := linkFixture(t, text, true)
+		if r["error"] != "links" || r["line"] != 2 || len(r) != 2 || text != after {
+			t.Fatal("malformed Naive URI skipped or partially applied")
+		}
+	}
+}
+
 func linkFixture(t *testing.T, text string, subscription bool) (response, string) {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "incoming")

@@ -61,6 +61,9 @@ internal enum class Tool(val key: String, val title: Int, val live: Boolean = fa
     Geo("geo", R.string.nav_resources),
 }
 
+// Keep resource-backed UI labels out of the standalone JVM pairing protocol.
+internal val OpenWrtCapabilities.tools get() = Tool.entries.filter { allows("tools.${it.key}") }
+
 internal class Source(val offset: Int, val kind: String, val ref: String, val name: String,
     val parent: Browser, val query: String, val view: String)
 
@@ -130,12 +133,14 @@ internal class ToolBatch(val planned: Int) {
     fun cancel() { cancelled = true }
 }
 
-private class ToolScreen(private val writes: RemoteCommands, private val exchange: suspend (String, JSONObject) -> JSONObject) {
-    constructor(remote: RemoteDevice, writes: RemoteCommands = RemoteCommands(null)) : this(writes, { op, args -> remote.call(op, args) })
+private class ToolScreen(private val remote: RemoteDevice, private val writes: RemoteCommands) {
+    val tabs = remote.openWrt?.tools ?: Tool.entries
+    val router = remote.router
 
     private var committed: Deferred<Boolean>? = null
     val batch get() = writes.batch
-    var browser by mutableStateOf(Browser(writes.tool, writes.choice), referentialEqualityPolicy())
+    var browser by mutableStateOf(Browser(writes.tool.takeIf { it in tabs } ?: tabs.first(), writes.choice),
+        referentialEqualityPolicy())
         private set
     var result by mutableStateOf<JSONObject?>(null)
         private set
@@ -155,7 +160,7 @@ private class ToolScreen(private val writes: RemoteCommands, private val exchang
     private var queue: Channel<List<Request>>? = null
 
     fun show(next: Browser) {
-        if (writing || browser === next) return
+        if (writing || browser === next || next.tool !in tabs) return
         search = browser.searchFor(next, search)
         if (browser.tool != next.tool || browser.source !== next.source) {
             level = 0
@@ -251,7 +256,7 @@ private class ToolScreen(private val writes: RemoteCommands, private val exchang
     }
 
     private suspend fun call(op: String, args: JSONObject) = withContext(Dispatchers.IO) {
-        exchange(op, args).also { reply ->
+        remote.call(op, args).also { reply ->
             // Reject malformed tables here, before composing any rows.
             if (reply.has("rows")) reply.inspectRows()
         }
@@ -336,7 +341,8 @@ private class ToolScreen(private val writes: RemoteCommands, private val exchang
                     throw e
                 } catch (e: Exception) {
                     if (browser === page || !commands.isNullOrEmpty()) {
-                        error = remoteError(e)
+                        error = if (router && e is DeviceControlFailure && e.code == "offline")
+                            R.string.idle else remoteError(e)
                         result = null
                     }
                 } finally {
@@ -443,7 +449,7 @@ internal fun RemoteToolsPage(remote: RemoteDevice, back: () -> Unit) {
                     val activeChip = remember { BringIntoViewRequester() }
                     val strip = rememberScrollState()
                     Row(Modifier.horizontalScroll(strip), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Tool.entries.forEach { tab ->
+                        screen.tabs.forEach { tab ->
                             val selected = page.tool == tab
                             FilterChip(selected, {
                                 haptic.step()
@@ -514,7 +520,7 @@ private fun ToolFilters(screen: ToolScreen, page: Browser) {
         if (labels.isNotEmpty()) Choices(labels.map { stringResource(it) }, page.choice, enabled = !screen.writing) {
             if (page.choice != it) screen.show(page.firstPage().copy(choice = it))
         }
-        if (page.tool == Tool.Logs) Choices(listOf(stringResource(R.string.inspect_all), "D", "I", "W", "E"),
+        if (page.tool == Tool.Logs && !screen.router) Choices(listOf(stringResource(R.string.inspect_all), "D", "I", "W", "E"),
             screen.level) { screen.level = it }
         if (page.tool !in listOf(Tool.History, Tool.Overview, Tool.Geo, Tool.Dns))
             InspectSearch(screen.search) { if (!screen.writing) screen.search = it }
@@ -566,16 +572,24 @@ private fun ToolHeader(screen: ToolScreen, page: Browser, data: JSONObject, rows
             page.tool == Tool.Overview -> {
                 if (!data.optBoolean("running")) SectionNote(stringResource(R.string.idle))
                 else {
-                    val uptime = android.text.format.DateUtils.formatElapsedTime(data.optLong("uptime") / 1000)
-                    SectionNote("${stringResource(R.string.inspect_uptime)} · $uptime")
+                    if (data.has("uptime")) {
+                        val uptime = android.text.format.DateUtils.formatElapsedTime(data.optLong("uptime") / 1000)
+                        SectionNote("${stringResource(R.string.inspect_uptime)} · $uptime")
+                    }
                     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {
                         for ((key, label) in listOf("up" to R.string.upload, "down" to R.string.download)) {
-                            InspectRow(stringResource(label), speedText(data.optLong(key + "Rate")) + "\n" +
-                                size(data.optLong(key)), Modifier.weight(1f).fillMaxHeight())
+                            val total = if (data.has(key)) "\n" + size(data.optLong(key)) else ""
+                            InspectRow(stringResource(label), speedText(data.optLong(key + "Rate")) + total,
+                                Modifier.weight(1f).fillMaxHeight())
                         }
                     }
                     if (data.has("rss")) InspectRow(stringResource(R.string.home_widget_rss), size(data.optLong("rss")))
                     for (tool in listOf(Tool.Connections, Tool.Rules, Tool.Providers)) {
+                        if (!data.has(tool.key)) continue
+                        if (tool !in screen.tabs) {
+                            InspectRow(stringResource(tool.title), data.optInt(tool.key).toString())
+                            continue
+                        }
                         InspectRow(stringResource(tool.title), data.optInt(tool.key).toString(),
                             contentModifier = Modifier.roundedInput().clickable { screen.show(Browser(tool)) }) {
                             Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.padding(end = 10.dp),

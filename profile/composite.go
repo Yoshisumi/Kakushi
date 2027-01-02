@@ -55,14 +55,24 @@ func compositeSource(base, id string, remaining *int64) []map[string]any {
 	*remaining -= info.Size()
 	// Import inline nodes only. Never interpret metadata, provider URLs, or
 	// paths supplied by a source as references to other profiles.
-	root, err := profileDocument(data)
+	root, err := routingDocument(data)
 	if err != nil {
 		return nil
 	}
 	entries := overrideChild(root, "proxies")
 	var proxies []map[string]any
-	if entries == nil || len(entries.Content) > 4096 ||
-		!normalizeEntries(entries, false, map[string]bool{}) || entries.Decode(&proxies) != nil {
+	if entries == nil || len(entries.Content) > 4096 {
+		return nil
+	}
+	// The staged composite is also the source for a future kernel switch.
+	// Keep both protocols here; filter only its disposable runtime copy.
+	for _, node := range entries.Content {
+		if !routingFields(node) {
+			return nil
+		}
+		activeUDPProxy(node, nil)
+	}
+	if !normalizeEntries(entries, false, map[string]bool{}) || entries.Decode(&proxies) != nil {
 		return nil
 	}
 	return proxies
@@ -115,12 +125,16 @@ func composeProfiles(r command) response {
 			if !compositeLabel(name) || kind == "" || nodes[prefix+name] != nil {
 				return fail
 			}
-			if dial, ok := proxy["dialer-proxy"]; ok && dial != "" && dial != "DIRECT" {
+			for _, field := range []string{"dialer-proxy", "udp-proxy"} {
+				dial, ok := proxy[field]
+				if !ok || dial == "" || dial == "DIRECT" || field == "udp-proxy" && dial == "REJECT" {
+					continue
+				}
 				ref, ok := dial.(string)
 				if !ok || !compositeLabel(ref) {
 					return fail
 				}
-				proxy["dialer-proxy"] = prefix + ref
+				proxy[field] = prefix + ref
 			}
 			proxy["name"] = prefix + name
 			names = append(names, prefix+name)
@@ -172,34 +186,38 @@ func composeProfiles(r command) response {
 		}
 	}
 	var proxies []map[string]any
-	// A dialer must be a selected node of the same source. Check the entire
-	// chain before staging, including cycles that do not start at this node.
-	state := map[string]byte{}
-	var validDialer func(string) bool
-	validDialer = func(name string) bool {
-		if !selected[name] {
-			return false
+	// The core follows these two chains independently. A UDP exit may
+	// itself dial through the TCP node, but neither chain may loop, escape
+	// its source, or bind to an unrelated generated group.
+	for _, field := range []string{"dialer-proxy", "udp-proxy"} {
+		state := map[string]byte{}
+		var valid func(string) bool
+		valid = func(name string) bool {
+			if !selected[name] {
+				return false
+			}
+			if state[name] != 0 {
+				return state[name] == 2
+			}
+			state[name] = 1
+			dial, _ := nodes[name][field].(string)
+			if dial != "" && dial != "DIRECT" && dial != "REJECT" && !valid(dial) {
+				return false
+			}
+			state[name] = 2
+			return true
 		}
-		if state[name] != 0 {
-			return state[name] == 2
+		for name := range selected {
+			if !valid(name) {
+				return fail
+			}
 		}
-		state[name] = 1
-		dial, _ := nodes[name]["dialer-proxy"].(string)
-		if dial != "" && dial != "DIRECT" && !validDialer(dial) {
-			return false
-		}
-		state[name] = 2
-		return true
 	}
 	for _, name := range names {
 		if !selected[name] {
 			continue
 		}
-		proxy := nodes[name]
-		if !validDialer(name) {
-			return fail
-		}
-		proxies = append(proxies, proxy)
+		proxies = append(proxies, nodes[name])
 	}
 	out, err := yaml.Marshal(map[string]any{
 		"kakushi": plan, "mode": "rule", "proxies": proxies, "proxy-groups": groups,

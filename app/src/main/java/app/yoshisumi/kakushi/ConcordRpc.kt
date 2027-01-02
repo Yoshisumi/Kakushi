@@ -34,21 +34,62 @@ internal object ConcordNative {
     @JvmStatic external fun adoptFd(fd: Int): Long
 }
 
+internal object KakusuNative {
+    init { System.loadLibrary("kakusu_jni") }
+
+    @JvmStatic external fun openSession(receiver: FrameReceiver): Long
+    @JvmStatic external fun sendFrame(session: Long, frame: ByteArray): Boolean
+    @JvmStatic external fun closeSession(session: Long)
+    @JvmStatic external fun setPlatformHost(host: PlatformHost?)
+    @JvmStatic external fun adoptFd(fd: Int): Long
+}
+
 internal interface ConcordFrames : Closeable {
     fun open(receiver: FrameReceiver)
     fun send(frame: ByteArray): Boolean
 }
 
-internal class AndroidFrames : ConcordFrames {
+// One binding per service lifetime. Session and fd handles belong to the
+// creating library even if settings change in another process.
+internal class AndroidFrames(private val kernel: Kernel = Kernel.CONCORD) : ConcordFrames {
     private var session = 0L
 
     override fun open(receiver: FrameReceiver) {
-        session = ConcordNative.openSession(receiver)
+        check(session == 0L)
+        session = when (kernel) {
+            Kernel.CONCORD -> ConcordNative.openSession(receiver)
+            Kernel.KAKUSU -> KakusuNative.openSession(receiver)
+        }
         if (session == 0L) throw CoreFailure("library")
     }
 
-    override fun send(frame: ByteArray) = ConcordNative.sendFrame(session, frame)
-    override fun close() = ConcordNative.closeSession(session)
+    override fun send(frame: ByteArray) = session != 0L && when (kernel) {
+        Kernel.CONCORD -> ConcordNative.sendFrame(session, frame)
+        Kernel.KAKUSU -> KakusuNative.sendFrame(session, frame)
+    }
+
+    fun setPlatformHost(host: PlatformHost?) {
+        if (session == 0L && host == null) return
+        check(session != 0L)
+        when (kernel) {
+            Kernel.CONCORD -> ConcordNative.setPlatformHost(host)
+            Kernel.KAKUSU -> KakusuNative.setPlatformHost(host)
+        }
+    }
+
+    fun adoptFd(fd: Int) = when (kernel) {
+        Kernel.CONCORD -> ConcordNative.adoptFd(fd)
+        Kernel.KAKUSU -> KakusuNative.adoptFd(fd)
+    }
+
+    override fun close() {
+        if (session == 0L) return
+        when (kernel) {
+            Kernel.CONCORD -> ConcordNative.closeSession(session)
+            Kernel.KAKUSU -> KakusuNative.closeSession(session)
+        }
+        session = 0L
+    }
 }
 
 // Keep the control-flow reason (e.g. timeout) separate from a more specific

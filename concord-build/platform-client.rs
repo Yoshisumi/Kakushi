@@ -1,3 +1,11 @@
+// Order publications across resolver instances without sharing their state.
+// Only a newer publication in the *same* SystemServers invalidates a flight.
+static DNS_CLOCK: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+pub(crate) fn network_stamp() -> u64 {
+    DNS_CLOCK.load(std::sync::atomic::Ordering::SeqCst)
+}
+
 #[derive(Clone)]
 enum SystemSource {
     Unavailable,

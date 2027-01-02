@@ -126,10 +126,12 @@ internal fun controlCheck(ok: Boolean, code: String = "stale") {
 
 internal data class DeviceControlRow(
     val id: String, val name: String, val checked: Boolean, val enabled: Boolean, val detail: String = "",
+    val automatic: Boolean = false,
 ) {
     fun json(group: Boolean) = JSONObject().put("id", id).put("name", controlName(name, group))
         .put("checked", checked).put("enabled", enabled).also {
             if (detail.isNotEmpty()) it.put("detail", controlLabel(detail))
+            if (automatic) it.put("automatic", true)
         }
 }
 
@@ -160,7 +162,8 @@ internal class DeviceControlPage(
                 controlCheck(reference.matches(id))
                 DeviceControlRow(id, controlName(row.getString("name"), groups), row.getBoolean("checked"),
                     row.getBoolean("enabled"), row.optString("detail").takeIf { it.isNotEmpty() }
-                        ?.let(::controlLabel).orEmpty())
+                        ?.let(::controlLabel).orEmpty(), automatic = request.op == "nodes" &&
+                        request.offset == 0 && index == 0 && row.opt("automatic") == true)
             }
             return DeviceControlPage(rows, request.offset, reply.getInt("total"), stamp, groups)
         }

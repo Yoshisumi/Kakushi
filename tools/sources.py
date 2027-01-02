@@ -24,13 +24,14 @@ SPARSE = {
     "FlClash": [f"/{path}" for path in (*FL_FILES, JNI, "concord")],
     "FlClash/concord": ["/*", *(f"!/{path}" for path in WINTUN)],
 }
-PREFIX = "Kakushi-0.8.7"
+PREFIX = "Kakushi-0.9.0-alpha-r1"
 FILES = (
     ".gitignore", "LICENSE", "NOTICE.md", "README.md", "README.ru.md", "README.fa.md", "README.ar.md", "ARCHITECTURE.md",
     "settings.gradle.kts", "gradle.properties", "gradlew", "gradlew.bat",
     "gradle/wrapper/gradle-wrapper.jar", "gradle/wrapper/gradle-wrapper.properties",
     "app/build.gradle.kts", "app/performance.pro", "native/platform_dns_android.c", "native/route_host.c",
     "profile/go.mod", "profile/go.sum",
+    "concord-build/kakusu/LICENSE", "concord-build/kakusu/kakusu-0.1.0-alpha-r1-source.tar.gz",
     "docs/flclash-concord.md", "docs/launcher-preview.png", "docs/shortcuts-preview.png", "docs/dependency-notices.json",
 )
 TREES = {
@@ -200,7 +201,7 @@ def prepare(fetch=False):
         print(f"{name} {rev}")
 
 
-def archive(output):
+def archive(output, *, executables=("gradlew",)):
     # Allowlist sources. Never copy the signing store, an existing .git folder,
     # local configuration, Gradle intermediates, or working files from upstream.
     paths = [ROOT / f for f in FILES]
@@ -228,7 +229,7 @@ def archive(output):
                 if path.resolve() != path or not path.is_file() or not name.isascii():
                     raise SystemExit(f"Not a regular source file: {name}")
                 info = tarfile.TarInfo(f"{PREFIX}/{name}")
-                info.mode = 0o755 if name == "gradlew" or name.endswith(".sh") else 0o644
+                info.mode = 0o755 if name in executables or name.endswith(".sh") else 0o644
                 info.size = path.stat().st_size
                 with path.open("rb") as data:
                     tar.addfile(info, data)
@@ -262,6 +263,11 @@ if __name__ == "__main__":
     action.add_argument("--fetch", action="store_true",
                         help="allow fetching missing checkouts over HTTPS when no upstream/ is present")
     args = parser.parse_args()
+    # Unlike the two upstream Git snapshots the fork is part of the
+    # application source itself. Verify it before packing or fetching.
+    import runpy
+    fork = runpy.run_path(str(ROOT / "tools/kakusu_input.py"))
+    print("Kakusu 0.1.0-alpha-r1:", len(fork["files"]()), "verified files")
     if args.check_archive_inputs:
         if packaged_inputs():
             prepare()

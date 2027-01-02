@@ -1,5 +1,5 @@
 // Package main builds Kakushi's offline profile adapter. It never starts a
-// proxy, opens a network connection or loads a provider. Concord owns those.
+// proxy, opens a network connection or loads a provider. The selected core owns those.
 package main
 
 import "encoding/json"
@@ -8,6 +8,7 @@ func main() {}
 
 type command struct {
 	Action, Directory, Operation, Runtime string
+	Kernel                                string `json:"kernel"`
 	ResourceDirectory                     string
 	GeoSource                             string
 	TransparentPort, ResolverPort         int
@@ -20,6 +21,11 @@ type command struct {
 type response map[string]any
 
 func run(r command) response {
+	// Older clients omit the selector. Neither profile data nor an override
+	// can select a shared library, and an unknown request never falls back.
+	if r.Kernel != "" && r.Kernel != "concord" && r.Kernel != "kakusu" {
+		return response{"error": "request"}
+	}
 	switch r.Action {
 	case "validate":
 		return validateProfile(r)

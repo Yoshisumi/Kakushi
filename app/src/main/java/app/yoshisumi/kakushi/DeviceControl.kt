@@ -97,7 +97,7 @@ private suspend fun Context.dispatchControl(
             else -> null // Don't wait on the service's startup snapshot.
         }
         controlCheck(current())
-        return accepted().put("view", view).put("phase", before.phase).put("paused", before.resume)
+        return accepted().put("platform", "android").put("view", view).put("phase", before.phase).put("paused", before.resume)
             .put("busy", state.importing || state.preparing).put("profile", label?.let(::controlLabel))
             .put("canStart", state.idle && active != null && !active.encrypted)
             .put("mode", state.mode.takeIf { it in deviceControlModes })

@@ -1,4 +1,4 @@
-Kakushi for Android 0.8.4 (30) · 2026-12-26
+Kakushi for Android 0.9.0-alpha-r1 (34) · 2027-01-01
 
 Android client and adaptations by 吉住あお (Yoshisumi Ao).
 Kakushi is free software under the GNU General Public License, version 3.
@@ -20,6 +20,17 @@ https://github.com/concord-net/concord
 1a5fa60285bc2a864a5cd539c55a81f13b31eba0
 
 Preserve both projects' LICENSE files and Concord's THIRD_PARTY_NOTICES.md.
+
+Kakusu 0.1.0-alpha-r1 · based on the above Concord revision · GPL-3.0-or-later
+
+Source: concord-build/kakusu/kakusu-0.1.0-alpha-r1-source.tar.gz
+SHA-256: 4a77f8f0ace3c1c68a864bec283214e412ae204c9416428b0ab4b2edd3ae4e8e
+
+The Android archive omits the Windows-only Wintun DLLs and repository automation files.
+The archive includes its own LICENSE and THIRD_PARTY_NOTICES.md. The Android
+adaptation isolates the library name, C entry points and JNI classes, and
+applies the Android DNS, TUN, selection and profile guards to staged copies.
+NaiveProxy uses the Rust backend. No Chromium binary is bundled.
 
 Kakushi 0.3.4 adds Android-only changes to the staged Concord socket and
 listener code for delegated transparent sockets, strict startup checks and
@@ -77,14 +88,14 @@ entry 4b6062c11fef70a520223b3c3c6591e6b00fa09fdc6fb0f35e486b41e78fe11f.
 ## Changes in Kakushi
 
 Kakushi uses a native Kotlin/Jetpack Compose client and its own launcher
-artwork. It builds Concord, its Go tsnet helper, an adapted FlClash Android
+artwork. It builds Concord and Kakusu, their shared Go tsnet helper, an adapted FlClash Android
 JNI bridge and a separate offline Go profile adapter from source. The Flutter
 client and Prism UI are not linked.
 
 The concord-build/ scripts adapt group selection, rule publication, usage
 reporting, dashboard statistics, system DNS, dns.fake-ip-disable-mapping and
 Android x86 support. They expose an offline Android profile check through
-libconcord.so without loading the session JNI runtime. They also change the
+libconcord.so or libkakusu.so without loading the session JNI runtime. They also change the
 FlClash JNI package, check platform callbacks before engine startup
 and use the Kakushi name. The Android resolver bridge in native/ provides
 network-specific system DNS on Android 9 and later. Socket-pair fixtures in
@@ -93,7 +104,7 @@ tools/ are for Linux tests only.
 ## Corresponding source and dependency licenses
 
 See README.md and concord-build/README.md for build and installation steps.
-Use tools/sources.py to restore and verify the two pinned build inputs from
+Use tools/sources.py to restore and verify the three pinned build inputs from
 the matching source distribution. Patches are applied to generated copies.
 The FlClash snapshot includes Android JNI sources, licensing and required
 metadata. The Windows EnableLoopback executable and Concord's Windows Wintun

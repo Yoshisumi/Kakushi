@@ -6,7 +6,7 @@
     <string name="net_lan">Обход локальных сетей</string>
     <string name="net_fake_ip_routes">Диапазон Fake-IP конфликтует с сетевыми маршрутами. Сузьте его или выберите другой.</string>
     <string name="net_hijack">Перехват DNS</string>
-    <string name="net_hijack_summary">Направлять трафик порта 53 в DNS-резолвер Concord</string>
+    <string name="net_hijack_summary">Передавать ядру DNS-запросы на порт 53</string>
     <string name="net_bypass">Разрешить приложениям обходить туннель</string>
     <string name="net_proxy_rcs_vowifi">Направлять трафик сообщений RCS и звонков VoWiFi через прокси</string>
     <string name="net_ike_warning">Может также повлиять на встроенные VPN-подключения IKEv2.</string>

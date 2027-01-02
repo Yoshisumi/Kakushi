@@ -2,13 +2,18 @@
 
 **简体中文** · [Русский](README.ru.md) · [فارسی](README.fa.md) · [العربية](README.ar.md)
 
-Kakushi 是基于 `Concord` 的开源代理客户端，支持 Android 和 OpenWrt。
+Kakushi 是支持 Android 和 OpenWrt 的开源代理客户端。
 
 **Kakushi for OpenWrt（预发布）**：[下载 0.2.2-r1](https://github.com/Yoshisumi/Kakushi/releases/tag/openwrt-v0.2.2-r1) · [安装与使用](openwrt/README.md)。按固件的包管理器选择：`opkg` 选 IPK，`apk` 选 APK。
 
 目标架构：`x86_64`、ARMv7（`arm_cortex-a15_neon-vfpv4`）、ARMv8-A（`aarch64_generic`）。两个 ARM 版本仅在 QEMU 用户态模拟下测试，尚未在真机上测试。
 
+
 ## Kakushi for Android
+
+[Android 预发布版 0.9.0-alpha-r1](https://github.com/Yoshisumi/Kakushi/releases/tag/v0.9.0-alpha-r1)
+
+手机和电视都可以在断开连接后进入「设置 → 内核设置」切换内核。默认使用 Concord。仅 Kakusu 内核支持 NaïveProxy 协议。切换不改写原始 YAML，两套内核分别保存手选节点。控制已配对的 OpenWrt 时，页面按路由器提供的功能显示操作。
 
 Android 版适用于手机、平板和电视，支持 mihomo 格式的 YAML、HTTPS 订阅和节点分享链接。配对局域网内的设备后，可以推送配置、切换节点。下文介绍 Android 版的安装、使用和构建。
 
@@ -108,7 +113,7 @@ python3 concord-build/prepare.py
 ./gradlew --max-workers=2 :app:assembleDebug :app:assemblePerformance
 ```
 
-Gradle 校验 [FlClash 与 Concord 的固定提交](NOTICE.md)，从 Git 对象生成构建副本。上游工作树的本地修改不会进入副本。`concord-build/` 构建 Rust 引擎、适配后的 FlClash Android JNI 桥和 Go tsnet 辅助库；`profile/` 单独构建离线配置适配库。构建无需 mihomo、Flutter、Prism UI 或 CMFA 检出。
+Gradle 校验 [FlClash 与 Concord 的固定提交](NOTICE.md)，从 Git 对象生成构建副本。Kakusu 0.1.0-alpha-r1 使用 `concord-build/kakusu/` 中固定摘要的源码归档。上游工作树的本地修改不会进入副本。`concord-build/` 构建两个 Rust 引擎、各自的 FlClash Android JNI 桥和共享的 Go tsnet 辅助库；`profile/` 单独构建离线配置适配库。构建无需 mihomo、Flutter、Prism UI 或 CMFA 检出。
 
 `prepare.py` 准备 Rust 1.100.0、目标标准库和 tsnet 专用 Go 1.27.3 等工具。配置适配库使用 `PATH` 中的 Go 1.26.12。首次准备工具和 Gradle、Go、Cargo 缓存可能需要联网。缓存齐备后可给 `./gradlew` 加 `--offline`，同时禁用原生构建的模块下载。
 
@@ -126,7 +131,7 @@ Gradle 校验 [FlClash 与 Concord 的固定提交](NOTICE.md)，从 Git 对象�
 | ARM 32/64 位 | `ndk { abiFilters += setOf("armeabi-v7a", "arm64-v8a") }` |
 | x86 32/64 位 | `ndk { abiFilters += setOf("x86", "x86_64") }` |
 
-该设置筛选打包进 APK 的原生库，包括 Concord 和 JNI 桥。项目的原生构建任务仍会准备四种 ABI。下面的 `verify-apk.py` 和依赖核验命令按通用包检查，运行前请恢复默认的四种 ABI 并重新构建。
+该设置筛选打包进 APK 的原生库，包括双核和各自的 JNI 桥。原生构建任务仍会准备四种 ABI。核验分包时给 `verify-apk.py` 传入 `--family arm` 或 `--family x86`；核验整个依赖目录前请恢复默认的四种 ABI 并重新构建。
 
 ## 测试、核验与归档
 
@@ -146,10 +151,10 @@ python3 tools/dependency-notices.py --variant performance
 ```bash
 python3 tools/sources.py --check-archive-inputs
 version=$(awk -F'"' '/^[[:space:]]*versionName = / {print $2; exit}' app/build.gradle.kts)
-python3 tools/sources.py --archive "release/${version:?}/Kakushi-${version}-source.tar.gz"
+python3 tools/sources.py --archive "release/${version:?}/Kakushi-source-${version}.tar.gz"
 ```
 
-归档脚本收录应用源码、测试、Gradle Wrapper、适配脚本、许可和固定提交的构建输入。FlClash 只取 Android JNI、许可及必要元数据；Concord 排除 Windows 专用 Wintun DLL。分发前请在干净目录还原并重建，随 APK 提供匹配的完整对应源码、构建与安装说明及所需声明。
+归档脚本收录应用源码、测试、Gradle Wrapper、适配脚本、许可和固定版本的构建输入。FlClash 只取 Android JNI、许可及必要元数据；Concord 排除 Windows 专用 Wintun DLL。Kakusu 随附源码归档和许可。分发前请在干净目录还原并重建，随 APK 提供匹配的完整对应源码、构建与安装说明及所需声明。
 
 ## 许可与致谢
 

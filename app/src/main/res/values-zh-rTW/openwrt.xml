@@ -1,0 +1,22 @@
+<resources>
+    <string name="openwrt_profiles">傳送 YAML、更新訂閱及管理備份</string>
+    <string name="openwrt_local">請在路由器的 LuCI 中檢查設定檔或變更此設定。</string>
+    <string name="openwrt_luci">訂閱、網路設定與地理資料庫可在 LuCI → 服務 → Kakushi 中管理。</string>
+    <string name="openwrt_kernel">下次啟動時使用的核心</string>
+    <string name="openwrt_stop_kernel">停止 Proxy 後即可切換核心。</string>
+    <string name="openwrt_confirm_kernel">路由器下次啟動 Proxy 時要使用 %1$s 嗎？</string>
+    <string name="openwrt_pause">暫停接管</string>
+    <string name="openwrt_confirm_pause">要暫停路由器的網路數據與 DNS 接管嗎？核心和控制面板會繼續運作。</string>
+    <string name="openwrt_network">接管設定 · 唯讀</string>
+    <string name="openwrt_core_only">僅執行核心</string>
+    <string name="openwrt_capture">網路數據接管</string>
+    <string name="openwrt_router">路由器本機數據</string>
+    <string name="openwrt_lan">區域網路數據</string>
+    <string name="openwrt_subscription">訂閱</string>
+    <string name="openwrt_view">檢視 YAML</string>
+    <string name="openwrt_send">傳送獨立的 YAML 檔案（上限 10 MiB），檔案可能含有憑證。路由器會保留目前的選擇。</string>
+    <string name="openwrt_backup">僅備份 YAML，最多 128 個設定檔，共 18 MiB。檔案可能含有憑證。訂閱連結和共用資源會留在路由器上。</string>
+    <string name="openwrt_restore">請僅還原來自可信來源、只含獨立 YAML 檔案的備份（每個檔案上限 10 MiB）。路由器會新增副本並保留目前的選擇。</string>
+    <string name="openwrt_profile_error">請檢查名稱和 YAML。OpenWrt 接受上限 10 MiB 的獨立設定檔，請移除指令碼、私密金鑰和額外的監聽項目。</string>
+    <string name="openwrt_backup_limit">備份超過 18 MiB，請減少選取的設定檔。</string>
+</resources>

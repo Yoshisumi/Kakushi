@@ -6,7 +6,7 @@
     <string name="net_lan">ローカルネットワークを除外</string>
     <string name="net_fake_ip_routes">Fake-IP の範囲がネットワーク経路と競合しています。範囲を狭めるか、別の範囲を指定してください。</string>
     <string name="net_hijack">DNS をインターセプト</string>
-    <string name="net_hijack_summary">ポート 53 の通信を Concord で名前解決</string>
+    <string name="net_hijack_summary">ポート 53 の DNS クエリをコアで処理</string>
     <string name="net_bypass">アプリによるトンネルの迂回を許可</string>
     <string name="net_proxy_rcs_vowifi">RCS メッセージと VoWiFi 通話の通信をプロキシ経由にする</string>
     <string name="net_ike_warning">システム標準の IKEv2 VPN 接続にも影響する場合があります。</string>

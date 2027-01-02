@@ -7,6 +7,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.DataInputStream
 import java.io.File
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -78,9 +79,18 @@ class ConcordJniTest {
 
     @Test(timeout = 60_000) fun androidSessionAdoptsPacketSocketAndAnswersDns() {
         assumeTrue(!System.getenv("KAKUSHI_CONCORD_JNI").isNullOrBlank())
+        exercise(Kernel.CONCORD)
+    }
+
+    @Test(timeout = 60_000) fun kakusuAdoptsTunAndDelegatesOnlyUdp() {
+        assumeTrue(System.getenv("KAKUSHI_TEST_DUAL") == "1")
+        exercise(Kernel.KAKUSU)
+    }
+
+    private fun exercise(kernel: Kernel) {
         val port = ServerSocket(0, 1, loopback).use { it.localPort }
         val home = temp.newFolder("android")
-        File(home, CONFIG).writeText("""
+        val profile = """
             mixed-port: $port
             allow-lan: false
             bind-address: 127.0.0.1
@@ -90,22 +100,36 @@ class ConcordJniTest {
             rule-providers:
               local: {type: inline, behavior: ipcidr, payload: ['127.0.0.1/32']}
             rules: ['RULE-SET,local,DIRECT,no-resolve', 'MATCH,REJECT']
-        """.trimIndent())
+        """.trimIndent()
+        // The delegate is selected by the URL Test group, not by the source
+        // node's protocol. All endpoints, including the test URL, are local.
+        File(home, CONFIG).writeText(if (kernel == Kernel.CONCORD) profile else
+            profile.substringBefore("\nrules:") + "\n" + """
+                proxies:
+                  - {name: web, type: naive, server: 127.0.0.1, port: 1, udp: false, udp-proxy: dual}
+                  - {name: packets, type: direct}
+                proxy-groups:
+                  - {name: dual, type: url-test, proxies: [packets], url: 'http://127.0.0.1:1/test'}
+                  - {name: outer, type: select, proxies: [web]}
+                rules: ['AND,((NETWORK,udp),(IP-CIDR,127.0.0.1/32,no-resolve)),outer', 'RULE-SET,local,DIRECT,no-resolve', 'MATCH,REJECT']
+            """.trimIndent())
         val lost = AtomicInteger()
-        ConcordSession(TestFrames()) { lost.incrementAndGet() }.use { rpc ->
+        val native = AndroidFrames(kernel)
+        ConcordSession(TestFrames(native)) { lost.incrementAndGet() }.use { rpc ->
             rpc.open(androidTun = true)
             rpc.call("core.init", JSONObject().put("home", home.path).put("sdkInt", 37))
             rpc.call("network.update", JSONObject().put("dnsServers", JSONArray().put("127.0.0.1:53"))
                 .put("interfaceChanged", false))
             assertEquals("rule", startConcord(rpc, openMixedPort(port)))
+            if (kernel == Kernel.KAKUSU) checkUdpChain(port, rpc)
             val host = Host()
-            ConcordNative.setPlatformHost(host)
+            native.setPlatformHost(host)
             try {
                 val pair = TestPackets.pair()
                 check(pair >= 0)
                 val peer = pair.toInt()
                 try {
-                    val handle = ConcordNative.adoptFd((pair ushr 32).toInt())
+                    val handle = native.adoptFd((pair ushr 32).toInt())
                     assertNotEquals(0L, handle)
                     val options = CoreOptions(congestion = "bbr", mtu = 1400)
                     rpc.call("tun.start", inheritedParameters(handle, options, NetworkSettings()))
@@ -165,15 +189,15 @@ class ConcordJniTest {
                 }
                 // Separately exercise full Android teardown and reattachment.
                 repeat(3) {
-                    ConcordNative.setPlatformHost(null)
+                    native.setPlatformHost(null)
                     rpc.startCheckedEngine()
                     ConcordHealth(inheritedTun = false).check(rpc)
                     mixedRequest(port)
-                    ConcordNative.setPlatformHost(host)
+                    native.setPlatformHost(host)
                     val next = TestPackets.pair()
                     check(next >= 0)
                     try {
-                        val fd = ConcordNative.adoptFd((next ushr 32).toInt())
+                        val fd = native.adoptFd((next ushr 32).toInt())
                         assertNotEquals(0L, fd)
                         rpc.call("tun.start", inheritedParameters(fd, CoreOptions(), NetworkSettings()))
                         checkConcordState(rpc.engineSnapshot())
@@ -186,10 +210,47 @@ class ConcordJniTest {
                 }
             } finally {
                 runCatching { rpc.call("engine.stop") }
-                ConcordNative.setPlatformHost(null)
+                native.setPlatformHost(null)
             }
         }
         assertEquals(0, lost.get())
+    }
+
+    private fun checkUdpChain(port: Int, rpc: ConcordRpc) {
+        Socket(loopback, port).use { control ->
+            control.soTimeout = 5000
+            val input = DataInputStream(control.getInputStream())
+            val output = control.getOutputStream()
+            output.write(byteArrayOf(5, 1, 0))
+            assertEquals(0x0500, input.readUnsignedShort())
+            output.write(byteArrayOf(5, 3, 0, 1, 0, 0, 0, 0, 0, 0))
+            assertEquals(0x05000001, input.readInt())
+            input.readInt()
+            val relay = input.readUnsignedShort()
+            DatagramSocket(0, loopback).use { target ->
+                DatagramSocket(0, loopback).use { client ->
+                    client.soTimeout = 5000
+                    target.soTimeout = 5000
+                    val payload = byteArrayOf(2, 7, 1, 8)
+                    val request = byteArrayOf(0, 0, 0, 1, 127, 0, 0, 1,
+                        (target.localPort ushr 8).toByte(), target.localPort.toByte()) + payload
+                    client.send(DatagramPacket(request, request.size, loopback, relay))
+                    val received = DatagramPacket(ByteArray(128), 128)
+                    target.receive(received)
+                    assertArrayEquals(payload, received.data.copyOf(received.length))
+                    target.send(received)
+                    val reply = DatagramPacket(ByteArray(128), 128)
+                    client.receive(reply)
+                    assertArrayEquals(request, reply.data.copyOf(reply.length))
+                    val rows = rpc.call("connection.watch").getJSONObject("snapshot").getJSONArray("connections")
+                    val tracked = (0 until rows.length()).map(rows::getJSONObject).single {
+                        it.getInt("destinationPort") == target.localPort && it.getString("network") == "udp"
+                    }
+                    val chain = tracked.getJSONArray("chains")
+                    assertEquals(listOf("packets", "dual", "outer"), List(chain.length(), chain::getString))
+                }
+            }
+        }
     }
 
     private fun mixedRequest(port: Int, destination: InetAddress = loopback) {

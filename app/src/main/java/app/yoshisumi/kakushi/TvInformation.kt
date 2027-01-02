@@ -50,16 +50,18 @@ internal fun HomeActivity.TvAbout(nav: TvNavigation) {
     val page = nav.settingsPage
     val info = rememberTvInfo(page)
     when (page) {
-        "about" -> TvList(nav, listOf(
-            TvItem("app", "Kakushi", BuildConfig.VERSION_NAME) {
+        "about" -> TvList(nav, buildList {
+            add(TvItem("app", "Kakushi", BuildConfig.VERSION_NAME) {
                 info("Kakushi ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n$packageName\n" +
                     "Android ${Build.VERSION.RELEASE} · API ${Build.VERSION.SDK_INT}")
-            },
-            TvItem("engine", "Concord", BuildConfig.CONCORD_REVISION) {
-                info("Concord\n${BuildConfig.CONCORD_REVISION}")
-            },
-            TvItem("notices", stringResource(R.string.notices_title)) { nav.settingsOpen("about/notices") },
-        ))
+            })
+            for (kernel in Kernel.entries) {
+                add(TvItem("engine/${kernel.id}", kernel.displayName, kernel.displayVersion, fullText = true) {
+                    info("${kernel.displayName}\n${kernel.displayVersion}")
+                })
+            }
+            add(TvItem("notices", stringResource(R.string.notices_title)) { nav.settingsOpen("about/notices") })
+        })
         "about/notices" -> TvList(nav, NoticeDocument.entries.map { document ->
             TvItem(document.name, stringResource(document.title)) { nav.settingsOpen("about/${document.name}") }
         })

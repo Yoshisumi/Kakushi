@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the signed universal APK without installing it on an Android device."""
+"""Validate signed family or universal APKs without installing on a device."""
 import argparse
 import hashlib
 import json
@@ -19,6 +19,7 @@ def output(*command):
 
 
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--family", choices=("arm", "x86", "universal"), default="universal")
 parser.add_argument("apk", type=Path, nargs="?", default=Path("app/build/outputs/apk/debug/app-debug.apk"))
 parser.add_argument("--performance", action="store_true", help="require non-debuggable, R8 and Baseline Profile")
 previous = parser.add_mutually_exclusive_group()
@@ -74,7 +75,7 @@ if args.upgrade_from or args.replace_from:
         if old_version >= version:
             raise ValueError("Upgrade requires a strictly increasing versionCode")
         print(f"Upgrade signatures and package OK, versionCode {old_version} -> {version}")
-for field in ("package: name='app.yoshisumi.kakushi'", "versionCode='33'", "versionName='0.8.7'",
+for field in ("package: name='app.yoshisumi.kakushi'", "versionCode='34'", "versionName='0.9.0-alpha-r1'",
               "application-label:'Kakushi for Android'",
               "minSdkVersion:'24'", "targetSdkVersion:'37'",
               "leanback-launchable-activity: name='app.yoshisumi.kakushi.HomeActivity'",
@@ -269,6 +270,10 @@ print("System locale list and backup/transfer exclusions OK")
 _, titles = resource("string/nav_overrides")
 if '(zh) "内核设置"' not in titles or '(zh-rTW) "核心設定"' not in titles:
     raise ValueError("Incorrect core settings label")
+_, hint = resource("string/kernel_naive_hint")
+if ('(zh) "仅 Kakusu 内核支持 NaïveProxy 协议"' not in hint
+        or '(zh-rTW) "僅限 Kakusu 核心支援 NaïveProxy 協定"' not in hint):
+    raise ValueError("Incorrect kernel capability hint")
 for name, simplified, traditional in (("net_title", "网络", "網路"), ("net_routing", "路由", "路由")):
     _, labels = resource("string/" + name)
     if f'(zh) "{simplified}"' not in labels or f'(zh-rTW) "{traditional}"' not in labels:
@@ -412,7 +417,9 @@ def check_dex(archive, directory):
     }
     # Only compare ACC_NATIVE and ACC_STATIC; callbacks and constructors are ordinary instance methods.
     native, static = 0x0100, 0x0008
-    flags = {"ProfileBridge": native, "ConcordNative": native | static, "RouteHost": native | static}
+    wanted["KakusuNative"] = wanted["ConcordNative"].copy()
+    flags = {"ProfileBridge": native, "ConcordNative": native | static, "KakusuNative": native | static,
+             "RouteHost": native | static}
     r8 = False
     path = directory / "check.dex"
     for name in archive.namelist():
@@ -483,6 +490,8 @@ def go_notices(meta):
 
 
 targets = {"arm64-v8a": "arm64", "armeabi-v7a": "arm", "x86_64": "amd64", "x86": "386"}
+if args.family != "universal":
+    targets = {abi: arch for abi, arch in targets.items() if abi.startswith(args.family)}
 with zipfile.ZipFile(apk) as archive, tempfile.TemporaryDirectory() as scratch:
     entries = archive.namelist()
     if len(entries) != len(set(entries)):
@@ -492,6 +501,8 @@ with zipfile.ZipFile(apk) as archive, tempfile.TemporaryDirectory() as scratch:
     for label, base, name in (("Kakushi", ".", "LICENSE"), ("Kakushi", ".", "NOTICE.md"),
                               ("Kakushi", "docs", "dependency-notices.json"),
                               ("FlClash", "FlClash", "LICENSE"), ("Concord", "FlClash/concord", "LICENSE"),
+                              ("Kakusu", "concord-build/kakusu", "LICENSE"),
+                              ("Kakusu", "concord-build/kakusu", "THIRD_PARTY_NOTICES.md"),
                               ("Concord", "FlClash/concord", "THIRD_PARTY_NOTICES.md")):
         source = (root / base / name).read_bytes()
         if not source.strip() or archive.read(f"assets/licenses/{label}/{name}") != source:
@@ -504,8 +515,8 @@ with zipfile.ZipFile(apk) as archive, tempfile.TemporaryDirectory() as scratch:
             or sum(t.startswith("Android · ") for t in titles) != 67
             or not {"Android · androidx.tv:tv-material 1.1.0",
                     "Android · androidx.profileinstaller:profileinstaller 1.4.1"} <= titles
-            or sum(t.startswith("Rust · ") for t in titles) != 352
-            or len(titles) != 67 + 352 + len(go_titles)):
+            or sum(t.startswith("Rust · ") for t in titles) != 358
+            or len(titles) != 67 + 358 + len(go_titles)):
         raise ValueError("Unexpected dependency catalog; review the inventory on upgrades")
     if any(not row["files"] or not row["title"].strip() for row in rows) or (
             {ref for row in rows for ref in row["files"].values()} != texts.keys()):
@@ -515,7 +526,7 @@ with zipfile.ZipFile(apk) as archive, tempfile.TemporaryDirectory() as scratch:
             raise ValueError("Damaged dependency notice text")
     linked = set()
     libraries = ("libconcord.so", "libconcord_tsnet.so", "libcore_jni.so", "libprofile.so", "libroute.so",
-                 "libandroidx.graphics.path.so")
+                 "libkakusu.so", "libkakusu_jni.so", "libandroidx.graphics.path.so")
     expected_libs = {f"lib/{abi}/{name}" for abi in targets for name in libraries}
     actual_libs = {path for path in entries if path.endswith(".so") or
                    (path.startswith("lib/") and not path.endswith("/"))}

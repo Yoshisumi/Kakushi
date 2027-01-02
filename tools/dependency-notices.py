@@ -143,8 +143,12 @@ class Inventory:
                 for path in ("chachapoly1305/LICENSE", "poly1305/LICENSE"):
                     self.put(row, path, (root / path).read_bytes())
 
-    def rust(self, abi, target, apk):
-        base = Path(os.environ.get("KAKUSHI_CONCORD_TARGET") or TOOLS / "concord-target")
+    def rust(self, abi, target, apk, engine):
+        base = Path(os.environ.get(f"KAKUSHI_{engine.upper()}_TARGET") or TOOLS / (engine + "-target"))
+        cargo = TOOLS / "concord-cargo"
+        if engine == "kakusu":
+            cargo = Path(os.environ.get("KAKUSHI_KAKUSU_CARGO") or cargo)
+        work = BUILD / engine / "work"
         release = base / target / "release"
 
         def fingerprints(folder):
@@ -157,11 +161,12 @@ class Inventory:
 
         host = fingerprints(base / "release")
         graph = fingerprints(release)
-        for lib, crate in (("concord", "concord"), ("core_jni", "jni")):
+        jni = "core_jni" if engine == "concord" else "kakusu_jni"
+        for lib, crate in ((engine, "concord"), (jni, "jni")):
             file = f"lib{lib}.so"
             evidence = f"lib/{abi}/{file}"
             check(apk.read(evidence) == (release / file).read_bytes(), "stale Cargo target: " + evidence)
-            locked = manifest(WORK / crate / "Cargo.lock")["package"]
+            locked = manifest(work / crate / "Cargo.lock")["package"]
             packages = {(p["name"], p["version"]): p for p in locked}
             todo = [h for h, f in graph.items() if f.stem == "lib-" + lib]
             if len(todo) > 1:
@@ -188,10 +193,10 @@ class Inventory:
                 source = depfile.read_text()
                 match = re.search(r"/registry/src/(index\.crates\.io-[a-f0-9]+)/(" + re.escape(name) + r"-[\w.+-]+)/", source)
                 if match:
-                    root = TOOLS / "concord-cargo/registry/src" / match[1] / match[2]
+                    root = cargo / "registry/src" / match[1] / match[2]
                 else:
                     check(" vendor/" + name + "/" in source or "/vendor/" + name + "/" in source, name)
-                    root = WORK / "concord/vendor" / name
+                    root = work / "concord/vendor" / name
                 pkg = manifest(root / "Cargo.toml")["package"]
                 check(pkg["name"] == name, name)
                 lock = packages[name, pkg["version"]]
@@ -308,7 +313,8 @@ def main():
     path = BUILD / f"outputs/apk/{args.variant}/app-{args.variant}.apk"
     with zipfile.ZipFile(path) as apk, tempfile.TemporaryDirectory() as tmp:
         for abi, target in ABIS.items():
-            inv.rust(abi, target, apk)
+            for engine in ("concord", "kakusu"):
+                inv.rust(abi, target, apk, engine)
             for name in ("profile", "concord_tsnet"):
                 lib = f"lib/{abi}/lib{name}.so"
                 inv.go(apk.read(lib), abi, lib, Path(tmp))

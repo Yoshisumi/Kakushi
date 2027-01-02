@@ -77,8 +77,27 @@ internal fun PageCardGap() {
     Spacer(Modifier.height(pageCardPadding()))
 }
 
-// Clip the indication inside the existing card background, not the hit target.
-internal fun Modifier.roundedInput(radius: Dp = 12.dp) = clip(RoundedCornerShape(radius))
+// Standalone controls have their own radius. A grouped row needs a single
+// outline around the background, the input indication and the padded content.
+private fun Modifier.roundedInput(shape: RoundedCornerShape) = clip(shape)
+internal fun Modifier.roundedInput(radius: Dp = 12.dp) = roundedInput(RoundedCornerShape(radius))
+
+internal fun groupedRowShape(nothing: Boolean, first: Boolean, last: Boolean): RoundedCornerShape {
+    val outer = if (nothing) 16.dp else 20.dp
+    val inner = if (nothing) 3.dp else 4.dp
+    val top = if (first) outer else inner
+    val bottom = if (last) outer else inner
+    return RoundedCornerShape(top, top, bottom, bottom)
+}
+
+@Composable
+internal fun Modifier.groupedRowSurface(first: Boolean, last: Boolean): Modifier =
+    fillMaxWidth().roundedInput(groupedRowShape(LocalNothing.current, first, last))
+        .background(MaterialTheme.colorScheme.surfaceContainer)
+
+// Always apply after the input modifier so the whole gutter belongs to the row.
+internal fun Modifier.groupedRowPadding(nothing: Boolean): Modifier =
+    heightIn(min = if (nothing) 74.dp else 68.dp).padding(16.dp, 10.dp)
 
 internal class Appearance(context: Context) {
     private val prefs = context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
@@ -258,27 +277,21 @@ internal fun SettingRow(
 ) {
     val nothing = LocalNothing.current
     val colors = MaterialTheme.colorScheme
-    val outer = if (nothing) 16.dp else 20.dp
-    val height = if (nothing) 74.dp else 68.dp
-    val inner = if (nothing) 3.dp else 4.dp
-    val top = if (first) outer else inner
-    val bottom = if (last) outer else inner
+    val surface = Modifier.groupedRowSurface(first, last)
     val input = when {
-        onClick == null -> Modifier
+        onClick == null -> surface
         checked != null -> {
             val haptics = LocalHapticFeedback.current
-            Modifier.roundedInput().toggleable(checked, enabled, Role.Switch) { next ->
+            surface.toggleable(checked, enabled, Role.Switch) { next ->
                 haptics.toggle(next)
                 onClick()
             }
         }
-        else -> Modifier.roundedInput().clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        else -> surface.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
     }
     val emphasis = if (!enabled && checked != null) .6f else 1f
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom))
-            .background(colors.surfaceContainer).then(input)
-            .heightIn(min = height).padding(16.dp, 10.dp),
+        input.groupedRowPadding(nothing),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {

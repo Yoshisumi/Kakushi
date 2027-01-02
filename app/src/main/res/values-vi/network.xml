@@ -6,7 +6,7 @@
     <string name="net_lan">Bỏ qua mạng nội bộ</string>
     <string name="net_fake_ip_routes">Dải địa chỉ Fake-IP xung đột với tuyến mạng. Hãy thu hẹp hoặc chọn dải khác.</string>
     <string name="net_hijack">Chuyển hướng DNS</string>
-    <string name="net_hijack_summary">Chuyển lưu lượng cổng 53 cho Concord phân giải</string>
+    <string name="net_hijack_summary">Chuyển yêu cầu DNS trên cổng 53 cho lõi phân giải</string>
     <string name="net_bypass">Cho phép ứng dụng bỏ qua đường hầm</string>
     <string name="net_proxy_rcs_vowifi">Chuyển lưu lượng tin nhắn RCS và cuộc gọi VoWiFi qua proxy</string>
     <string name="net_ike_warning">Có thể ảnh hưởng đến cả kết nối VPN IKEv2 tích hợp của hệ thống.</string>

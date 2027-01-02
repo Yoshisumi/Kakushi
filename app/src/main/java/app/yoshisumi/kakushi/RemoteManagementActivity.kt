@@ -2,8 +2,11 @@ package app.yoshisumi.kakushi
 
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.*
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,9 +42,34 @@ internal suspend fun KakushiApp.handleManagement(
 
 // Hold the approved outbound record, not just its display name or its mutable
 // route. A stale screen cannot accidentally send an upload to a re-paired peer.
-internal class RemoteDevice(private val app: KakushiApp, private val peer: DevicePeer) {
+internal class RemoteDevice private constructor(
+    private val app: KakushiApp, private val peer: DevicePeer, val openWrt: OpenWrtCapabilities?,
+) {
     val name = peer.name
     val id = peer.id
+    val router get() = openWrt != null
+
+    companion object {
+        suspend fun connect(app: KakushiApp, peer: DevicePeer): RemoteDevice {
+            val reply = app.sendDeviceCommand(peer, DeviceControlRequest("status").json())
+            if (reply.opt("ok") != true) throw DeviceControlFailure(reply.optString("error", "failed"))
+            val device = RemoteDevice(app, peer, null)
+            val features = negotiateOpenWrt(DeviceControlStatus(reply)) { op, args ->
+                withTimeoutOrNull(12_000L) { device.call(op, args) } ?: throw DeviceControlFailure("timeout")
+            }
+            controlCheck(DeviceStore.peers.value.any { it === peer }, "denied")
+            return if (features == null) device else RemoteDevice(app, peer, features)
+        }
+    }
+
+    fun routes() = app.deviceRoutes(checkNotNull(peer.endpoint))
+    suspend fun control(command: JSONObject) = app.sendDeviceCommand(peer, command).also {
+        if (command.opt("op") == "status" && it.opt("ok") == true) {
+            controlCheck(it.opt("management") == true, "denied")
+            controlCheck(if (openWrt === OpenWrtCapabilities.legacy) !it.has("platform")
+                else it.opt("platform") == "openwrt", "stale")
+        }
+    }
 
     // Use the same grant for the command owner and for the transport. An ID
     // alone may refer to a replacement record after a route edit.
@@ -52,9 +80,15 @@ internal class RemoteDevice(private val app: KakushiApp, private val peer: Devic
     ): JSONObject {
         fun current() = DeviceStore.peers.value.any { it === peer }
         controlCheck(current(), "denied")
+        controlCheck(openWrt?.allows(op) != false, "openwrt")
         return app.contact(checkNotNull(peer.endpoint), peer.pin, joining = false, managing = true) { channel ->
             DeviceHost.operations.run(peer, ::current) {
-                channel.requestRemote(op, args, input, output, ::current)
+                try {
+                    channel.requestRemote(op, args, input, output, ::current)
+                } catch (e: DeviceControlFailure) {
+                    if (router && e.code == "local") throw DeviceControlFailure("openwrt")
+                    throw e
+                }
             }
         }
     }
@@ -67,6 +101,7 @@ internal fun remoteError(e: Exception): Int = when ((e as? DeviceControlFailure)
     "timeout" -> R.string.device_control_timeout
     "unconfirmed" -> R.string.remote_unconfirmed
     "local" -> R.string.remote_on_device
+    "openwrt" -> R.string.openwrt_local
     "profile" -> R.string.device_control_profile
     "failed", "invalid" -> R.string.device_control_failed
     else -> if (e is SocketTimeoutException) R.string.device_control_timeout else R.string.device_control_offline
@@ -79,6 +114,12 @@ internal enum class RemoteArea { Profiles, Settings, Tools }
 internal class ManagementTarget : ViewModel() {
     var peer by mutableStateOf<DevicePeer?>(null)
         private set
+    var remote by mutableStateOf<RemoteDevice?>(null)
+        private set
+
+    suspend fun connect(app: KakushiApp, target: DevicePeer) {
+        if (remote == null) remote = RemoteDevice.connect(app, target)
+    }
 
     suspend fun load(app: KakushiApp, id: String) {
         if (peer != null) return
@@ -124,10 +165,38 @@ class RemoteManagementActivity : KakushiActivity() {
                 if (peers.none { it === peer }) {
                     LaunchedEffect(peer) { finish() }
                 } else if (!showLanPermission(peer, peer.name)) {
-                    val remote = remember(peer) { RemoteDevice(app, peer) }
+                    // A restored Activity must authenticate and negotiate for its
+                    // own grant. No capability or platform comes from the Intent.
+                    val remote = target.remote
+                    if (remote == null) {
+                        var error by remember(peer) { mutableIntStateOf(0) }
+                        InspectWhileVisible(peer, error) {
+                            if (error == 0) try {
+                                target.connect(app, peer)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                error = remoteError(e)
+                            }
+                        }
+                        Page(peer.name, back = ::finish) {
+                            item {
+                                if (error == 0) CircularProgressIndicator()
+                                else SettingRow(Icons.Rounded.Refresh, stringResource(R.string.net_retry),
+                                    stringResource(error), multilineSummary = true) { error = 0 }
+                            }
+                        }
+                        return@KakushiTheme
+                    }
+                    if (area == RemoteArea.Profiles && remote.openWrt?.profiles == false ||
+                        area == RemoteArea.Tools && remote.openWrt?.tools?.isEmpty() == true) {
+                        Page(peer.name, back = ::finish) { item { SectionNote(stringResource(R.string.openwrt_local)) } }
+                        return@KakushiTheme
+                    }
                     when (area) {
                         RemoteArea.Profiles -> RemoteProfilesPage(remote, ::finish)
-                        RemoteArea.Settings -> RemoteSettingsPage(remote, ::finish)
+                        RemoteArea.Settings -> if (remote.router) OpenWrtSettingsPage(remote, ::finish)
+                            else RemoteSettingsPage(remote, ::finish)
                         RemoteArea.Tools -> RemoteToolsPage(remote, ::finish)
                     }
                 }

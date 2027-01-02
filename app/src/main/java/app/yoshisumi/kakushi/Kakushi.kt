@@ -811,7 +811,7 @@ private fun ServiceSettings(state: Dashboard) {
     SettingRow(ImageVector.vectorResource(R.drawable.network), stringResource(R.string.nav_network), last = false) {
         context.startActivity(Intent(context, NetworkActivity::class.java))
     }
-    SettingRow(Icons.Rounded.Edit, stringResource(R.string.nav_overrides), "Concord",
+    SettingRow(Icons.Rounded.Edit, stringResource(R.string.nav_overrides), rememberSelectedKernel()?.displayName,
         first = false, last = false, animateSummary = true) {
         context.startActivity(Intent(context, OverrideActivity::class.java))
     }
@@ -846,7 +846,9 @@ private fun ServiceSettings(state: Dashboard) {
 private fun AboutSettings() {
     Section(stringResource(R.string.about))
     SettingRow(Icons.Rounded.Info, "Kakushi", BuildConfig.VERSION_NAME, last = false)
-    SettingRow(Icons.Rounded.Build, "Concord", BuildConfig.CONCORD_REVISION, first = false, last = false)
+    Kernel.entries.forEach { kernel ->
+        SettingRow(Icons.Rounded.Build, kernel.displayName, kernel.displayVersion, first = false, last = false)
+    }
     OpenSourceRow()
 }
 

@@ -20,7 +20,7 @@
     <string name="startup_node">プロキシノードを読み込めません。プロトコル、パラメーター、他のノードへの参照を確認してください。</string>
     <string name="startup_group">プロキシグループを適用できません。メンバー、既定の選択、循環参照を確認してください。</string>
     <string name="startup_mode">モードが無効か、プロファイルと一致しません。モードと上書き設定を確認してください。</string>
-    <string name="startup_state">Concord が想定した状態になりませんでした。再接続し、コア設定を確認してください。</string>
+    <string name="startup_state">コアの動作状態を確認できません。再接続し、コア設定を確認してください。</string>
     <string name="startup_apply_timeout">プロファイルの適用がタイムアウトしました。ネットワークと地理データベースやルールの配布元を確認してください。</string>
-    <string name="startup_timeout">Concord の応答がタイムアウトしました。ネットワークを確認して再試行してください。</string>
+    <string name="startup_timeout">コアの応答待ちがタイムアウトしました。ネットワークを確認して再試行してください。</string>
 </resources>

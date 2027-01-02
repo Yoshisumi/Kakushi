@@ -1,0 +1,22 @@
+<resources>
+    <string name="openwrt_profiles">推送 YAML、更新订阅和管理备份</string>
+    <string name="openwrt_local">请在路由器的 LuCI 中检查配置或更改此设置。</string>
+    <string name="openwrt_luci">订阅、网络设置和地理数据库可在 LuCI → 服务 → Kakushi 中管理。</string>
+    <string name="openwrt_kernel">下次启动使用的内核</string>
+    <string name="openwrt_stop_kernel">停止代理后可切换内核。</string>
+    <string name="openwrt_confirm_kernel">路由器下次启动代理时使用 %1$s？</string>
+    <string name="openwrt_pause">暂停接管</string>
+    <string name="openwrt_confirm_pause">暂停路由器的流量和 DNS 接管？内核和面板会继续运行。</string>
+    <string name="openwrt_network">接管设置 · 只读</string>
+    <string name="openwrt_core_only">仅运行内核</string>
+    <string name="openwrt_capture">流量接管</string>
+    <string name="openwrt_router">路由器本机流量</string>
+    <string name="openwrt_lan">局域网流量</string>
+    <string name="openwrt_subscription">订阅</string>
+    <string name="openwrt_view">查看 YAML</string>
+    <string name="openwrt_send">发送独立的 YAML 文件（上限 10 MiB），文件可能含有凭据。路由器保留当前选择。</string>
+    <string name="openwrt_backup">仅备份 YAML，最多 128 个配置，共 18 MiB。文件可能含有凭据。订阅链接和共享资源留在路由器上。</string>
+    <string name="openwrt_restore">请仅恢复来自可信来源、只含独立 YAML 文件的备份（每份上限 10 MiB）。路由器会添加副本并保留当前选择。</string>
+    <string name="openwrt_profile_error">请检查名称和 YAML。OpenWrt 接受上限 10 MiB 的独立配置，需移除脚本、私钥和额外监听。</string>
+    <string name="openwrt_backup_limit">备份超过 18 MiB，请减少所选配置。</string>
+</resources>

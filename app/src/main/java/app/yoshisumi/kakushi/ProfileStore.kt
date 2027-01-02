@@ -166,6 +166,7 @@ internal class ProfileStore(
     private val legacyName: () -> String,
 ) {
     private val base = baseDirectory.canonicalFile
+    internal fun selectedKernel() = CoreFile(File(base, "core.properties")).read().kernel
     private val root = File(base, "profiles").apply {
         check((isDirectory || mkdirs() || isDirectory) && canonicalFile == this)
     }

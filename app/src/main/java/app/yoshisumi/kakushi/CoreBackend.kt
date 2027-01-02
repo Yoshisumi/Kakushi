@@ -204,8 +204,9 @@ internal class ConcordBackend(
     private val resourcesChanged: () -> Unit,
     private val lost: () -> Unit,
 ) : Closeable, UsageSource {
-    private val rpc = ConcordSession(AndroidFrames(), lost)
-    private val inspector = ConcordInspect(rpc)
+    private val frames = AndroidFrames(options.kernel)
+    private val rpc = ConcordSession(frames, lost)
+    private val inspector = ConcordInspect(rpc, options.kernel)
     private val telemetry = ConcordTelemetry(rpc, inspector)
     private val usage = ConcordUsage(rpc)
     private var modes = SessionMode("rule", rpc::applySessionMode)
@@ -231,7 +232,8 @@ internal class ConcordBackend(
         // Do not keep the generated copy after the core has read it. Its cache
         // and imported resources live in the same private per-profile home.
         try {
-            val summary = ProfileBridge.query("concord", profile.put("runtime", home.path)).checkedCoreResult()
+            val summary = ProfileBridge.query("concord", profile.put("runtime", home.path)
+                .put("kernel", options.kernel.id)).checkedCoreResult()
             inspector.builtinGlobal = summary.getBoolean("builtinGlobal")
             expected = summary.ports().copy(transparent = profile.optInt("transparentPort"))
             fakeIpRoutes = summary.fakeIpRoutes()
@@ -275,10 +277,10 @@ internal class ConcordBackend(
     }
 
     fun attach(fd: Int, network: NetworkSettings) = checkedConcordReply {
-        ConcordNative.setPlatformHost(PlatformCallbacks(service))
+        frames.setPlatformHost(PlatformCallbacks(service))
         // Ownership transfers at adoptFd, including the failure path. The
         // process exits on startup failure rather than closing a reused fd.
-        val handle = ConcordNative.adoptFd(fd)
+        val handle = frames.adoptFd(fd)
         if (handle == 0L) throw CoreFailure("tun")
         rpc.call("tun.start", inheritedParameters(handle, options, network))
         attached = true
@@ -347,7 +349,7 @@ internal class ConcordBackend(
             if (attached) runCatching { rpc.call("tun.stop", timeoutMs = 800) }
             runCatching { rpc.call("engine.stop", timeoutMs = 900) }
         } finally {
-            if (routing.useVpn) ConcordNative.setPlatformHost(null)
+            if (routing.useVpn) frames.setPlatformHost(null)
             rpc.close()
         }
     }

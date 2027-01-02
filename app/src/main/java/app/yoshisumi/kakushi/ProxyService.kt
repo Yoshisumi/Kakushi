@@ -372,7 +372,7 @@ class ProxyService : VpnService() {
                 val rules = store.extraRules(current)
                 val sources = refreshCompositeBeforeSession(store, current, overrides)
                 applied = settings.stamp(store.launchInputs(), Build.VERSION.SDK_INT)
-                selections = CoreSelections(noBackupFilesDir, dir, sources)
+                selections = CoreSelections(noBackupFilesDir, dir, sources, settings.core.kernel)
                 JSONObject().put("directory", dir.path)
                     .put("geoSource", readGeoSource(noBackupFilesDir)?.id ?: "manual")
                     .put("resourceDirectory", store.globalGeoStore().directory.path)

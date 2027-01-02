@@ -59,10 +59,10 @@ if (gradle.startParameter.isOffline) {
 val bundleNotices = tasks.register<LicenseAssets>("bundleNotices") {
     into(assets)
     for ((component, source) in mapOf("Kakushi" to ".",
-        "Concord" to "FlClash/concord", "FlClash" to "FlClash")) {
+        "Concord" to "FlClash/concord", "Kakusu" to "concord-build/kakusu", "FlClash" to "FlClash")) {
         val names = when (component) {
             "Kakushi" -> listOf("LICENSE", "NOTICE.md", "docs/dependency-notices.json")
-            "Concord" -> listOf("LICENSE", "THIRD_PARTY_NOTICES.md")
+            "Concord", "Kakusu" -> listOf("LICENSE", "THIRD_PARTY_NOTICES.md")
             else -> listOf("LICENSE")
         }
         for (name in names) {
@@ -95,24 +95,33 @@ val compileProfile = tasks.register<BuildCore>("compileProfile") {
     doLast { publish(profileOutput.get().asFile, "libprofile.so") }
 }
 
-val concordOutput = layout.buildDirectory.dir("concord")
-val compileConcord = tasks.register<BuildCore>("compileConcord") {
+fun registerEngine(engine: String, fork: Boolean) = tasks.register<BuildCore>("compile$engine") {
+    val output = project.layout.buildDirectory.dir(engine.lowercase())
     workingDir(rootProject.projectDir)
     inputs.files(rootProject.fileTree("concord-build") { include("*.py", "*.sh", "*.rs") })
     inputs.file(rootProject.file("native/platform_dns_android.c"))
     inputs.file(rootProject.file("tools/sources.py"))
+    inputs.file(rootProject.file("tools/kakusu_input.py"))
+    if (fork) inputs.dir(rootProject.file("concord-build/kakusu"))
     // Concord stages pinned Git objects, never local upstream edits.
     inputs.property("bridgeRevision", flClashRevision)
     inputs.property("revision", concordRevision)
-    inputs.property("cargoTarget", providers.environmentVariable("KAKUSHI_CONCORD_TARGET").orElse(""))
+    inputs.property("cargoTarget", providers.environmentVariable("KAKUSHI_${engine.uppercase()}_TARGET").orElse(""))
     environment("ANDROID_HOME", androidComponents.sdkComponents.sdkDirectory.get().asFile)
-    commandLine("bash", "concord-build/build.sh", concordOutput.get().asFile)
+    commandLine("bash", "concord-build/build.sh", output.get().asFile)
+    if (fork) args("--kakusu")
     // The Rust build tree also contains intermediate shared objects. Expose
     // only the verified libraries as variant inputs.
     doLast {
-        publish(concordOutput.get().dir("lib").asFile, "libconcord.so", "libcore_jni.so", "libconcord_tsnet.so")
+        val lib = output.get().dir("lib").asFile
+        // Both cores use the very same tsnet ABI and Go sources. A service
+        // process runs exactly one of them; package the companion only once.
+        if (fork) publish(lib, "libkakusu.so", "libkakusu_jni.so")
+        else publish(lib, "libconcord.so", "libcore_jni.so", "libconcord_tsnet.so")
     }
 }
+val compileConcord = registerEngine("Concord", false)
+val compileKakusu = registerEngine("Kakusu", true)
 
 android {
     namespace = "app.yoshisumi.kakushi"
@@ -124,9 +133,10 @@ android {
         applicationId = "app.yoshisumi.kakushi"
         minSdk = 24
         targetSdk = 37
-        versionCode = 33
-        versionName = "0.8.7"
+        versionCode = 34
+        versionName = "0.9.0-alpha-r1"
         buildConfigField("String", "CONCORD_REVISION", "\"$concordRevision\"")
+        buildConfigField("String", "KAKUSU_VERSION", "\"0.1.0-alpha-r1\"")
         ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
     buildTypes {
@@ -146,7 +156,7 @@ android {
     }
     packaging.jniLibs {
         useLegacyPackaging = false
-        keepDebugSymbols += setOf("**/libprofile.so", "**/libconcord*.so", "**/libcore_jni.so")
+        keepDebugSymbols += setOf("**/libprofile.so", "**/libconcord*.so", "**/libcore_jni.so", "**/libkakusu*.so")
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
@@ -160,6 +170,7 @@ androidComponents.onVariants { variant ->
     variant.sources.jniLibs?.addGeneratedSourceDirectory(compileRouteHost, BuildCore::libraries)
     variant.sources.jniLibs?.addGeneratedSourceDirectory(compileProfile, BuildCore::libraries)
     variant.sources.jniLibs?.addGeneratedSourceDirectory(compileConcord, BuildCore::libraries)
+    variant.sources.jniLibs?.addGeneratedSourceDirectory(compileKakusu, BuildCore::libraries)
 }
 
 tasks.withType<Test>().configureEach {
@@ -173,6 +184,10 @@ tasks.withType<Test>().configureEach {
     concord?.let { path ->
         for (lib in listOf("concord", "core_jni", "test_packets"))
             inputs.file(file("$path/lib$lib.so"))
+        if (file("$path/libkakusu.so").exists()) {
+            inputs.files(file("$path/libkakusu.so"), file("$path/libkakusu_jni.so"))
+            environment("KAKUSHI_TEST_DUAL", "1")
+        }
         // The offline adapter uses dlopen, not Java's library lookup.
         environment("LD_LIBRARY_PATH", path)
     }

@@ -5,7 +5,8 @@ import org.json.JSONObject
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReferenceArray
 
-internal class ConcordInspectLogs {
+internal class ConcordInspectLogs(kernel: Kernel = Kernel.CONCORD) {
+    private val core = kernel.displayName
     private data class Entry(val index: Long, val time: Long, val level: String, val text: String)
 
     private val entries = AtomicReferenceArray<Entry>(512)
@@ -34,11 +35,11 @@ internal class ConcordInspectLogs {
 
     // Never interpolate log arguments, even on unrecognized messages or multiline errors.
     private fun classify(raw: String): String {
-        val label = prefixes.firstOrNull { raw.startsWith(it) } ?: "Concord"
+        val label = prefixes.firstOrNull { raw.startsWith(it) } ?: core
         val reason = reasons.firstOrNull { raw.contains(it, ignoreCase = true) }
         return when {
             reason != null -> "$label: $reason"
-            label == "Concord" -> "Concord […]"
+            label == core -> "$core […]"
             else -> label
         }
     }

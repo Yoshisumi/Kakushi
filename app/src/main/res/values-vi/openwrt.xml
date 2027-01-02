@@ -1,0 +1,22 @@
+<resources>
+    <string name="openwrt_profiles">Gửi YAML, cập nhật đăng ký và quản lý bản sao lưu</string>
+    <string name="openwrt_local">Hãy kiểm tra hồ sơ hoặc thay đổi mục này trong LuCI trên bộ định tuyến.</string>
+    <string name="openwrt_luci">Quản lý đăng ký, cài đặt mạng và cơ sở dữ liệu địa lý trong LuCI → Dịch vụ → Kakushi.</string>
+    <string name="openwrt_kernel">Lõi cho lần khởi động tiếp theo</string>
+    <string name="openwrt_stop_kernel">Dừng proxy trước khi chuyển lõi.</string>
+    <string name="openwrt_confirm_kernel">Dùng %1$s vào lần tới khi bộ định tuyến khởi động proxy?</string>
+    <string name="openwrt_pause">Tạm dừng chuyển hướng lưu lượng</string>
+    <string name="openwrt_confirm_pause">Tạm dừng chuyển hướng lưu lượng và DNS trên bộ định tuyến? Lõi và bảng điều khiển sẽ tiếp tục chạy.</string>
+    <string name="openwrt_network">Cài đặt chuyển hướng · Chỉ đọc</string>
+    <string name="openwrt_core_only">Chỉ chạy lõi</string>
+    <string name="openwrt_capture">Chuyển hướng lưu lượng</string>
+    <string name="openwrt_router">Lưu lượng của bộ định tuyến</string>
+    <string name="openwrt_lan">Lưu lượng mạng LAN</string>
+    <string name="openwrt_subscription">Đăng ký</string>
+    <string name="openwrt_view">Xem YAML</string>
+    <string name="openwrt_send">Gửi một tệp YAML độc lập (tối đa 10 MiB). Tệp có thể chứa thông tin xác thực. Bộ định tuyến sẽ giữ nguyên lựa chọn hiện tại.</string>
+    <string name="openwrt_backup">Chỉ sao lưu tệp YAML, tối đa 128 hồ sơ với tổng dung lượng 18 MiB. Tệp có thể chứa thông tin xác thực. Liên kết đăng ký và tài nguyên dùng chung vẫn ở trên bộ định tuyến.</string>
+    <string name="openwrt_restore">Chỉ khôi phục bản sao lưu đáng tin cậy chứa các tệp YAML độc lập (tối đa 10 MiB mỗi tệp). Bộ định tuyến sẽ thêm bản sao và giữ nguyên lựa chọn hiện tại.</string>
+    <string name="openwrt_profile_error">Hãy kiểm tra tên và YAML. OpenWrt nhận hồ sơ độc lập tối đa 10 MiB, không chứa tập lệnh, khóa riêng hoặc cổng lắng nghe bổ sung.</string>
+    <string name="openwrt_backup_limit">Bản sao lưu vượt quá 18 MiB. Hãy chọn ít hồ sơ hơn.</string>
+</resources>

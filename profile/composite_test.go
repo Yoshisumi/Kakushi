@@ -209,6 +209,44 @@ proxies:
 	}
 }
 
+func TestCompositeScopesUDPIndependentlyOfDialers(t *testing.T) {
+	base := t.TempDir()
+	id := "12345678-1234-1234-1234-123456789abc"
+	dir := filepath.Join(base, "profiles", id)
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	r := command{Action: "composite", Directory: base, Operation: id, Args: map[string]any{
+		"sources": []string{id}, "groups": []compositeGroup{{Name: "Main", All: true}}, "target": "Main",
+	}}
+	for _, target := range []string{"missing", "Main", "web", "007"} {
+		raw := `
+proxies:
+  - {name: web, type: naive, server: n.invalid, port: 443, UDP_PROXY: ` + target + `}
+  - {name: 007, type: socks5, server: s.invalid, port: 1080, dialer-proxy: web, udp: true, udp-proxy: [bad]}
+`
+		if err := os.WriteFile(filepath.Join(dir, "config.yaml"), []byte(raw), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if (run(r)["error"] == nil) != (target == "007") {
+			t.Fatal("unscoped composite delegation or false chain cycle")
+		}
+	}
+	data, err := os.ReadFile(filepath.Join(base, ".composite-"+id))
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, err := profileDocument(data)
+	if err != nil {
+		t.Fatal("invalid composite")
+	}
+	nodes := overrideChild(root, "proxies").Content
+	if len(nodes) != 2 || fieldValue(nodes[0], "type") != "naive" || fieldValue(nodes[0], "udp-proxy") != "[1] 007" ||
+		fieldValue(nodes[1], "dialer-proxy") != "[1] web" || overrideChild(nodes[1], "udp-proxy") != nil {
+		t.Fatal("lost independent UDP and TCP routes")
+	}
+}
+
 func TestCompositeSourceDocuments(t *testing.T) {
 	base := t.TempDir()
 	id := "12345678-1234-1234-1234-123456789abc"

@@ -88,6 +88,7 @@ internal class RemoteProfilesModel : ViewModel() {
     private var running: Job? = null
     val available get() = !busy && picker == null
     private var started = false
+    private var router = false
 
     private fun submit(app: Context, operation: suspend () -> Unit) {
         if (!available) return
@@ -112,7 +113,7 @@ internal class RemoteProfilesModel : ViewModel() {
                     is EncryptedProfile -> R.string.concord_encrypted
                     is DeviceControlFailure -> when (e.code) {
                         "local" -> R.string.remote_profile_local
-                        "invalid" -> R.string.p_failed
+                        "invalid" -> if (router) R.string.openwrt_profile_error else R.string.p_failed
                         else -> remoteError(e)
                     }
                     else -> remoteError(e)
@@ -129,6 +130,7 @@ internal class RemoteProfilesModel : ViewModel() {
     fun start(app: Context, remote: RemoteDevice) {
         if (!started) {
             started = true
+            router = remote.router
             load(app, remote)
         }
     }
@@ -153,7 +155,7 @@ internal class RemoteProfilesModel : ViewModel() {
         val first = page ?: return
         if (available && first.idle && first.total > 0) {
             error = null
-            selection = RemoteBackupSelection(first)
+            selection = RemoteBackupSelection(first, router)
         }
     }
 
@@ -286,17 +288,20 @@ internal class RemoteProfilesModel : ViewModel() {
     fun send(app: Context, remote: RemoteDevice, source: RemoteProfileDialog.Send,
              name: String, resources: Boolean) = submit(app) {
         try {
+            controlCheck(!remote.router || !resources && validOpenWrtName(name), "invalid")
             if (resources) app.sendRemoteCopy(remote, requireNotNull(page).view, requireNotNull(source.local))
             else app.sendRemoteYaml(remote, source.local, source.uri, name)
         } catch (e: DeviceControlFailure) {
             if (e.code != "invalid") throw e
-            error = if (resources) R.string.backup_error else R.string.import_failed
+            error = if (remote.router) R.string.openwrt_profile_error
+                else if (resources) R.string.backup_error else R.string.import_failed
             return@submit
         } catch (e: IllegalArgumentException) {
             error = when (e) {
                 is EncryptedProfile -> R.string.concord_encrypted
                 is BackupPathException -> R.string.backup_path_error
-                else -> if (resources) R.string.backup_error else R.string.import_failed
+                else -> if (remote.router) R.string.openwrt_profile_error
+                    else if (resources) R.string.backup_error else R.string.import_failed
             }
             return@submit
         }
@@ -304,6 +309,7 @@ internal class RemoteProfilesModel : ViewModel() {
     }
 
     fun subscribe(app: Context, remote: RemoteDevice, url: String) = submit(app) {
+        controlCheck(!remote.router, "openwrt")
         app.remoteFiles { dir ->
             val source = File(dir, "source")
             source.writeBytes(url.encodeToByteArray(throwOnInvalidSequence = true))
@@ -316,6 +322,10 @@ internal class RemoteProfilesModel : ViewModel() {
 
     fun command(app: Context, remote: RemoteDevice, p: ProfileInfo, action: String,
                 name: String? = null, minutes: Int? = null) = submit(app) {
+        if (remote.router && (action == "properties" || action == "delete")) {
+            controlCheck(p.host == null && !p.active, "openwrt")
+            if (action == "properties") controlCheck(name != null && validOpenWrtName(name) && minutes == 0, "invalid")
+        }
         val args = p.target()
         if (name != null) args.put("name", name).put("minutes", minutes)
         remote.profileCall(action, args)
@@ -328,11 +338,12 @@ internal class RemoteProfilesModel : ViewModel() {
             remote.profileCall("read", p.target(), output = file)
             remoteProfileText(file)
         }
-        editor = ProfileTextDraft(p, CONFIG, text)
+        editor = ProfileTextDraft(p, if (remote.router && p.host != null) "subscription.yaml" else CONFIG, text)
     }
 
     fun save(app: Context, remote: RemoteDevice, draft: ProfileTextDraft, detach: Boolean): Boolean {
-        if (!available || editor !== draft || !draft.acceptSave(detach)) return false
+        if (!available || editor !== draft || remote.router && draft.profile.host != null ||
+            !draft.acceptSave(detach)) return false
         draft.saving = true
         submit(app) {
             try {

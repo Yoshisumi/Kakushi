@@ -20,6 +20,10 @@ internal class DeviceControlStatus(reply: JSONObject) {
     val paused = running && reply.getBoolean("paused")
     val busy = reply.getBoolean("busy")
     val management = reply.opt("management") == true
+    val hasPlatform = reply.has("platform")
+    val openWrt = if (management && reply.opt("platform") == "openwrt")
+        OpenWrtCapabilities.advertised(reply) else null
+    val router = if (openWrt != null) reply.optJSONObject("router")?.let { OpenWrtStatus(it, running) } else null
     val canStart = idle && reply.getBoolean("canStart")
     val mode = deviceControlModes.indexOf((reply.opt("mode") as? String).orEmpty())
     val profile = (reply.opt("profile") as? String)?.let(::controlLabel)
@@ -51,6 +55,8 @@ internal class DeviceControlList(
 }
 
 internal fun controlExplanation(e: Exception) = when ((e as? DeviceControlFailure)?.code) {
+    "denied" -> R.string.remote_reapprove
+    "openwrt" -> R.string.openwrt_local
     "local" -> R.string.device_control_local
     "busy" -> R.string.device_control_busy
     "stale" -> R.string.device_control_changed
@@ -107,10 +113,14 @@ internal class DeviceControlClient(
         private set
     private var owner: CoroutineScope? = null
     private var pickerMove: Job? = null
+    private var readGroups = true
 
     // collectLatest joins the old observer and its action jobs before a
     // fresh status read. A route event never replays an in-flight mutation.
-    suspend fun observeRoutes(routes: Flow<*>) = routes.distinctUntilChanged().collectLatest { observe() }
+    suspend fun observeRoutes(routes: Flow<*>, groups: Boolean = true) = routes.distinctUntilChanged().collectLatest {
+        readGroups = groups
+        observe()
+    }
 
     suspend fun observe(pause: suspend (Long) -> Unit = { delay(it) }) = coroutineScope {
         writes?.awaitWrite()
@@ -183,7 +193,7 @@ internal class DeviceControlClient(
         if (startup.observe(current)) message = R.string.device_control_failed
         if (status?.view != current.view) groups = null
         status = current
-        if (!current.running || current.busy || groups != null && !includeGroups) return
+        if (!readGroups || !current.running || current.busy || groups != null && !includeGroups) return
         val shown = groups
         try {
             groups = load(shown?.request ?: DeviceControlRequest("groups", current.view), shown?.previous.orEmpty())
@@ -233,15 +243,19 @@ internal class DeviceControlClient(
 
     fun apply(request: DeviceControlRequest) {
         val current = status ?: return
-        if (!actionsEnabled || current.view != request.view) return
+        if (current.view != request.view) return
+        perform(current) {
+            if (request.op == "stop") startup.stopRequested()
+            exchange(request)
+            if (request.op == "start") startup.startAccepted()
+        }
+    }
+
+    fun perform(rendered: DeviceControlStatus, write: suspend () -> Unit) {
+        if (!actionsEnabled || status !== rendered) return
         execute {
             dismissPicker()
             message = null
-            val write: suspend () -> Unit = {
-                if (request.op == "stop") startup.stopRequested()
-                exchange(request)
-                if (request.op == "start") startup.startAccepted()
-            }
             if (writes != null) writes.control(write) else try {
                 write()
             } catch (e: DeviceControlFailure) {

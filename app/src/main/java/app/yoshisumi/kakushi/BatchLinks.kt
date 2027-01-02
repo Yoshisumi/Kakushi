@@ -8,7 +8,7 @@ internal const val BATCH_LIMIT = 128 * 1024
 internal const val BATCH_SUBSCRIPTIONS = 32
 internal const val BATCH_NODES = 2048
 private val nodeSchemes = setOf("ss", "ssr", "vmess", "vless", "trojan", "hysteria", "hysteria2",
-    "hy2", "tuic", "anytls", "socks", "socks5", "socks5h")
+    "hy2", "tuic", "anytls", "socks", "socks5", "socks5h", "naive+https", "naive+quic")
 private val whitespace = Regex("\\s+")
 private val base64Chars = Regex("[a-zA-Z0-9+/_=-]+")
 

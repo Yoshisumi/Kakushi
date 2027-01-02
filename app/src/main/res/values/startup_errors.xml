@@ -20,7 +20,7 @@
     <string name="startup_node">Cannot load a proxy. Check its protocol, parameters and references to other proxies.</string>
     <string name="startup_group">Cannot apply a proxy group. Check members, default selections and circular references.</string>
     <string name="startup_mode">The routing mode is invalid or differs from the profile. Check the mode and overrides.</string>
-    <string name="startup_state">Cannot confirm the expected Concord state. Reconnect and check the core settings.</string>
+    <string name="startup_state">Could not verify the core status. Reconnect and check the core settings.</string>
     <string name="startup_apply_timeout">Applying the profile timed out. Check the network and downloads for geo databases and rules.</string>
-    <string name="startup_timeout">Concord did not respond in time. Check the network and try again.</string>
+    <string name="startup_timeout">The core did not respond in time. Check the network and try again.</string>
 </resources>

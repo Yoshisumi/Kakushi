@@ -30,6 +30,7 @@ internal enum class NoticeDocument(val title: Int, val asset: String) {
     Sources(R.string.notices_sources, "licenses/Kakushi/NOTICE.md"),
     License(R.string.notices_license, "licenses/Kakushi/LICENSE"),
     Concord(R.string.notices_concord, "licenses/Concord/THIRD_PARTY_NOTICES.md"),
+    Kakusu(R.string.notices_kakusu, "licenses/Kakusu/THIRD_PARTY_NOTICES.md"),
     Dependencies(R.string.notices_dependencies, "licenses/Kakushi/dependency-notices.json"),
 }
 

@@ -6,7 +6,7 @@
     <string name="net_lan">Bypass local networks</string>
     <string name="net_fake_ip_routes">The Fake-IP range conflicts with network routing. Use a smaller or different range.</string>
     <string name="net_hijack">Intercept DNS</string>
-    <string name="net_hijack_summary">Send port 53 traffic to Concord for DNS resolution</string>
+    <string name="net_hijack_summary">Send DNS requests on port 53 to the core for resolution</string>
     <string name="net_bypass">Allow apps to bypass the tunnel</string>
     <string name="net_proxy_rcs_vowifi">Proxy traffic for RCS messages and VoWiFi calls</string>
     <string name="net_ike_warning">May also affect built-in IKEv2 VPN connections.</string>

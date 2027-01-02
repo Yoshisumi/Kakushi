@@ -1,15 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
-[[ $# == 1 && $1 == /* && $1 != / ]] || { echo "Usage: bash concord-build/build.sh /absolute/output" >&2; exit 2; }
+[[ $# == 1 || ( $# == 2 && $2 == --kakusu ) ]] && [[ $1 == /* && $1 != / ]] || {
+    echo "Usage: bash concord-build/build.sh /absolute/output [--kakusu]" >&2; exit 2;
+}
 root=$(cd "$(dirname "$0")/.." && pwd -P)
 tools=$HOME/kakushi-tools
 out=$1
 work=$out/work
 export TMPDIR=/tmp/opencode/kakushi
 mkdir -p "$TMPDIR"
-exec 9>"$tools/concord.lock"
+engine=concord
+jni=core_jni
+flags=()
+if [[ ${2:-} == --kakusu ]]; then
+    engine=kakusu
+    jni=kakusu_jni
+    flags=(--kakusu)
+fi
+exec 9>"$tools/$engine.lock"
 flock 9
-python3 "$root/concord-build/stage.py" "$work"
+python3 "$root/concord-build/stage.py" "${flags[@]}" "$work"
 # rust-embed otherwise records the local extraction time of dependency assets.
 SOURCE_DATE_EPOCH=$(git --no-replace-objects -C "$root/FlClash/concord" show -s --format=%ct HEAD)
 [[ $SOURCE_DATE_EPOCH =~ ^[0-9]+$ ]]
@@ -28,6 +38,11 @@ ln -sfn "$(command -v git)" "$work/bin/git"
 export PATH=$work/bin:$tools/rust-1.100.0/bin:$tools/go-1.27.3/bin:$h/bin:$bin:/usr/bin:/bin
 export LD_LIBRARY_PATH=$lib LIBCLANG_PATH=$llvm/lib
 export CARGO_HOME=$tools/concord-cargo CARGO_TARGET_DIR=${KAKUSHI_CONCORD_TARGET:-$tools/concord-target}
+if [[ $engine == kakusu ]]; then
+    export CARGO_TARGET_DIR=${KAKUSHI_KAKUSU_TARGET:-$tools/kakusu-target}
+    export CARGO_HOME=${KAKUSHI_KAKUSU_CARGO:-$CARGO_HOME}
+    [[ $CARGO_TARGET_DIR != "${KAKUSHI_CONCORD_TARGET:-$tools/concord-target}" ]] || exit 2
+fi
 [[ $CARGO_TARGET_DIR == /* && $CARGO_TARGET_DIR != / ]] || {
     echo 'Expected an absolute Android Cargo target directory' >&2; exit 2;
 }
@@ -92,8 +107,8 @@ EOF
     export RUSTFLAGS="--remap-path-prefix=$HOME=~ --remap-path-prefix=$root=. --remap-path-prefix=$CARGO_HOME=/cargo --remap-path-prefix=$CARGO_TARGET_DIR=/target"
     cargo build --release --locked --target "$triple"
     mkdir -p "$out/lib/$abi"
-    cp "$dist"/libconcord{,_tsnet}.so "$CARGO_TARGET_DIR/$triple/release/libcore_jni.so" "$out/lib/$abi/"
-    python3 "$root/concord-build/verify.py" "$out/lib/$abi"
+    cp "$dist/lib$engine.so" "$dist/libconcord_tsnet.so" "$CARGO_TARGET_DIR/$triple/release/lib$jni.so" "$out/lib/$abi/"
+    python3 "$root/concord-build/verify.py" "${flags[@]}" "$out/lib/$abi"
 )
 build arm64-v8a aarch64-linux-android aarch64-linux-android
 build armeabi-v7a armv7-linux-androideabi armv7a-linux-androideabi

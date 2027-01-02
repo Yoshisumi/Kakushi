@@ -1,6 +1,10 @@
-# Kakushi for Android 0.8.7（33）：Concord 与 mihomo YAML 兼容范围
+# Kakushi for Android 0.9.0-alpha-r1（34）：双核与 mihomo YAML 兼容范围
 
-**代理服务只运行 Concord。** `ProxyService` 在独立进程 `:concord` 中启动引擎。导入 mihomo 格式的 YAML 后，应用会自动转换，保留来源文件。APK 不含 mihomo 内核，也没有切换或回退到其他内核的入口。
+`ProxyService` 在独立进程 `:concord` 中启动所选的 Concord 或 Kakusu，默认 Concord。导入 mihomo 格式的 YAML 后，应用会自动转换，保留来源文件。APK 不含 mihomo 引擎。
+
+断开后可切换到 Kakusu 0.1.0-alpha-r1。其 NaïveProxy 使用 Rust 后端；没有捆绑 Chromium 网络库。节点可用 `udp-proxy` 指向其他节点或组，TCP 仍走原节点。显式 `udp: true` 时完全忽略 `udp-proxy`，原节点不支持 UDP 时也不会改走其他节点。Concord 转换时过滤 NaïveProxy，切换不会删除源文件中的定义。
+
+Concord 不执行节点级 UDP 委派。对其他协议的静态节点，若 `udp-proxy` 生效，转换时会将该节点替换为同名拒绝出站，TCP 和 UDP 均不可用，避免流量意外直连。组合配置只合并静态节点，委派目标须来自同一来源且一同选入；引用原配置中 URL Test 等组时请直接使用原配置。
 
 Kakushi 使用 Kotlin、Jetpack Compose 和 Material 3。项目从 [FlClash 0.9.6（dc3f6201）](https://github.com/concord-net/FlClash/tree/dc3f620159197a3bfeb99f6d70185266d314de42) 取 Android JNI 桥，使用该版本锁定的 [Concord（1a5fa602）](https://github.com/concord-net/concord/tree/1a5fa60285bc2a864a5cd539c55a81f13b31eba0) Rust 引擎。构建目标为 Android 7.0 至 Android 17（最低 API 24，目标 API 37），单包覆盖 ARM 和 x86 的 32、64 位架构。界面含英语、日语、韩语、俄语、越南语、简体中文和正體中文。
 
@@ -10,9 +14,9 @@ Android 版将代理层 UDP 映射的默认空闲超时从 60 秒延长至 300 �
 
 | 阶段 | 检查范围 |
 |---|---|
-| 导入与更新 | `Profiles.kt` 调用 `ProfileBridge`。`profile/config.go` 用 `yaml.v3` 读取单份 YAML，限制别名展开，处理合并键。应用覆写和附加规则后，用 Concord 的 Android 加载器离线预检。订阅须有节点或代理提供者，引用的本地提供者文件须可读；本地导入允许稍后补资源，也可仅含规则。 |
+| 导入与更新 | `Profiles.kt` 调用 `ProfileBridge`。`profile/config.go` 用 `yaml.v3` 读取单份 YAML，限制别名展开，处理合并键。应用覆写和附加规则后，用所选内核的 Android 加载器离线预检。订阅须有节点或代理提供者，引用的本地提供者文件须可读；本地导入允许稍后补资源，也可仅含规则。 |
 | 效果预览 | `ProfilePreview.kt` 显示通过相同离线预检的模式、端口、开关和声明数量。预检不下载提供者、不构造出站，也不测试节点。 |
-| 连接准备 | 刷新组合配置，合并附加规则、覆写，准备本地资源和独立工作副本。`CoreBackend.kt` 通过 JNI 协商能力、初始化 Concord、更新上联，再带上手动选择调用 `config.apply`。 |
+| 连接准备 | 刷新组合配置，合并附加规则、覆写，准备本地资源和独立工作副本。`CoreBackend.kt` 通过 JNI 协商能力、初始化所选内核、更新上联，再带上手动选择调用 `config.apply`。 |
 | 启动检查 | 拒绝配置回退、缺少告警列表、错误级告警及节点隔离、提供者清空、组成员丢失、选项未应用等指定告警。核对监听、认证策略、模式、外部提供者和手动选择后调用 `engine.start`，检查运行状态与故障。 |
 | 系统接管 | 默认由 Android `VpnService` 建立 TUN 并移交描述符。Root 模式由应用单独指定透明端口与可选回环 DNS，来源和覆写无权指定。只用本地代理时需在应用中至少开启一个 HTTP、SOCKS 或混合端口。 |
 

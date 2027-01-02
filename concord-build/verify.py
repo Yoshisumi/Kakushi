@@ -9,6 +9,7 @@ import subprocess
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("folder", type=Path)
 mode = parser.add_mutually_exclusive_group()
+mode.add_argument("--kakusu", action="store_true")
 mode.add_argument("--with-profile", action="store_true", help="also verify the profile adapter and AndroidX path library")
 mode.add_argument("--profile-only", action="store_true", help="verify only libprofile.so in the ABI directory")
 args = parser.parse_args()
@@ -72,7 +73,10 @@ def check(condition, message):
 libraries = ["libconcord.so", "libconcord_tsnet.so", "libcore_jni.so"]
 if args.profile_only:
     libraries = ["libprofile.so"]
+elif args.kakusu:
+    libraries = ["libkakusu.so", "libkakusu_jni.so", "libconcord_tsnet.so"]
 elif args.with_profile:
+    libraries.extend(("libkakusu.so", "libkakusu_jni.so"))
     libraries.append("libprofile.so")
     libraries.append("libroute.so")
     if (folder / "libandroidx.graphics.path.so").is_file():
@@ -96,7 +100,7 @@ for name in libraries:
     available = {}
     for dep in deps:
         check(re.fullmatch(r"lib\w+\.so", dep), dep)
-        path = (folder if dep == "libconcord.so" else api) / dep
+        path = (folder if dep in ("libconcord.so", "libkakusu.so") else api) / dep
         check(path.is_file(), f"missing API 24 dependency {dep}")
         available[dep] = symbols(path)[0]
     providers = version_providers(file)
@@ -109,15 +113,23 @@ for name in libraries:
             check(any(symbol in names for names in available.values()), f"unresolved API 24 symbol: {symbol}")
     if name == "libandroidx.graphics.path.so":
         check("JNI_OnLoad" in exports, "missing AndroidX JNI_OnLoad")
-    if name == "libconcord.so":
+    if name in ("libconcord.so", "libkakusu.so"):
         check("kakushi_check_profile" in exports, "missing offline profile validator")
+        prefix = name[3:-3]
+        check(all(prefix + "_" + method in exports for method in
+                  ("start", "open_callback", "send", "close", "adopt_fd", "set_platform_host")),
+              "incorrect C ABI")
+        other = "kakusu" if prefix == "concord" else "concord"
+        check(other + "_start" not in exports, "cross-engine ABI collision")
     if name == "libroute.so":
         expected = {"Java_app_yoshisumi_kakushi_RouteHost_" + s for s in ("listen", "serve", "classifier")}
         check({s for s in exports if s.startswith("Java_")} == expected, "routing JNI exports")
-    if name == "libcore_jni.so":
-        check("libconcord.so" in deps and "JNI_OnLoad" in exports, "JNI linkage")
+    if name in ("libcore_jni.so", "libkakusu_jni.so"):
+        engine = "Kakusu" if name == "libkakusu_jni.so" else "Concord"
+        check(set(deps) & {"libconcord.so", "libkakusu.so"} == {"lib" + engine.lower() + ".so"}
+              and "JNI_OnLoad" in exports, "JNI linkage")
         methods = "openSession sendFrame closeSession setPlatformHost adoptFd".split()
-        expected = {"Java_app_yoshisumi_kakushi_ConcordNative_" + s for s in methods}
+        expected = {"Java_app_yoshisumi_kakushi_" + engine + "Native_" + s for s in methods}
         actual = {s for s in exports if s.startswith("Java_")}
         check(actual == expected, sorted(actual ^ expected))
         data = file.read_bytes()
@@ -137,6 +149,6 @@ for name in libraries:
         check(bridges == {"Java_app_yoshisumi_kakushi_ProfileBridge_call"}, "unexpected profile JNI exports")
         data = file.read_bytes()
         check(b"github.com/metacubex/mihomo" not in data.lower(), "unexpected proxy dependency")
-        check(b"kakushi_check_profile\0" in data and b"libconcord.so\0" in data,
+        check(all(s in data for s in (b"kakushi_check_profile\0", b"libconcord.so\0", b"libkakusu.so\0")),
               "missing Android profile check binding")
     print(folder.name, name, file.stat().st_size, "align", min(loads), "needed", *deps)

@@ -7,19 +7,31 @@
 #include <string.h>
 #include "_cgo_export.h"
 
-// Load the parser ABI, not libcore_jni: its JNI_OnLoad starts the runtime.
-// Android resolves this fixed name in the app's native library namespace.
-static pthread_once_t checked = PTHREAD_ONCE_INIT;
-static int (*preflight)(const void *, size_t, size_t);
+// Loading a JNI runtime would start the engine. Look up the parser ABI on
+// each library's own handle: both export the same symbol and may be in use
+// concurrently (e.g. subscription validation during a settings change).
+typedef int (*profile_check)(const void *, size_t, size_t);
+static pthread_once_t concord_once = PTHREAD_ONCE_INIT;
+static pthread_once_t kakusu_once = PTHREAD_ONCE_INIT;
+static profile_check concord_check;
+static profile_check kakusu_check;
 
-static void load_preflight(void) {
-    void *lib = dlopen("libconcord.so", RTLD_NOW | RTLD_LOCAL);
-    if (lib != NULL) preflight = dlsym(lib, "kakushi_check_profile");
+static profile_check load_preflight(const char *library) {
+    void *lib = dlopen(library, RTLD_NOW | RTLD_LOCAL);
+    if (lib == NULL) return NULL;
+    return (profile_check)dlsym(lib, "kakushi_check_profile");
 }
 
-int check_converted(const void *data, size_t size, size_t additions) {
-    if (pthread_once(&checked, load_preflight) != 0 || preflight == NULL) return -3;
-    return preflight(data, size, additions);
+static void load_concord(void) { concord_check = load_preflight("libconcord.so"); }
+static void load_kakusu(void) { kakusu_check = load_preflight("libkakusu.so"); }
+
+int check_converted(const void *data, size_t size, size_t additions, int kakusu) {
+    if (kakusu) {
+        if (pthread_once(&kakusu_once, load_kakusu) != 0 || kakusu_check == NULL) return -3;
+        return kakusu_check(data, size, additions);
+    }
+    if (pthread_once(&concord_once, load_concord) != 0 || concord_check == NULL) return -3;
+    return concord_check(data, size, additions);
 }
 
 // Use UTF-8 arrays, not modified UTF-8: names can contain supplementary

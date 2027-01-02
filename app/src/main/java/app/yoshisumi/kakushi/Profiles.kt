@@ -28,18 +28,22 @@ private fun downloadAgent() = downloadPreferences?.getString(AGENT_KEY, null)
 internal fun Context.profileStore(): ProfileStore {
     val prefs = applicationContext.profilePreferences
     downloadPreferences = prefs
-    return ProfileStore(noBackupFilesDir, validate = ::validateProfile) {
+    val core = applicationContext.coreFile()
+    return ProfileStore(noBackupFilesDir, validate = { file, options ->
+        validateProfile(file, options, core.read().kernel)
+    }) {
         prefs.getString("name", null) ?: CONFIG
     }
 }
 
 internal class ProfileRejected(val reason: String) : IllegalArgumentException()
 
-internal fun validateProfile(file: File, context: ProfileValidation) {
-    // Parse the converted document with Concord, without starting its service,
+internal fun validateProfile(file: File, context: ProfileValidation, kernel: Kernel = Kernel.CONCORD) {
+    // Parse with the selected core, without starting its service,
     // making network requests or setting up external providers.
     try {
         val result = ProfileBridge.query("validate", JSONObject().put("directory", file.absolutePath)
+            .put("kernel", kernel.id)
             .put("subscription", context.subscription)
             .put("resourceDirectory", context.resources?.absolutePath)
             .put("args", context.overrides)
@@ -129,7 +133,8 @@ internal fun <T> ProfileStore.stageLinks(
     stage(input, config = false, subscription = subscription, checkActive) { file ->
         if (file.isEncryptedProfile()) throw EncryptedProfile()
         val result = try {
-            ProfileBridge.query("links", JSONObject().put("directory", file.absolutePath).put("subscription", subscription))
+            ProfileBridge.query("links", JSONObject().put("directory", file.absolutePath)
+                .put("kernel", selectedKernel().id).put("subscription", subscription))
         } catch (_: LinkageError) {
             error("Native parser unavailable")
         }

@@ -7,6 +7,7 @@ HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE.parent / "tools"))
 from sources import PINS, read
+import kakusu_input as fork
 
 source = (HERE.parent / "FlClash/concord").resolve()
 revision = PINS["FlClash/concord"][1]
@@ -21,7 +22,8 @@ def patch(relative, edits):
     dest = stage / relative
     if dest.resolve() != dest or not dest.is_file() or dest.stat().st_nlink != 1:
         raise SystemExit(f"unsafe source path: {relative}")
-    original = read(source, "cat-file", "blob", f"{revision}:{relative}")
+    original = (fork.files()[relative][0] if "--kakusu" in sys.argv else
+                read(source, "cat-file", "blob", f"{revision}:{relative}"))
     text = original.decode()
     for old, new in edits:
         if text.count(old) != 1:

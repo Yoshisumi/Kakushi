@@ -5,7 +5,7 @@ package main
 /*
 #cgo LDFLAGS: -ldl
 #include <stddef.h>
-int check_converted(const void *data, size_t size, size_t additions);
+int check_converted(const void *data, size_t size, size_t additions, int kakusu);
 */
 import "C"
 import "unsafe"
@@ -13,8 +13,12 @@ import "unsafe"
 func init() {
 	// Present on every JNI build, including host integration tests. No
 	// configuration bytes are copied to Java or a second staging file.
-	checkConverted = func(data []byte, additions int) int {
-		return int(C.check_converted(unsafe.Pointer(unsafe.SliceData(data)), C.size_t(len(data)), C.size_t(additions)))
+	checkConverted = func(data []byte, additions int, kakusu bool) int {
+		var useKakusu C.int
+		if kakusu {
+			useKakusu = 1
+		}
+		return int(C.check_converted(unsafe.Pointer(unsafe.SliceData(data)), C.size_t(len(data)), C.size_t(additions), useKakusu))
 	}
 }
 

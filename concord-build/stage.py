@@ -12,6 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE.parent / "tools"))
 from sources import PINS, snapshot
+import kakusu_input as fork
 
 FL = PINS["FlClash"][1]
 REV = PINS["FlClash/concord"][1]
@@ -199,10 +200,13 @@ mod tproxy_udp;""", "mod android_transparent;")
         }""", "std::iter::once(primary).chain(extra)")
 
 
-def prepare(src, jni, host=False):
+def prepare(src, jni, host=False, kakusu=False):
     src.mkdir()
     jni.mkdir()
-    snapshot("FlClash/concord", src)
+    if kakusu:
+        fork.snapshot(src)
+    else:
+        snapshot("FlClash/concord", src)
     snapshot("FlClash", jni)
     # The proxy has its own idle timer, independent of tun.udp-timeout.
     # Keep QUIC mappings as long as the default TUN and OpenWrt mappings.
@@ -211,9 +215,8 @@ def prepare(src, jni, host=False):
           "pub const DEFAULT_UDP_TIMEOUT: Duration = Duration::from_secs(300);",
           "DEFAULT_UDP_TIMEOUT: Duration = Duration::from_secs(300);")
     # Each helper verifies its replacement sites against pinned Git.
-    subprocess.run([sys.executable, HERE / "guards.py", src], check=True)
-    subprocess.run([sys.executable, HERE / "platform-dns.py", src], check=True)
-    subprocess.run([sys.executable, HERE / "fake-mapping.py", src], check=True)
+    for name in ("guards.py", "platform-dns.py", "fake-mapping.py"):
+        subprocess.run([sys.executable, HERE / name, src, *(["--kakusu"] if kakusu else [])], check=True)
     # Reuse the actual apply parser, but never start the JNI session runtime
     # merely to check a subscription or an editor draft.
     for folder, body, anchor, declaration in (
@@ -232,6 +235,9 @@ def prepare(src, jni, host=False):
     for name in ("FrameReceiver", "PlatformHost"):
         expect(glue, text, f"app.yoshisumi.kakushi.{name},")
     expect(glue, text, "JNI callback interface unavailable")
+    if kakusu:
+        fork.isolate(src, jni, patch)
+        expect(glue, glue.read_text(), '#[jni_mangle("app.yoshisumi.kakushi.KakusuNative")]', 5)
 
     if host:
         (src.parent / f"host-{REV}").touch()
@@ -322,7 +328,7 @@ def sync(fresh, dest):
             old.chmod(stat.S_IMODE(new.stat().st_mode))
 
 
-def main(work, host=False):
+def main(work, host=False, kakusu=False):
     if (not work.is_absolute() or (not host and work.name != "work") or work.parent == Path("/")
             or work.resolve() != work or any(HERE.parent / name in (work, *work.parents) for name in PINS)):
         raise SystemExit(f"unsafe work directory: {work}")
@@ -339,7 +345,7 @@ def main(work, host=False):
     # Same filesystem for atomic file replacement. Validate both before syncing.
     with tempfile.TemporaryDirectory(prefix=".stage-", dir=work) as tmp:
         fresh = Path(tmp)
-        prepare(fresh / src.name, fresh / jni.name, host)
+        prepare(fresh / src.name, fresh / jni.name, host, kakusu)
         check_tree(fresh)
         for dest in (src, jni):
             new = fresh / dest.name
@@ -354,6 +360,7 @@ def main(work, host=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", action="store_true")
+    parser.add_argument("--kakusu", action="store_true")
     parser.add_argument("work", type=Path)
     args = parser.parse_args()
-    main(args.work, args.host)
+    main(args.work, args.host, args.kakusu)

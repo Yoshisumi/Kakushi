@@ -1,0 +1,22 @@
+<resources>
+    <string name="openwrt_profiles">Отправка YAML, обновление подписок и резервные копии</string>
+    <string name="openwrt_local">Проверьте профиль или измените этот параметр в LuCI на маршрутизаторе.</string>
+    <string name="openwrt_luci">Подписки, настройки сети и геоданные доступны в LuCI → Службы → Kakushi.</string>
+    <string name="openwrt_kernel">Ядро при следующем запуске</string>
+    <string name="openwrt_stop_kernel">Для смены ядра остановите прокси.</string>
+    <string name="openwrt_confirm_kernel">Использовать %1$s при следующем запуске прокси на маршрутизаторе?</string>
+    <string name="openwrt_pause">Приостановить перехват</string>
+    <string name="openwrt_confirm_pause">Приостановить перехват трафика и DNS на маршрутизаторе? Ядро и панель продолжат работу.</string>
+    <string name="openwrt_network">Параметры перехвата · Только чтение</string>
+    <string name="openwrt_core_only">Только ядро</string>
+    <string name="openwrt_capture">Перехват трафика</string>
+    <string name="openwrt_router">Трафик маршрутизатора</string>
+    <string name="openwrt_lan">Трафик локальной сети</string>
+    <string name="openwrt_subscription">Подписка</string>
+    <string name="openwrt_view">Просмотр YAML</string>
+    <string name="openwrt_send">Будет отправлен отдельный файл YAML (до 10 МиБ). В нём могут быть учётные данные. Выбранный профиль не изменится.</string>
+    <string name="openwrt_backup">В копию войдут только файлы YAML: до 128 профилей общим размером до 18 МиБ. Файлы могут содержать учётные данные. Ссылки подписок и общие ресурсы останутся на маршрутизаторе.</string>
+    <string name="openwrt_restore">Выберите доверенную копию, содержащую только отдельные файлы YAML (до 10 МиБ каждый). Маршрутизатор добавит копии и сохранит текущий выбор.</string>
+    <string name="openwrt_profile_error">Проверьте имя и YAML. OpenWrt принимает отдельные профили до 10 МиБ без скриптов, закрытых ключей и дополнительных слушающих портов.</string>
+    <string name="openwrt_backup_limit">Размер копии превышает 18 МиБ. Выберите меньше профилей.</string>
+</resources>

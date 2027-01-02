@@ -68,6 +68,7 @@ internal class ConnectionSettings(
             field(key)
             field(JSONArray().put(overrides.get(key)))
         }
+        field(core.kernel.id)
         field(core.closeOnSwitch)
         with(routing) {
             field(routeSystemTraffic)

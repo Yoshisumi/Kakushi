@@ -208,6 +208,7 @@ private fun JSONArray.strings(max: Int): List<String> {
 
 private fun Context.composeRequest(operation: String, args: JSONObject): JSONObject {
     val options = JSONObject().put("directory", noBackupFilesDir.canonicalPath)
+        .put("kernel", coreFile().read().kernel.id)
         .put("operation", operation).put("args", args)
     return ProfileBridge.query("composite", options).checkedCoreResult()
 }

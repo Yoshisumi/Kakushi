@@ -278,7 +278,8 @@ private fun ProfileSummaryRows(value: JSONObject) {
     GroupedRows {
         // SettingRow caps its subtitle at two lines. Keep variable-length
         // counts and port lists in the wrapping title for large font scales.
-        SettingRow(Icons.Rounded.Build, "Concord · ${stringResource(mode)}\n" +
+        val kernel = Kernel.entries.first { it.id == value.getString("kernel") }
+        SettingRow(Icons.Rounded.Build, "${kernel.displayName} · ${stringResource(mode)}\n" +
             stringResource(R.string.profile_summary, value.optInt("nodes"), value.optInt("groups"),
                 value.optInt("providers"), value.optInt("rules")), last = false)
         SettingRow(Icons.Rounded.Search, "DNS · ${value.optString("dns")}",

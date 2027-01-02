@@ -57,6 +57,7 @@ private data class Target(
     val profile: ProfileInfo,
     val panel: Panel = Panel.DETAILS,
     val path: String = CONFIG,
+    val resetKernel: Kernel? = null,
 )
 
 private data class Entry(val name: String, val folder: Boolean, val size: Long)
@@ -449,8 +450,13 @@ internal fun ProfilesPage(state: Dashboard, back: () -> Unit, add: () -> Unit) {
                     Option(Icons.Rounded.AddCircle, R.string.p_copy, writable) {
                         motion.openForm(ProfileFormKind.DUPLICATE)
                     }
-                    if (!p.encrypted) Option(Icons.Rounded.Refresh, R.string.p_reset_selection, writable) {
-                        motion.next(Panel.RESET_SELECTION)
+                    if (!p.encrypted) {
+                        val kernel = rememberSelectedKernel()
+                        Option(Icons.Rounded.Refresh, R.string.p_reset_selection, writable && kernel != null) {
+                            if (kernel != null) motion.close {
+                                dialog = target.copy(panel = Panel.RESET_SELECTION, resetKernel = kernel)
+                            }
+                        }
                     }
                     Option(Icons.Rounded.Delete, R.string.p_delete, writable) {
                         motion.next(Panel.DELETE)
@@ -475,14 +481,17 @@ internal fun ProfilesPage(state: Dashboard, back: () -> Unit, add: () -> Unit) {
                         }
                     }
                 }
-                Panel.RESET_SELECTION -> ProfileDialog(p.name, dismiss, R.string.p_reset_selection, writable,
+                Panel.RESET_SELECTION -> ProfileDialog("${p.name} · ${checkNotNull(target.resetKernel).displayName}",
+                    dismiss, R.string.p_reset_selection, writable,
                     beforeExit = { confirmed ->
                         if (confirmed) {
                             val base = context.applicationContext.noBackupFilesDir
                             change {
                                 exclusive {
                                     if (list().none { it.id == p.id && it.revision == p.revision }) throw ProfileConflict()
-                                    CoreSelections(base, resolve(p, "")).reset()
+                                    val kernel = selectedKernel()
+                                    if (kernel != target.resetKernel) throw ProfileConflict()
+                                    CoreSelections(base, resolve(p, ""), kernel = kernel).reset()
                                 }
                             }
                         }
@@ -578,13 +587,9 @@ private fun ProfileRow(p: ProfileInfo, first: Boolean, last: Boolean, enabled: B
     // SettingRow caps non-switch summaries at two lines. Let both fields wrap here.
     val nothing = LocalNothing.current
     val colors = MaterialTheme.colorScheme
-    val outer = if (nothing) 16.dp else 20.dp
-    val inner = if (nothing) 3.dp else 4.dp
-    val top = if (first) outer else inner
-    val bottom = if (last) outer else inner
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom))
-        .background(colors.surfaceContainer).roundedInput().clickable(enabled = enabled, role = Role.Button, onClick = open)
-        .padding(16.dp, 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp),
+    Row(Modifier.groupedRowSurface(first, last)
+        .clickable(enabled = enabled, role = Role.Button, onClick = open)
+        .groupedRowPadding(nothing), horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, tint = if (nothing) colors.onSurface else colors.primary)
         Column(Modifier.weight(1f)) {

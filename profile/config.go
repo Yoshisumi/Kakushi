@@ -153,7 +153,7 @@ func profileDocument(data []byte) (*yaml.Node, error) {
 // Selection migration only needs declarations. Do not require the previous
 // profile's resources, overrides or proxy types to be usable on this build.
 func profileGroupNames(data []byte) ([]string, error) {
-	root, err := profileDocument(data)
+	root, err := routingDocument(data)
 	if err != nil {
 		return nil, err
 	}
@@ -363,7 +363,221 @@ func sanitized(data []byte, args map[string]any, extra []string) (*yaml.Node, er
 }
 
 func (r command) sanitize(data []byte) (*yaml.Node, error) {
-	src, err := profileDocument(data)
+	return new(kernelProfile).sanitize(r, data)
+}
+
+// All state for one conversion. A preview or subscription may run while a
+// different kernel is connected; the active service is never consulted.
+type kernelProfile struct {
+	filtered, hadNaive bool
+	removedStatic      map[string]bool
+	removed            map[string]bool
+	emptyProviders     map[string]bool
+}
+
+// Accept the same spelling variants on routing sections as on their
+// entries, without admitting any additional host or listener settings.
+func routingDocument(data []byte) (*yaml.Node, error) {
+	root, err := profileDocument(data)
+	if err != nil {
+		return nil, err
+	}
+	seen := map[string]bool{}
+	for i := 0; i < len(root.Content); i += 2 {
+		k := root.Content[i]
+		key := strings.ReplaceAll(strings.ToLower(k.Value), "_", "-")
+		switch key {
+		case "proxies", "proxy-groups", "proxy-providers", "rule-providers", "rules", "sub-rules":
+			if seen[key] {
+				return nil, errOverride
+			}
+			seen[key] = true
+			k.Value = key
+		}
+	}
+	return root, nil
+}
+
+// Fold only options read by the adapter. In particular, an HTTP header or a
+// provider's name is never a profile key.
+func routingFields(n *yaml.Node) bool {
+	if !canonicalEntry(n) {
+		return false
+	}
+	for i := 0; i < len(n.Content); i += 2 {
+		k := n.Content[i]
+		key := strings.ReplaceAll(strings.ToLower(k.Value), "_", "-")
+		switch key {
+		case "udp", "udp-proxy", "proxy", "override", "exclude-type", "filter", "exclude-filter",
+			"default-selected", "include-all", "include-all-proxies", "include-all-providers", "use-position":
+			k.Value = key
+		}
+	}
+	return true
+}
+
+// Same truthy spellings as concord_config::lenient::to_bool. An invalid
+// bool is left for the core to reject, never interpreted as explicit true.
+func routingEnabled(v *yaml.Node) bool {
+	if v == nil || v.Kind != yaml.ScalarNode {
+		return false
+	}
+	if v.Tag == "!!int" || v.Tag == "!!float" {
+		var n float64
+		return v.Decode(&n) == nil && n != 0
+	}
+	switch strings.ToLower(strings.TrimSpace(v.Value)) {
+	case "true", "t", "1", "yes", "y", "on":
+		return true
+	}
+	return false
+}
+
+func naiveType(s string) bool {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "naive", "naiveproxy", "naive-proxy":
+		return true
+	}
+	return false
+}
+
+// Providers apply their override before decoding udp-proxy. An explicit
+// udp:true ignores even a malformed reference, including nested values that
+// would otherwise be visited by normalizeProxy. Preserve lexical node names.
+func activeUDPProxy(n, udp *yaml.Node) bool {
+	ref := overrideChild(n, "udp-proxy")
+	if ref == nil {
+		return false
+	}
+	if udp == nil || udp.Tag == "!!null" {
+		udp = overrideChild(n, "udp")
+	}
+	if routingEnabled(udp) || ref.Tag == "!!null" || profileString(ref) && ref.Value == "" {
+		removeField(n, "udp-proxy")
+		return false
+	}
+	return true
+}
+
+func (p *kernelProfile) adaptList(list, provider *yaml.Node, kakusu bool) bool {
+	if list == nil || list.Kind != yaml.SequenceNode {
+		return false
+	}
+	udp := overrideChild(overrideChild(provider, "override"), "udp")
+	kept := make([]*yaml.Node, 0, len(list.Content))
+	for _, n := range list.Content {
+		if !routingFields(n) {
+			return false
+		}
+		if naiveType(fieldValue(n, "type")) {
+			if !kakusu {
+				p.filtered = true
+				if name := overrideChild(n, "name"); profileString(name) && strings.TrimSpace(name.Value) != "" &&
+					strings.IndexFunc(name.Value, unicode.IsControl) < 0 {
+					p.hadNaive = true
+					p.removed[name.Value] = true
+					if provider == nil {
+						p.removedStatic[name.Value] = true
+					}
+				}
+				continue
+			}
+			setField(n, "type", scalar("naive"))
+		}
+		if activeUDPProxy(n, udp) && !kakusu {
+			// Concord cannot delegate UDP. Stripping the option or merely
+			// disabling UDP lets matching packets fall through to DIRECT.
+			// Keep the name selectable, but refuse this unsupported route.
+			name := overrideChild(n, "name")
+			if name == nil || fieldValue(n, "type") == "" {
+				return false
+			}
+			n = mapping()
+			setField(n, "name", name)
+			setField(n, "type", scalar("reject"))
+		}
+		kept = append(kept, n)
+	}
+	if provider != nil && len(kept) != 0 && len(kept) < len(list.Content) && onlyNaiveMatches(provider, list.Content) {
+		kept = nil
+	}
+	list.Content = kept
+	return true
+}
+
+func (p *kernelProfile) adaptNodes(root *yaml.Node, kakusu bool) error {
+	p.removed, p.removedStatic, p.emptyProviders = map[string]bool{}, map[string]bool{}, map[string]bool{}
+	if !p.adaptList(overrideChild(root, "proxies"), nil, kakusu) {
+		return errOverride
+	}
+	providers := overrideChild(root, "proxy-providers")
+	if providers.Kind != yaml.MappingNode {
+		return errConcordResource
+	}
+	kept := providers.Content[:0]
+	for i := 0; i < len(providers.Content); i += 2 {
+		key, provider := providers.Content[i], providers.Content[i+1]
+		if strings.TrimSpace(key.Value) == "" || !routingFields(provider) {
+			return errConcordResource
+		}
+		if o := overrideChild(provider, "override"); o != nil && o.Tag != "!!null" && !routingFields(o) {
+			return errConcordResource
+		}
+		kind := strings.ToLower(fieldValue(provider, "type"))
+		payload := overrideChild(provider, "payload")
+		if payload != nil && payload.Tag != "!!null" && len(payload.Content) != 0 {
+			if !p.adaptList(payload, provider, kakusu) {
+				return errConcordResource
+			}
+			if kind == "inline" && len(payload.Content) == 0 {
+				p.emptyProviders[key.Value] = true
+				continue
+			}
+			// HTTP and file fallbacks also carry lexical credentials. The
+			// core filters and deduplicates these before checking each node.
+			if kind != "inline" {
+				for _, n := range payload.Content {
+					if !normalizeProxy(n) || !profileString(overrideChild(n, "name")) {
+						return errConcordResource
+					}
+					if t := overrideChild(n, "type"); t != nil {
+						t.Value = strings.ToLower(t.Value)
+					}
+				}
+			}
+		}
+		if !kakusu && (kind == "http" || kind == "file") && !excludeNaive(provider) {
+			return errConcordResource
+		}
+		kept = append(kept, key, provider)
+	}
+	providers.Content = kept
+	return nil
+}
+
+func excludeNaive(provider *yaml.Node) bool {
+	v := overrideChild(provider, "exclude-type")
+	if v != nil && v.Tag != "!!null" && v.Tag != "!!str" {
+		return false
+	}
+	old := fieldValue(provider, "exclude-type")
+	if v == nil || v.Tag == "!!null" {
+		old = ""
+	}
+	for part := range strings.SplitSeq(old, "|") {
+		if strings.EqualFold(part, "naive") {
+			return true
+		}
+	}
+	if old != "" {
+		old += "|"
+	}
+	setField(provider, "exclude-type", scalar(old+"naive"))
+	return true
+}
+
+func (p *kernelProfile) sanitize(r command, data []byte) (*yaml.Node, error) {
+	src, err := routingDocument(data)
 	if err != nil {
 		return nil, err
 	}
@@ -383,6 +597,11 @@ func (r command) sanitize(data []byte) (*yaml.Node, error) {
 			}
 		}
 		setField(root, key, v)
+	}
+	// Work only on the expanded copy. Concord must ignore a Naive entry
+	// before checking its protocol-specific fields or reserving its name.
+	if err := p.adaptNodes(root, r.Kernel == "kakusu"); err != nil {
+		return nil, err
 	}
 	seen := map[string]bool{}
 	if !normalizeEntries(overrideChild(root, "proxies"), false, seen) ||
@@ -413,6 +632,9 @@ func (r command) sanitize(data []byte) (*yaml.Node, error) {
 		}
 		rules.Content = append(out.Content, rules.Content...)
 	}
+	if p.filtered {
+		p.rewriteRoutes(root)
+	}
 	if err := localAuth(src, root); err != nil {
 		return nil, err
 	}
@@ -440,6 +662,10 @@ func readProfileFile(path string) ([]byte, error) {
 }
 
 func loadProfile(r command, path string) (*yaml.Node, response) {
+	return new(kernelProfile).load(r, path)
+}
+
+func (p *kernelProfile) load(r command, path string) (*yaml.Node, response) {
 	data, err := readProfileFile(path)
 	if err != nil {
 		return nil, response{"error": "read"}
@@ -447,7 +673,7 @@ func loadProfile(r command, path string) (*yaml.Node, response) {
 	if bytes.HasPrefix(data, []byte("-----BEGIN AGE ")) || bytes.HasPrefix(data, []byte("age-encryption.org/")) {
 		return nil, response{"error": "concord_encrypted"}
 	}
-	root, err := r.sanitize(data)
+	root, err := p.sanitize(r, data)
 	switch err {
 	case nil:
 	case errLocalAuth:
@@ -457,18 +683,21 @@ func loadProfile(r command, path string) (*yaml.Node, response) {
 	default:
 		return nil, response{"error": "profile"}
 	}
-	if line := extraRuleError(root, r.Rules); line != 0 {
+	if line := extraRuleError(root, r.Rules, p.removedStatic); line != 0 {
 		return nil, response{"error": "extra_rule", "line": line}
 	}
 	return root, nil
 }
 
 func validateProfile(r command) response {
-	root, fail := loadProfile(r, r.Directory)
+	var p kernelProfile
+	root, fail := p.load(r, r.Directory)
 	if fail != nil {
 		return fail
 	}
-	if r.Subscription && len(overrideChild(root, "proxies").Content) == 0 && len(overrideChild(root, "proxy-providers").Content) == 0 {
+	// A subscription containing only named Naive nodes can be used after
+	// switching kernels. Keep rejecting genuinely empty responses.
+	if r.Subscription && !p.hadNaive && len(overrideChild(root, "proxies").Content) == 0 && len(overrideChild(root, "proxy-providers").Content) == 0 {
 		return response{"error": "profile"}
 	}
 	if fail := preflight(root, r); fail != nil {
@@ -479,7 +708,7 @@ func validateProfile(r command) response {
 
 // Pure Go tests exercise the adapter without the Rust library. Both JNI
 // builds always install the callback; a missing symbol refuses validation.
-var checkConverted func([]byte, int) int
+var checkConverted func([]byte, int, bool) int
 
 func preflight(root *yaml.Node, r command) response {
 	sources, err := providerSources(root)
@@ -503,7 +732,7 @@ func preflight(root *yaml.Node, r command) response {
 		return response{"error": "profile"}
 	}
 	if checkConverted != nil {
-		switch code := checkConverted(data, len(r.Rules)); {
+		switch code := checkConverted(data, len(r.Rules), r.Kernel == "kakusu"); {
 		case code == 0:
 		case code == -3:
 			return response{"error": "library"}

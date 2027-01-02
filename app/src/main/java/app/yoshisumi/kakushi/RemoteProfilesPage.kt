@@ -60,9 +60,9 @@ internal fun RemoteProfilesPage(remote: RemoteDevice, back: () -> Unit) {
         list, if (selection == null) back else model::cancelBackup, actions = {
         if (selection != null) {
             Action(stringResource(R.string.backup_save), Icons.Rounded.Check,
-                enabled && selection.ids.isNotEmpty()) {
+                enabled && selection.canSave) {
                 haptics.step()
-                if (selection.ids.isNotEmpty()) model.dialog = Prompt.Backup(selection.plan())
+                if (selection.canSave) model.dialog = Prompt.Backup(selection.plan())
             }
         } else HeaderActions(
             HeaderAction(R.string.inspect_refresh, Icons.Rounded.Refresh, enabled) {
@@ -96,16 +96,20 @@ internal fun RemoteProfilesPage(remote: RemoteDevice, back: () -> Unit) {
         }
         if (page != null) {
             if (selection != null) item {
-                val remaining = page.rows.count { it.id !in selection.ids }
+                if (selection.overLimit) Text(stringResource(R.string.openwrt_backup_limit),
+                    color = MaterialTheme.colorScheme.error)
+                val eligible = page.rows.filter(selection::eligible)
+                val remaining = eligible.count { it.id !in selection.ids }
                 GroupedRows {
-                    SettingRow(Icons.Rounded.Create, stringResource(R.string.backup_files),
+                    if (!remote.router) SettingRow(Icons.Rounded.Create, stringResource(R.string.backup_files),
                         checked = selection.resources, enabled = enabled, last = false) {
                         selection.resources = !selection.resources
                     }
                     SettingRow(Icons.Rounded.CheckCircle,
                         stringResource(if (page.total == page.rows.size) R.string.backup_all else R.string.remote_profile_page),
-                        checked = remaining == 0, enabled = enabled && selection.ids.size + remaining <= MAX_PROFILES,
-                        first = false) { selection.togglePage(page) }
+                        checked = eligible.isNotEmpty() && remaining == 0,
+                        enabled = enabled && eligible.isNotEmpty() && selection.ids.size + remaining <= MAX_PROFILES,
+                        first = remote.router) { selection.togglePage(page) }
                 }
                 if (page.total > page.rows.size) Row(
                     Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -152,7 +156,8 @@ internal fun RemoteProfilesPage(remote: RemoteDevice, back: () -> Unit) {
             itemsIndexed(page.rows, key = { _, p -> p.id }) { index, p ->
                 val detail = buildList {
                     if (p.active) add(stringResource(R.string.p_selected))
-                    if (p.host != null) add(stringResource(R.string.remote_profile_subscription))
+                    if (p.host != null) add(stringResource(if (remote.router) R.string.openwrt_subscription
+                        else R.string.remote_profile_subscription))
                     if (p.edited) add(stringResource(R.string.p_paused))
                     if (p.minutes > 0) add(stringResource(R.string.p_interval, p.minutes))
                 }.joinToString(" · ")
@@ -164,8 +169,8 @@ internal fun RemoteProfilesPage(remote: RemoteDevice, back: () -> Unit) {
                         else -> Icons.Rounded.MoreVert
                     }, p.name, detail.ifEmpty { null }, first = index == 0, last = index == page.rows.lastIndex,
                         checked = selection?.ids?.contains(p.id),
-                        enabled = enabled && page.idle && (selection == null ||
-                            selection.ids.size < MAX_PROFILES || p.id in selection.ids)) {
+                        enabled = enabled && page.idle && (selection == null || selection.eligible(p) &&
+                            (selection.ids.size < MAX_PROFILES || p.id in selection.ids))) {
                         if (selection != null) selection.toggle(page, p.id)
                         else {
                             haptics.step()
@@ -204,7 +209,7 @@ internal fun RemoteProfilesPage(remote: RemoteDevice, back: () -> Unit) {
         }
     }
     model.editor?.let { draft ->
-        ProfileTextEditor(draft, true, model.busy, { model.editor = null }) {
+        ProfileTextEditor(draft, !remote.router || draft.profile.host == null, model.busy, { model.editor = null }) {
             model.save(app, remote, draft, it)
         }
     }
@@ -291,13 +296,13 @@ private fun RemoteProfilePrompt(
             SettingRow(Icons.Rounded.Create, stringResource(R.string.choose)) {
                 motion.next { pick(RemotePicker.YAML, null) }
             }
-            SettingRow(Icons.Rounded.Add, stringResource(R.string.remote_profile_subscription)) {
+            if (!remote.router) SettingRow(Icons.Rounded.Add, stringResource(R.string.remote_profile_subscription)) {
                 motion.next { model.dialog = Prompt.Link() }
             }
         }
         Prompt.Archives -> ProfileDialog(remote.name, dismiss) { motion ->
-            Text(stringResource(R.string.remote_profile_limits))
-            RemoteGeoNote()
+            Text(stringResource(if (remote.router) R.string.openwrt_backup else R.string.remote_profile_limits))
+            if (!remote.router) RemoteGeoNote()
             Column(verticalArrangement = Arrangement.spacedBy(CardGap)) {
                 SettingRow(Icons.Rounded.Lock, stringResource(R.string.backup_save),
                     enabled = (model.page?.total ?: 0) > 0) {
@@ -319,6 +324,7 @@ private fun RemoteProfilePrompt(
         }
         is Prompt.Menu -> {
             val p = prompt.profile
+            val mutableFile = !remote.router || !p.active && p.host == null
             RemoteProfileActions(p.name, dismiss) { motion ->
                 if (!p.active && !p.encrypted) SettingRow(Icons.Rounded.Check, stringResource(R.string.p_select)) {
                     if (!motion.closing && model.dialog === prompt && model.available) {
@@ -327,12 +333,15 @@ private fun RemoteProfilePrompt(
                         model.command(app, remote, p, "select")
                     }
                 }
-                SettingRow(Icons.Rounded.Info, stringResource(R.string.p_properties)) {
+                if (mutableFile) SettingRow(Icons.Rounded.Info,
+                    stringResource(if (remote.router) R.string.p_rename else R.string.p_properties)) {
                     motion.next { model.dialog = Prompt.Properties(p) }
                 }
                 if (!p.encrypted) {
                     val editable = p.bytes in 1L..EDIT_LIMIT.toLong()
-                    SettingRow(Icons.Rounded.Edit, stringResource(R.string.p_yaml),
+                    val readOnly = remote.router && p.host != null
+                    if (!readOnly || p.bytes > 0) SettingRow(if (readOnly) Icons.Rounded.Info else Icons.Rounded.Edit,
+                        stringResource(if (readOnly) R.string.openwrt_view else R.string.p_yaml),
                         if (!editable) stringResource(R.string.editor_limit) else null, enabled = editable) {
                         motion.next { model.open(app, remote, p) }
                     }
@@ -340,7 +349,7 @@ private fun RemoteProfilePrompt(
                         motion.next { model.dialog = Prompt.Confirm(p, true) }
                     }
                 }
-                SettingRow(Icons.Rounded.Delete, stringResource(R.string.p_delete)) {
+                if (mutableFile) SettingRow(Icons.Rounded.Delete, stringResource(R.string.p_delete)) {
                     motion.next { model.dialog = Prompt.Confirm(p, false) }
                 }
             }
@@ -357,26 +366,27 @@ private fun RemoteProfilePrompt(
             val properties = prompt as? Prompt.Properties
             val p = properties?.profile
             val source = prompt as? Prompt.Send
-            val resources = source?.resources == true
+            val resources = !remote.router && source?.resources == true
             var name by (properties?.label ?: checkNotNull(source).label)
             val interval = properties?.interval ?: "0"
             val minutes = interval.toIntOrNull()
-            val valid = validRemoteProfileName(name.trim()) && minutes != null &&
+            val nameValid = if (remote.router) validOpenWrtName(name.trim()) else validRemoteProfileName(name.trim())
+            val valid = nameValid && minutes != null &&
                 (minutes == 0 || minutes in 15..525600)
             RemoteProfileConfirmation(model, prompt, remote.name, if (p != null) R.string.p_save else R.string.import_profile,
                 enabled = valid || resources, submit = {
                     if (p == null) model.send(app, remote, source!!, name.trim(), resources)
                     else model.command(app, remote, p, "properties", name.trim(), minutes)
                 }) {
-                if (source?.local != null && model.page?.idle == true) {
+                if (!remote.router && source?.local != null && model.page?.idle == true) {
                     SettingRow(Icons.Rounded.Create, stringResource(R.string.backup_files), checked = resources) {
                         source.resources = !source.resources
                     }
                 }
-                if (resources) Text(checkNotNull(source.local).name)
+                if (resources) Text(checkNotNull(source?.local).name)
                 else OutlinedTextField(name, { if (it.length <= 100) name = it }, singleLine = true,
                     label = { Text(stringResource(R.string.p_name)) },
-                    isError = name.isNotEmpty() && !validRemoteProfileName(name.trim()))
+                    isError = name.isNotEmpty() && !nameValid)
                 if (properties?.subscription == true) {
                     OutlinedTextField(interval, { if (it.length <= 6 && it.all(Char::isDigit)) properties.interval = it },
                         singleLine = true, label = { Text(stringResource(R.string.p_minutes)) },
@@ -387,8 +397,8 @@ private fun RemoteProfilePrompt(
                     if (resources) {
                         Text(stringResource(R.string.remote_profile_limits))
                         Text(stringResource(R.string.backup_warning))
-                    } else Text(stringResource(R.string.remote_profile_snapshot))
-                    RemoteGeoNote()
+                    } else Text(stringResource(if (remote.router) R.string.openwrt_send else R.string.remote_profile_snapshot))
+                    if (!remote.router) RemoteGeoNote()
                 }
             }
         }
@@ -420,9 +430,9 @@ private fun RemoteProfilePrompt(
                 if (prompt.plan != null) {
                     Text(stringResource(R.string.backup_count, prompt.plan.count))
                     if (prompt.plan.resources) Text(stringResource(R.string.backup_files))
-                    Text(stringResource(R.string.backup_warning))
-                } else Text(stringResource(R.string.remote_profile_merge))
-                RemoteGeoNote()
+                    Text(stringResource(if (remote.router) R.string.openwrt_backup else R.string.backup_warning))
+                } else Text(stringResource(if (remote.router) R.string.openwrt_restore else R.string.remote_profile_merge))
+                if (!remote.router) RemoteGeoNote()
                 RemoteSecret(password, R.string.backup_key)
                 if (prompt.save) RemoteSecret(repeat, R.string.backup_repeat)
                 Text(stringResource(R.string.backup_hint))

@@ -6,6 +6,8 @@ import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import androidx.compose.runtime.*
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
 import java.io.File
 import java.io.OutputStream
 import java.util.UUID
@@ -27,35 +29,55 @@ internal class RemoteBackupPlan(val view: String, selected: Collection<String>, 
     fun args(): JSONObject = JSONObject().put("view", view).put("ids", JSONArray(ids)).put("resources", resources)
 }
 
-internal class RemoteBackupSelection(first: RemoteProfilePage) {
+internal class RemoteBackupSelection(first: RemoteProfilePage, private val router: Boolean = false) {
     val view = first.view
     private val total = first.total
-    var resources by mutableStateOf(true)
-    var ids by mutableStateOf<Set<String>>(
-        if (first.rows.size == total && total <= MAX_PROFILES) first.rows.mapTo(linkedSetOf()) { it.id }
-        else emptySet()
+    var resources by mutableStateOf(!router)
+    fun eligible(p: ProfileInfo) = !router || p.bytes in 1L..YAML_LIMIT.toLong()
+    // Match the single-file records in pair_manage_archive.go, including
+    // modified UTF-8 labels, without retaining rows from previous pages.
+    private fun recordBytes(p: ProfileInfo): Long {
+        if (!router) return 0L
+        val out = DataOutputStream(ByteArrayOutputStream())
+        out.writeUTF(p.name)
+        out.writeInt(0)
+        out.writeUTF(CONFIG)
+        out.writeInt(p.bytes.toInt())
+        out.writeUTF("")
+        return p.bytes + out.size()
+    }
+    private fun records(page: RemoteProfilePage) = page.rows.filter(::eligible).associate { it.id to recordBytes(it) }
+    private var selected by mutableStateOf(
+        if (first.rows.size == total && total <= MAX_PROFILES) records(first) else emptyMap()
     )
-        private set
+    val ids get() = selected.keys
+    // Three header ints; the router checks its reserve before the final empty UTF.
+    val overLimit get() = router && 12L + selected.values.sum() - 2 > BACKUP_LIMIT - 64
+    val canSave get() = ids.isNotEmpty() && !overLimit
 
     init { require(first.idle && total > 0) }
 
     fun accepts(page: RemoteProfilePage) = page.idle && page.view == view && page.total == total
 
     fun toggle(page: RemoteProfilePage, id: String) {
-        if (!accepts(page) || page.rows.none { it.id == id }) return
-        if (id in ids) ids = ids - id
-        else if (ids.size < MAX_PROFILES) ids = ids + id
+        if (!accepts(page)) return
+        val item = page.rows.firstOrNull { it.id == id && eligible(it) } ?: return
+        if (id in ids) selected = selected - id
+        else if (ids.size < MAX_PROFILES) selected = selected + (id to recordBytes(item))
     }
 
     fun togglePage(page: RemoteProfilePage) {
         if (!accepts(page)) return
-        val visible = page.rows.map { it.id }
-        val combined = ids + visible
-        if (visible.all { it in ids }) ids = ids - visible.toSet()
-        else if (combined.size <= MAX_PROFILES) ids = combined
+        val visible = records(page)
+        val combined = selected + visible
+        if (ids.containsAll(visible.keys)) selected = selected - visible.keys
+        else if (combined.size <= MAX_PROFILES) selected = combined
     }
 
-    fun plan() = RemoteBackupPlan(view, ids, resources)
+    fun plan(): RemoteBackupPlan {
+        require(canSave)
+        return RemoteBackupPlan(view, ids, resources && !router)
+    }
 }
 
 internal suspend fun <T> Context.remoteFiles(block: suspend CoroutineScope.(File) -> T): T =
@@ -214,8 +236,9 @@ internal suspend fun Context.sendRemoteYaml(
     remote: RemoteDevice, profile: ProfileInfo?, uri: Uri?, name: String,
 ) = remoteFiles { dir ->
     val yaml = File(dir, CONFIG)
+    val limit = if (remote.router) OPENWRT_YAML_LIMIT else YAML_LIMIT
     fun copy(stream: java.io.InputStream) {
-        stream.use { yaml.outputStream().use { out -> stream.copyBounded(out, YAML_LIMIT) { ensureActive() } } }
+        stream.use { yaml.outputStream().use { out -> stream.copyBounded(out, limit) { ensureActive() } } }
     }
     if (profile != null) {
         val store = profileStore()

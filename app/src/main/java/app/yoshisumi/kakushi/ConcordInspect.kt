@@ -51,12 +51,12 @@ private inline fun page(total: Int, offset: Int, row: (Int) -> JSONObject): JSON
     return JSONObject().put("rows", rows).put("total", total).put("next", offset + rows.length())
 }
 
-internal class ConcordInspect(private val rpc: ConcordRpc) {
+internal class ConcordInspect(private val rpc: ConcordRpc, kernel: Kernel = Kernel.CONCORD) {
     // Set once during session preparation, before inspection is available.
     var builtinGlobal = false
     private val started = System.nanoTime()
     private val updating = AtomicBoolean()
-    private val logs = ConcordInspectLogs()
+    private val logs = ConcordInspectLogs(kernel)
     private val membership = ConcordInspectCache<Members>(12)
     private val ruleTable = ConcordInspectCache<Rules>(30)
     private val orders = ConnectionOrders()

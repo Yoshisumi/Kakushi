@@ -38,6 +38,12 @@ func convertLinks(r command) response {
 	if err != nil || int64(len(data)) != info.Size() {
 		return response{"error": "read"}
 	}
+	// Store all recognized nodes, even on a Concord import. The Linux
+	// snapshot reuses the assembly below with its single-core URI parser.
+	return stageLinks(f, data, r, profileLink, validProfileLink)
+}
+
+func stageLinks(f *os.File, data []byte, r command, shareParse func(string, string) shareNode, validShareNode func(map[string]any) bool) response {
 	data = bytes.TrimSpace(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")))
 	if !bytes.ContainsRune(data, ':') {
 		decoded, err := shareDecode(string(data))
@@ -107,6 +113,142 @@ func convertLinks(r command) response {
 		return response{"error": "profile"}
 	}
 	return response{"count": len(names)}
+}
+
+func validProfileLink(node map[string]any) bool {
+	// URI userinfo is optional for Naive. profileLink already checked
+	// the host and port before processing its query.
+	return node["type"] == "naive" || validShareNode(node)
+}
+
+// DuckSoft Naive URIs as emitted by Kakusu. Parse only named protocol
+// options; a URI cannot add a proxy chain, a provider or a local path.
+func profileLink(scheme, body string) shareNode {
+	if scheme != "naive+https" && scheme != "naive+quic" {
+		return shareParse(scheme, body)
+	}
+	u, err := url.Parse(scheme + "://" + body)
+	if err != nil || u.Path != "" && u.Path != "/" || strings.HasSuffix(u.Host, ":") {
+		return nil
+	}
+	host := u.Hostname()
+	port, err := strconv.ParseUint(shareFirst(u.Port(), "443"), 10, 16)
+	if err != nil || port == 0 || host == "" || strings.ContainsAny(host, "/@?#\\[]") ||
+		strings.Contains(host, ":") && net.ParseIP(host) == nil ||
+		strings.IndexFunc(host, unicode.IsSpace) >= 0 || strings.IndexFunc(host, unicode.IsControl) >= 0 {
+		return nil
+	}
+	user := u.User.Username()
+	pass, _ := u.User.Password()
+	if !utf8.ValidString(user+pass) || !utf8.ValidString(u.Fragment) || strings.IndexFunc(user+pass, unicode.IsControl) >= 0 {
+		return nil
+	}
+	q, err := url.ParseQuery(u.RawQuery)
+	if err != nil {
+		return nil
+	}
+	p := shareNode{"type": "naive", "server": host, "port": int(port), "quic": scheme == "naive+quic",
+		"name": shareFirst(u.Fragment, net.JoinHostPort(host, strconv.Itoa(int(port))))}
+	p.put("username", user)
+	p.put("password", pass)
+	ech := shareNode{}
+	for key, values := range q {
+		if len(values) != 1 || !utf8.ValidString(values[0]) {
+			return nil
+		}
+		value := values[0]
+		if key != "extra-headers" && strings.IndexFunc(value, unicode.IsControl) >= 0 {
+			return nil
+		}
+		switch key {
+		case "extra-headers":
+			headers := naiveHeaders(value)
+			if headers == nil {
+				return nil
+			}
+			p["headers"] = headers
+		case "backend":
+			if value != "rust" && value != "chromium" {
+				return nil
+			}
+			p[key] = value
+		case "name-cert-verify", "quic-congestion-control", "ip-version":
+			if strings.TrimSpace(value) == "" {
+				return nil
+			}
+			p[key] = value
+		case "insecure-concurrency":
+			n, err := strconv.ParseInt(value, 10, 64)
+			if err != nil {
+				return nil
+			}
+			p[key] = n
+		case "tunnel-timeout", "udp-over-tcp-version", "stream-receive-window", "quic-session-receive-window":
+			n, err := strconv.ParseUint(value, 10, 64)
+			if err != nil || key == "udp-over-tcp-version" && n != 1 && n != 2 {
+				return nil
+			}
+			p[key] = n
+		case "udp", "tfo", "mptcp", "ech-opts.enable":
+			b, err := strconv.ParseBool(value)
+			if err != nil {
+				return nil
+			}
+			if key == "ech-opts.enable" {
+				ech["enable"] = b
+			} else {
+				p[key] = b
+			}
+		case "ech-opts.config", "ech-opts.query-server-name":
+			ech[strings.TrimPrefix(key, "ech-opts.")] = value
+		default:
+			switch shareOptionName(key) {
+			case "udpproxy", "dialerproxy", "proxy", "backend", "quic":
+				return nil
+			}
+			continue
+		}
+		q.Del(key)
+	}
+	if len(ech) > 0 {
+		p["ech-opts"] = ech
+	}
+	if !shareNormalize(q) || q.Has("fp") || q.Has("alpn") || !shareTLS(p, q) {
+		return nil
+	}
+	if q.Has("uot") {
+		p["udp-over-tcp"] = q.Get("uot") == "true"
+	}
+	return p
+}
+
+func naiveHeaders(text string) map[string]string {
+	headers := map[string]string{}
+	seen := map[string]bool{}
+	if text == "" {
+		return headers
+	}
+	for line := range strings.SplitSeq(strings.TrimSuffix(text, "\r\n"), "\r\n") {
+		key, value, ok := strings.Cut(line, ":")
+		key, value = strings.Trim(key, " \t"), strings.Trim(value, " \t")
+		lower := strings.ToLower(key)
+		if !ok || key == "" || seen[lower] {
+			return nil
+		}
+		for _, c := range key {
+			if c <= ' ' || c >= 127 || strings.ContainsRune("()<>@,;:\\\"/[]?={}", c) {
+				return nil
+			}
+		}
+		for _, c := range value {
+			if c != '\t' && unicode.IsControl(c) {
+				return nil
+			}
+		}
+		seen[lower] = true
+		headers[key] = value
+	}
+	return headers
 }
 
 func validShareNode(p map[string]any) bool {

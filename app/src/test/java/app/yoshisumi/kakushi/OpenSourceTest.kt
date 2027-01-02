@@ -11,7 +11,8 @@ class OpenSourceTest {
     @Test fun everyBundledDependencyIsSearchableAndProducesReadableBlocks() {
         val path = System.getProperty("kakushi.noticeCatalog") ?: "docs/dependency-notices.json"
         val rows = dependencyNotices(File(path).readText())
-        assertEquals(451, rows.size)
+        assertEquals(457, rows.size)
+        assertTrue(rows.any { it.title == "Rust · rquickjs-core 0.15.0" })
         assertTrue(rows.any { it.title == "Android · androidx.tv:tv-material 1.1.0" })
         assertFalse(rows.any { it.title.contains("mihomo", ignoreCase = true) })
         assertTrue(rows.any { it.title == "Go · gopkg.in/yaml.v3 v3.0.1" })

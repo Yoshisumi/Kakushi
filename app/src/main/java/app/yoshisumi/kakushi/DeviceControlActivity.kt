@@ -209,7 +209,7 @@ internal fun KakushiActivity.showLanPermission(peer: DevicePeer?, title: String)
 
 @Composable
 private fun DeviceControlScreen(
-    title: String, client: DeviceControlClient, back: () -> Unit, open: (RemoteArea) -> Unit,
+    title: String, client: DeviceControlClient, back: () -> Unit, openArea: (RemoteArea) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
     val state = client.status
@@ -218,9 +218,9 @@ private fun DeviceControlScreen(
     val list = rememberLazyListState()
     val pageOffset = groups?.page?.offset
     var previous by remember { mutableStateOf(pageOffset) }
-    // Four items precede Groups while running: status, mode, profile and
-    // management. Keep the pager in view instead of jumping to device status.
-    val heading = if (LocalNothing.current) 5 else 4
+    // A router can still serve group pages when mode lookup is unavailable.
+    val showMode = state != null && state.running && (state.mode >= 0 || state.openWrt == null)
+    val heading = (if (LocalNothing.current) 4 else 3) + (if (showMode) 1 else 0)
     LaunchedEffect(pageOffset) {
         if (previous != null && pageOffset != null && previous != pageOffset) list.requestScrollToItem(heading)
         previous = pageOffset
@@ -281,7 +281,7 @@ private fun DeviceControlScreen(
                 }
             }
         }
-        if (state.running) item {
+        if (showMode) item {
             key(state.view) {
                 Choices(listOf(stringResource(R.string.rule), stringResource(R.string.global),
                     stringResource(R.string.direct)), state.mode, enabled = enabled) { index ->
@@ -305,20 +305,24 @@ private fun DeviceControlScreen(
             GroupedRows {
                 Section(stringResource(if (state.management) R.string.remote_complete else R.string.remote_basic))
                 if (state.management) {
-                    SettingRow(Icons.AutoMirrored.Rounded.List, stringResource(R.string.p_profiles),
-                        stringResource(R.string.remote_send_backup), enabled = enabled, last = false) {
+                    val profiles = state.openWrt?.profiles != false
+                    val tools = state.openWrt?.tools?.isEmpty() != true
+                    if (profiles) SettingRow(Icons.AutoMirrored.Rounded.List, stringResource(R.string.p_profiles),
+                        if (state.openWrt != null) stringResource(R.string.openwrt_profiles)
+                        else if (state.hasPlatform) stringResource(R.string.remote_send_backup) else null,
+                        enabled = enabled, last = false) {
                         haptics.step()
-                        open(RemoteArea.Profiles)
+                        openArea(RemoteArea.Profiles)
                     }
                     SettingRow(Icons.Rounded.Settings, stringResource(R.string.settings),
-                        first = false, last = false, enabled = enabled) {
+                        first = !profiles, last = !tools, enabled = enabled) {
                         haptics.step()
-                        open(RemoteArea.Settings)
+                        openArea(RemoteArea.Settings)
                     }
-                    SettingRow(Icons.Rounded.Build, stringResource(R.string.runtime_tools),
+                    if (tools) SettingRow(Icons.Rounded.Build, stringResource(R.string.runtime_tools),
                         first = false, enabled = enabled) {
                         haptics.step()
-                        open(RemoteArea.Tools)
+                        openArea(RemoteArea.Tools)
                     }
                 } else {
                     Text(stringResource(R.string.remote_reapprove), Modifier.padding(8.dp),
@@ -391,7 +395,7 @@ private fun ControlPager(list: DeviceControlList, client: DeviceControlClient, e
 }
 
 @Composable
-private fun ControlPicker(title: String, list: DeviceControlList, client: DeviceControlClient,
+internal fun ControlPicker(title: String, list: DeviceControlList, client: DeviceControlClient,
     exiting: (DeviceControlList?) -> Unit = {}) {
     val motion = rememberDialogMotion {
         exiting(null)
@@ -425,7 +429,8 @@ private fun ControlPicker(title: String, list: DeviceControlList, client: Device
                                         client.apply(command)
                                     }
                                 }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                val name = if (item.name != "[…]") item.name else {
+                                val name = if (item.automatic) stringResource(R.string.tv_auto)
+                                else if (item.name != "[…]") item.name else {
                                     val type = if (list.request.group == null) R.string.profile else R.string.session_usage_node
                                     "${stringResource(type)} ${list.page.offset + index + 1}"
                                 }

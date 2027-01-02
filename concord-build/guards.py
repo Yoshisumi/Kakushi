@@ -6,6 +6,9 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from sources import PINS, read
+import kakusu_input as fork
+
+kakusu = "--kakusu" in sys.argv
 
 source = Path(__file__).resolve().parents[1] / "FlClash/concord"
 stage = Path(sys.argv[1]).resolve()
@@ -20,7 +23,8 @@ def patch(relative, edits):
         raise SystemExit(f"unsafe source path: {relative}")
     # Derive the same output on clean and incremental builds. Avoid touching
     # the timestamp of an unchanged file: Cargo would rebuild each ABI.
-    text = read(source, "cat-file", "blob", f"{revision}:{relative}").decode()
+    text = (fork.files()[relative][0] if kakusu else
+            read(source, "cat-file", "blob", f"{revision}:{relative}")).decode()
     for old, new in edits:
         if text.count(old) != 1:
             raise SystemExit(f"review the Kakushi adaptation of {relative}")
@@ -62,6 +66,22 @@ patch("crates/api/src/control/lifecycle.rs", [
 # the pick, before the service receives a resource event, even for an empty
 # group with an explicit fallback. A user clearing a pick still selects first.
 patch("crates/group/src/group.rs", [
+    ("""        if self.parts.explicit_fallback && fallback {
+            return Pick::Node(Node::Leaf(self.parts.empty_fallback.clone()));
+        }
+""", ""),
+    ("""        if fallback {
+            return Pick::Node(Node::Leaf(self.parts.empty_fallback.clone()));
+        }""", """        if fallback {
+            if !self.parts.explicit_fallback || self.empty_fallback().name().as_ref() == "REJECT" {
+                return Pick::Rejected {
+                    reason: Arc::from("group has no available member"),
+                    shown: Arc::from("REJECT"),
+                };
+            }
+            return Pick::Node(Node::Leaf(self.parts.empty_fallback.clone()));
+        }"""),
+] if kakusu else [
     ("""    ) -> Pick {
         match members.emptiness() {""", """    ) -> Pick {
         if let Policy::Select { default_selected } = &self.parts.policy {
@@ -124,6 +144,25 @@ patch("crates/group/src/group.rs", [
                 Pick::Node(first.clone())
             }""", """            Policy::Select { .. } => Pick::Node(first.clone()),"""),
 ])
+
+if kakusu:
+    patch("crates/group/src/outbounds/select.rs", [
+        # A deliberate clear stores Some("") to override default-selected.
+        # Only a missing *named* choice should fail closed.
+        ("""        if let Some(node) = members.find(&chosen) {""", """        if chosen.is_empty() {
+            return None;
+        }
+        if let Some(node) = members.find(&chosen) {"""),
+        ("""        } else {
+            return None;
+        };
+        Some(Pick::Rejected {""", """        } else if default.is_some() {
+            String::from("selected node is unavailable")
+        } else {
+            return None;
+        };
+        Some(Pick::Rejected {"""),
+    ])
 
 # The configuration parser accepts any method name. Consult the actual
 # outbound's method table before an unattended refresh replaces a profile.
